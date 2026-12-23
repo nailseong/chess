@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 15
     env:
       D: /Users/runner/Library/Application Support/chess

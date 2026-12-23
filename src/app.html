@@ -325,9 +325,9 @@ function push(m) {
 }
 function pop() { G.pos.undo(); G.sans.pop(); G.ucis.pop(); G.fens.pop(); const u = G.ucis.at(-1); marks = u ? { last: [G.pos.sq(u.slice(0, 2)), G.pos.sq(u.slice(2, 4))] } : {}; sel = 0; draw(); }
 const say = (a, b = '') => { $('say').innerHTML = (a ? `<b>${a}</b>` : '') + b; };
-const ICO = { 분석: '<path d="M4 20L20 4M20 4h-7M20 4v7M4 11a7 7 0 0 0 4 8"/>', 이전: '<path d="M15 5l-7 7 7 7"/>', 엔진: '<path d="M7 7h10v10H7zM10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3"/>', 넘기기: '<path d="M9 5l7 7-7 7"/>', 그리기: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>', 뒤집기: '<path d="M7 4v15M3 8l4-4 4 4M17 20V5M13 16l4 4 4-4"/>', 힌트: '<path d="M9 18h6M10 21h4M8.500 15c-1.500-1.200-2.500-3-2.500-5a6 6 0 0 1 12 0c0 2-1 3.800-2.500 5zM12 1v1M3 10H2M22 10h-1M5.500 3.500l-.7-.7M18.500 3.500l.7-.7"/>', 되돌리기: '<path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/>', 처음부터: '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>', 설명: '<path d="M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14"/>', 기보: '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>', 질문: '<path d="M4 5h16v11H11l-5 4v-4H4zM9.500 9a2.500 2.500 0 1 1 2.500 2.500v.8M12 14v.1"/>', 기권: '<path d="M6 21V4M6 4h12l-3 4 3 4H6"/>' };
+const ICO = { 분석판: '<path d="M4 20L20 4M20 4h-7M20 4v7M4 11a7 7 0 0 0 4 8"/>', 이전: '<path d="M15 5l-7 7 7 7"/>', 엔진: '<path d="M7 7h10v10H7zM10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3"/>', 넘기기: '<path d="M9 5l7 7-7 7"/>', 그리기: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>', 뒤집기: '<path d="M7 4v15M3 8l4-4 4 4M17 20V5M13 16l4 4 4-4"/>', 힌트: '<path d="M9 18h6M10 21h4M8.500 15c-1.500-1.200-2.500-3-2.500-5a6 6 0 0 1 12 0c0 2-1 3.800-2.500 5zM12 1v1M3 10H2M22 10h-1M5.500 3.500l-.7-.7M18.500 3.500l.7-.7"/>', 되돌리기: '<path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/>', 처음부터: '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>', 설명: '<path d="M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14"/>', 기보: '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>', 질문: '<path d="M4 5h16v11H11l-5 4v-4H4zM9.500 9a2.500 2.500 0 1 1 2.500 2.500v.8M12 14v.1"/>', 기권: '<path d="M6 21V4M6 4h12l-3 4 3 4H6"/>' };
 const acts = L => {
-  const F = L.filter(Boolean); if (note.n && location.hash !== '#game-play') F.splice(F.findIndex(a => a[2] === 'main') < 0 ? F.length : 0, 0, ['설명', () => sheet(true)]); if (G.q) F.push(...(location.hash === '#game-play' ? [['분석', () => toLab()]] : []), ['질문', () => talk(true), 'qa']); $('app').classList.toggle('talks', !!G.q);
+  const F = L.filter(Boolean); if (note.n && location.hash !== '#game-play') F.splice(F.findIndex(a => a[2] === 'main') < 0 ? F.length : 0, 0, ['설명', () => sheet(true)]); if (G.q) F.push(...(location.hash === '#game-play' ? [['분석판', () => toLab()]] : []), ['질문', () => talk(true), 'qa']); $('app').classList.toggle('talks', !!G.q);
   $('acts').innerHTML = F.map((a, i) => `<label for="hx" role="button" tabindex="0" data-i="${i}" class="${ICO[a[0]] || a[3] ? 'ic' : 'tx'} ${a[2] || ''}">${ICO[a[3] || a[0]] ? `<svg viewBox="0 0 24 24">${ICO[a[3] || a[0]]}</svg>` : ''}${a[0]}</label>`).join('');
   $('acts').onclick = e => { const b = e.target.closest('label'); if (b) { buzz(); F[b.dataset.i][1](); } }; able();
 };
@@ -522,6 +522,12 @@ function game() {
     ['기권', () => { tok++; busy = false; G.on = false; G.res = '기권했어요'; show(); say('기권했어요', '어디서 갈렸는지 복기로 확인해 보세요.' + settle(0)); keep(); endActs(); }]]); }
   std();
   if (g.over) { G.on = false; if (!over()) { G.res = '끝난 판'; show(); endActs(); } return; }
+  const n0 = G.ucis.length;
+  if (G.pos.t === side && n0 > 1 && !G.pos.end()) { // 돌아왔을 때 마지막 두 수의 평가와 해설을 되살린다
+    const f = G.fens[n0 - 2], u = G.ucis[n0 - 2], t = tok, p = new Pos(f), q = new Pos(G.fens[n0 - 1]);
+    if (helps('rate')) { G.my = { san: G.sans[n0 - 2], text: Coach.phrase(p, p.parse(u)) }; Coach.rate(an, f, u, 400).then(r => { if (r && t === tok && G.sans.length === n0) { G.rt = r; G.chip = { s: G.pos.sq(u.slice(2, 4)), k: r.k }; paint(); talkSay(); } }).catch(() => {}); }
+    reason(G.fens[n0 - 1], q.parse(G.ucis[n0 - 1]));
+  }
   show(); if (over()) return; if (G.pos.t !== side) bot();
 }
 /* ---------- 분석판: 양쪽을 다 움직여 보고 화살표를 그린다. 대국은 그대로 남는다 ---------- */
@@ -733,7 +739,7 @@ function route() {
   const h = location.hash.slice(1), [a, b] = h.split('-'), tr = TR.find(t => t[0] === a), i = Math.max(0, Math.min((tr ? tr[5]().length : 1) - 1, (+b || 1) - 1));
   const home = !tr && a !== 'game' && a !== 'daily' && a !== 'asked' && a !== 'lab', list = tr ? !b : a === 'asked' || a === 'game' && b !== 'play';
   tok++; cur = tr || null; $('app').classList.toggle('home', home);
-  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('work').hidden = list || home; $('ph').hidden = h !== 'game-play'; $('cnt').textContent = ''; $('ask').textContent = ''; about(); sheet(false); talk(false); $('wb').hidden = $('foe').hidden = true; $('app').classList.toggle('play', h === 'game-play' || a === 'lab'); $('say').onclick = null;
+  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('work').hidden = list || home; $('ph').hidden = h !== 'game-play'; $('cnt').textContent = ''; $('ask').textContent = ''; about(); sheet(false); talk(false); $('wb').hidden = $('foe').hidden = true; $('app').classList.toggle('play', h === 'game-play' || a === 'lab'); $('say').onclick = $('foe').onclick = null; $('say').innerHTML = $('foe').innerHTML = ''; // 앞 화면의 글이 남지 않게
   $('ttl').textContent = a === 'daily' ? '오늘의 퍼즐' : tr ? (list ? '' : tr[0] === 'basic' || tr[0] === 'opening' || tr[0] === 'endgame' ? tr[5]()[i].name : `${tr[2]} ${i + 1}`) : '';
   if (list) $('ask').textContent = tr ? tr[2] : a === 'asked' ? '지난 질문' : '한 판 두기';
   $('back').innerHTML = tr && b || a === 'asked' || a === 'lab' ? '<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8.500h5.500V15h3v5.500H19V12h3z"/></svg>';

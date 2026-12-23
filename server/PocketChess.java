@@ -33,7 +33,7 @@ public class PocketChess {
 
     public static void main(String[] a) throws Exception {
         if (a.length > 0 && a[0].equals("password")) { setPassword(); return; }
-        if (!Files.exists(DATA.resolve("password.txt")) || users().isEmpty()) { System.err.println("비밀번호가 없습니다. 먼저: bash start.sh password"); System.exit(1); }
+        if (!Files.exists(DATA.resolve("password.txt")) || users().isEmpty()) { System.err.println("비밀번호가 없습니다. 먼저: server/install-mac.sh password"); System.exit(1); }
         loadTokens();
         // 이 맥 안에서만 열린다. 밖에서는 Tailscale Funnel을 거쳐 들어오고, API는 로그인해야 쓸 수 있다.
         HttpServer s = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT), 0);

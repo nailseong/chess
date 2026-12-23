@@ -1,18 +1,18 @@
-# 포켓 체스
+# 체스
 
 게임: https://nailseong.github.io/chess/ (맥미니 서버가 켜져 있어야 로그인됩니다)
 
 ## 맥미니 서버
 
 ```bash
-git clone https://github.com/nailseong/chess ~/pocket-chess   # 처음 한 번
-~/pocket-chess/server/install-mac.sh
+git clone https://github.com/nailseong/chess ~/Documents/chess   # 처음 한 번
+~/Documents/chess/server/install-mac.sh
 ```
 
-백그라운드에서 늘 켜져 있고, 맥을 다시 켜도 저절로 뜹니다. 5분마다 이 저장소를 확인해 새 버전으로 바뀝니다. macOS는 백그라운드 프로그램이 문서 폴더를 읽지 못하게 막으므로 `~/Documents` 밖에 둡니다.
+백그라운드에서 늘 켜져 있고, 맥을 다시 켜도 저절로 뜹니다. 5분마다 이 저장소를 확인해 새 버전으로 바뀝니다. macOS는 백그라운드 프로그램이 문서 폴더를 읽지 못하게 막으므로, 서버와 자동 갱신은 `~/Library/Application Support/chess/` 안의 사본으로 돕니다. 그래서 이 폴더는 어디로 옮겨도 됩니다.
 
-- 비밀번호 바꾸기: `~/pocket-chess/server/install-mac.sh password`
-- 기록, 허용된 이름(`users.txt`), 로그: `~/Library/Application Support/pocket-chess/`
+- 비밀번호 바꾸기: `~/Documents/chess/server/install-mac.sh password`
+- 기록, 허용된 이름(`users.txt`), 로그: `~/Library/Application Support/chess/`
 - 끄기: `launchctl bootout gui/$(id -u)/games.chess.server` 와 `launchctl bootout gui/$(id -u)/games.chess.update`
 - 밖에서 그만 열기: `tailscale funnel --https=8443 off`
 
@@ -22,9 +22,9 @@ git clone https://github.com/nailseong/chess ~/pocket-chess   # 처음 한 번
 
 ## 구조
 
-GitHub Pages 화면(`web/`) → Tailscale Funnel → `PocketChess.java` → Stockfish(계산) → 화면이 근거를 문장으로 정리 → Gemma(풀어서 설명)
+GitHub Pages 화면(`web/`) → Tailscale Funnel → `Chess.java` → Stockfish(계산) → 화면이 근거를 문장으로 정리 → Gemma(풀어서 설명)
 
-- `server/PocketChess.java` 서버. 의존성이 없어서 빌드 없이 바로 실행됩니다. 이 맥 안(127.0.0.1)에서만 열립니다.
+- `server/Chess.java` 서버. 의존성이 없어서 빌드 없이 바로 실행됩니다. 이 맥 안(127.0.0.1)에서만 열립니다.
 - `web/index.html` 게임 화면. 서버가 없으면 `web/sf.wasm`(경량 Stockfish), 그것도 안 되면 자체 엔진으로 계산합니다.
 - `data/users/` (맥미니의 기록 폴더 안) 사람마다 진도, 레이팅, 질문 이력. 폰과 맥이 같이 씁니다.
 - `src/` 화면의 원본. 고친 뒤 `node src/build.js`를 실행하면 `web/index.html`이 만들어집니다. main에 올리면 GitHub Actions가 Pages에 배포합니다.
@@ -32,7 +32,7 @@ GitHub Pages 화면(`web/`) → Tailscale Funnel → `PocketChess.java` → Stoc
 - `setup.sh`, `space.sh` 설치, 디스크 사용량 보기.
 
 설정은 환경 변수로 바꿉니다: `PORT` `STOCKFISH` `THREADS` `HASH_MB` `MODEL` `OLLAMA`
-고쳐 보며 시험할 때: `PORT=8790 java server/PocketChess.java`
+고쳐 보며 시험할 때: `PORT=8790 java server/Chess.java`
 
 ## 라이선스
 

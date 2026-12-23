@@ -13,12 +13,12 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 /**
- * 포켓 체스 서버. 의존성 없이 JDK 17 이상에서 바로 실행한다: java PocketChess.java
+ * 체스 서버. 의존성 없이 JDK 17 이상에서 바로 실행한다: java Chess.java
  * 화면(web/)을 내려주고, Stockfish로 계산하고, Ollama에 설명을 맡긴다.
  *
  * 환경 변수: PORT(8787) STOCKFISH(stockfish) THREADS(4) HASH_MB(256) OLLAMA(http://127.0.0.1:11434) MODEL(gemma4:e4b)
  */
-public class PocketChess {
+public class Chess {
     static final int PORT = Integer.parseInt(env("PORT", "8787"));
     static final String OLLAMA = env("OLLAMA", "http://127.0.0.1:11434"), MODEL = env("MODEL", "gemma4:e4b");
     static final Path WEB = Path.of(env("WEB", "web")).toAbsolutePath().normalize();
@@ -38,17 +38,17 @@ public class PocketChess {
         // 이 맥 안에서만 열린다. 밖에서는 Tailscale Funnel을 거쳐 들어오고, API는 로그인해야 쓸 수 있다.
         HttpServer s = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT), 0);
         s.setExecutor(Executors.newFixedThreadPool(8));
-        s.createContext("/api/health", x -> handle(x, "GET", PocketChess::health));
-        s.createContext("/api/login", x -> handle(x, "POST", PocketChess::login));
-        s.createContext("/api/logout", x -> handle(x, "POST", PocketChess::logout));
-        s.createContext("/api/me", x -> handle(x, "GET", PocketChess::me));
-        s.createContext("/api/analyze", x -> handle(x, "POST", PocketChess::analyze));
-        s.createContext("/api/ask", x -> handle(x, "POST", PocketChess::ask));
-        s.createContext("/api/state", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", PocketChess::state));
-        s.createContext("/", x -> handle(x, "GET", PocketChess::file));
+        s.createContext("/api/health", x -> handle(x, "GET", Chess::health));
+        s.createContext("/api/login", x -> handle(x, "POST", Chess::login));
+        s.createContext("/api/logout", x -> handle(x, "POST", Chess::logout));
+        s.createContext("/api/me", x -> handle(x, "GET", Chess::me));
+        s.createContext("/api/analyze", x -> handle(x, "POST", Chess::analyze));
+        s.createContext("/api/ask", x -> handle(x, "POST", Chess::ask));
+        s.createContext("/api/state", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::state));
+        s.createContext("/", x -> handle(x, "GET", Chess::file));
         Runtime.getRuntime().addShutdownHook(new Thread(engine::close));
         s.start();
-        System.out.println("포켓 체스: http://localhost:" + PORT);
+        System.out.println("체스: http://localhost:" + PORT);
         System.out.println("Stockfish: " + (engine.ready() ? "준비됨" : "실행하지 못했습니다. 'brew install stockfish'를 확인해 주세요."));
         System.out.println("설명 모델 " + MODEL + ": " + (hasModel() ? "준비됨" : "찾지 못했습니다. Ollama가 켜져 있는지 확인해 주세요. 게임과 계산은 그대로 됩니다."));
     }
@@ -85,7 +85,7 @@ public class PocketChess {
     static List<String> users() throws IOException {
         Path f = DATA.resolve("users.txt");
         if (!Files.exists(f)) return List.of();
-        return Files.readAllLines(f).stream().map(PocketChess::norm).filter(x -> !x.isEmpty()).toList();
+        return Files.readAllLines(f).stream().map(Chess::norm).filter(x -> !x.isEmpty()).toList();
     }
 
     static byte[] hash(String pw, byte[] salt) throws Exception {
@@ -110,7 +110,7 @@ public class PocketChess {
         if (c == null) { System.err.println("터미널에서 직접 실행해 주세요."); System.exit(1); }
         if (users().isEmpty()) {
             Files.createDirectories(DATA);
-            Files.write(DATA.resolve("users.txt"), Arrays.stream(c.readLine("들어올 수 있는 이름 (쉼표로 구분, 첫 사람이 주인): ").split(",")).map(PocketChess::norm).filter(x -> !x.isEmpty()).toList());
+            Files.write(DATA.resolve("users.txt"), Arrays.stream(c.readLine("들어올 수 있는 이름 (쉼표로 구분, 첫 사람이 주인): ").split(",")).map(Chess::norm).filter(x -> !x.isEmpty()).toList());
         }
         while (true) {
             String a = new String(c.readPassword("같이 쓸 비밀번호 (4자 이상, 화면에 보이지 않습니다): "));

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<title>포켓 체스</title>
+<title>체스</title>
 <meta name="claude:search" content="한 손에 들어오는 체스 연습 게임. 작은 판의 외통 퍼즐, 유래와 외우는 법이 함께 나오는 오프닝 따라 두기, 미들게임 전술, 엔드게임 실전, 컴퓨터와 한 판 두기와 복기를 할 수 있다. 어두운 바탕 위 파스텔 체스판에 입체 기물이 놓인 모양이다. 체스 퍼즐, 체스 트레이너, 미니 체스.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="포켓 체스"><meta name="theme-color" content="#262524">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="체스"><meta name="theme-color" content="#262524">
 <!--PWA-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&display=swap">
 <style>
@@ -16,7 +16,7 @@
 [data-b=caramel]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#DDA15E;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#FEFAE0;--ds:#DDA15E;--d1:#DDA15E;--d2:#DDA15E;--lab:#4a4540;--aw:#606C38;--ck:#e5484de0;--lm:#a9b45f90}
 [data-b=peach]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#FFCAD4;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#FFE5D9;--ds:#F4ACB7;--d1:#F4ACB7;--d2:#F4ACB7;--lab:#4a4540;--aw:#7a5566;--ck:#e5484de0;--lm:#9D818970}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{background:var(--bg2)}
+html{background:var(--bg2);overflow-x:clip}
 body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 h1,h2,h3{font-family:Jua,"Apple SD Gothic Neo",sans-serif;font-weight:400;line-height:1.1;margin:0}p{margin:0}a{color:inherit;text-decoration:none}
 button,label{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -35,16 +35,16 @@ main{max-width:760px;margin:auto;padding:0 16px;min-height:calc(100svh - env(saf
 #work{flex:1;display:flex;flex-direction:column;align-items:center;transition:filter .5s}
 #ph{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:min(100%,420px);font-size:14px;text-align:center;margin-top:4px}#ph span{border-top:5px solid #ffffff2b;padding-top:3px;color:var(--dim)}#ph .on{border-color:var(--gold);color:var(--ink);font-weight:700}
 #stage{flex:1;width:100%;display:grid;place-items:center;padding:34px 0 26px}
-#case{border-radius:12px;position:relative;box-shadow:0 18px 30px 2px #0a0908b0;width:min(100%,var(--bw,560px),calc((100svh - 372px)*var(--w)/var(--h)));min-width:min(100%,calc(var(--w)*38px))}
-#bd{background:var(--ds);border-radius:12px 12px 0 0;position:relative;display:grid;grid-template-columns:repeat(var(--w),1fr);aspect-ratio:var(--w)/var(--h);touch-action:none;}
-#bd label{position:relative;background:color-mix(in srgb,var(--ls) 93%,transparent);touch-action:none}#bd label:first-child{border-top-left-radius:12px}#bd label.tr{border-top-right-radius:12px}#bd label.d{background:none}
+#case{position:relative;box-shadow:0 18px 30px 2px #0a0908b0;width:min(100%,var(--bw,560px),calc((100svh - 372px)*var(--w)/var(--h)));min-width:min(100%,calc(var(--w)*38px))}
+#bd{background:var(--ds);position:relative;display:grid;grid-template-columns:repeat(var(--w),1fr);aspect-ratio:var(--w)/var(--h);touch-action:none;}
+#bd label{position:relative;background:color-mix(in srgb,var(--ls) 93%,transparent);touch-action:none}#bd label.d{background:none}
 #bd label:focus-visible{outline-offset:-4px}
 #bd label::before,#bd label::after{content:"";position:absolute;pointer-events:none}
 #bd label.l::before{inset:0;background:var(--lm,#ffcf4a80)}
 #bd label.g::after{inset:34%;border-radius:50%;background:#5c337280}#bd label.g.t::after{inset:4%;background:none;border:5px solid #5c3372a8}
 #bd i{position:absolute;left:3px;top:3px;font:500 11px/1 "IBM Plex Sans KR",sans-serif;color:var(--lab);pointer-events:none}#bd label.d i{color:#3f3d58}
 [data-b=forest] #bd label.d i,[data-b=marine] #bd label.d i{color:var(--ls)}
-#edge{display:flex;height:16px;border-radius:0 0 12px 12px;overflow:hidden;background:color-mix(in srgb,var(--ds),#1c1712 42%)}#edge span{flex:1;background:color-mix(in srgb,var(--ls),var(--d2) 55%);color:var(--wink);font:700 11px/16px "IBM Plex Sans KR",sans-serif;text-align:center}#edge span.d{background:none;color:var(--ls)}
+#bd i.f{left:auto;top:auto;right:3px;bottom:2px}
 .pc{position:absolute;left:0;top:0;width:calc(100%/var(--w));height:calc(100%/var(--h));pointer-events:none;transition:transform .24s cubic-bezier(.3,.1,.25,1)}
 .pc img{position:absolute;left:-7%;bottom:-5%;width:114%;display:block;transform-origin:50% 77%;transition:transform .15s}
 .pc.drag{transition:none}.pc.drag img{transform:translateY(-14%) scale(1.22)}.pc.up img{transform:translateY(-6%)}
@@ -53,13 +53,17 @@ main{max-width:760px;margin:auto;padding:0 16px;min-height:calc(100svh - env(saf
 .pc.fall img{animation:fall .6s .12s cubic-bezier(.5,0,.6,1.25) forwards}@keyframes fall{to{transform:translate(8%,-6%) rotate(76deg)}}
 .two .pc.up img{transform:none}.two .pc.fall img{transform-origin:50% 67%;animation-name:lie}@keyframes lie{to{transform:rotate(90deg)}}
 #arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
-#case::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;opacity:0;border:8px solid #fff}
+#case::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;border:8px solid #fff}
 .no{animation:no .35s}@keyframes no{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
 .yes::after{animation:ring .8s .5s ease-out}@keyframes ring{from{opacity:.7}to{opacity:0;inset:-34px}}
 #work.dead #case{filter:saturate(.18) brightness(.82)}#work.dead #say b{color:var(--hot)}
 #chip{position:absolute;z-index:45;display:grid;place-items:center;width:24px;height:24px;margin:-9px 0 0 -15px;border-radius:50%;color:#fff;font:700 12px/1 "IBM Plex Sans KR",sans-serif;box-shadow:0 2px 5px #0009;pointer-events:none;animation:pop .25s}@keyframes pop{from{transform:scale(.3)}}
 #wb{width:min(100%,560px);display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--dim);margin-top:10px;font-variant-numeric:tabular-nums}#wb b{color:var(--ink);font-size:16px}#wb s{display:block;height:10px;border-radius:9px;background:#5a5653;overflow:hidden}#wb i{display:block;height:100%;width:50%;background:var(--white);transition:width .5s}
-.play #say{min-height:126px}.play #stage{padding:16px 0 12px}.play #acts{min-height:0;padding:4px 0 14px}.play #case{width:min(100%,var(--bw,560px),calc((100svh - 400px)*var(--w)/var(--h)))}
+.play #say{min-height:126px}.play #stage{padding:11px 0 6px}.play #acts{min-height:0;padding:2px 0 9px}.play #say{min-height:76px;width:100%;max-width:560px}.play #case{width:min(100%,var(--bw,560px),calc((100svh - 330px)*var(--w)/var(--h)))}
+.play #top{min-height:44px;padding-top:2px}.play #back{height:44px}.play #ask{font-size:22px}.play #ttl{font-size:13px}.play #wb{margin-top:2px}.play #ph{width:min(100%,560px);font-size:12px;line-height:1.3;margin-top:3px}.play #ph span{border-top-width:3px;padding-top:2px}
+#foe{width:min(100%,560px);height:58px;margin-top:2px;display:flex;flex-direction:column;justify-content:flex-end;overflow-y:auto;font-size:13.5px;line-height:1.4;color:#eadcf0;word-break:keep-all;text-wrap:pretty}#foe p{margin-top:auto}#foe em,.play #say em{font-style:normal;font-weight:700;color:var(--gold);margin-right:6px;white-space:nowrap}
+.play #say p{display:block;font-size:13.5px;line-height:1.4;margin-top:3px}.play #say b{font-size:18px}
+@media(max-width:640px){#stage{width:100vw;margin:0 -16px}#work #case{width:min(100vw,calc((100svh - 300px)*var(--w)/var(--h)));min-width:86vw;box-shadow:none}.play #work #case{width:100vw}.play #acts .ic{width:58px;height:58px}}
 .play #acts,.talks #acts{gap:8px}.play #acts .ic,.talks #acts .ic{width:min(64px,17vw);height:min(64px,17vw);font-size:12px}.play #acts .ic svg,.talks #acts .ic svg{width:24px;height:24px}
 #acts .qa{background:var(--gold)}
 #say p{display:grid;grid-template-columns:auto 1fr;gap:8px;text-align:left;margin-top:6px;font-size:15px}.tog{position:relative;color:var(--gold);font-weight:700;font-size:14px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}.tog::after{content:"";position:absolute;inset:-11px -14px}#say p em{font-style:normal;font-weight:700;color:var(--gold);white-space:nowrap}#say p em.i{color:var(--ink)}#say b u{text-decoration:none;border-radius:99px;padding:1px 10px;color:#1d1b1a;margin-right:6px}#say b small{font:500 14px "IBM Plex Sans KR",sans-serif;color:var(--dim)}
@@ -87,7 +91,8 @@ main{max-width:760px;margin:auto;padding:0 16px;min-height:calc(100svh - env(saf
 <section id="work">
 <div id="wb" hidden><span>나 <b></b></span><s><i></i></s><span>상대 <b></b></span></div>
 <div id="ph" hidden><span>오프닝</span><span>미들게임</span><span>엔드게임</span></div>
-<div id="stage"><div id="case"><div id="bd"></div><div id="edge"></div><div id="pro" hidden></div></div></div>
+<div id="foe" aria-live="polite" hidden></div>
+<div id="stage"><div id="case"><div id="bd"></div><div id="pro" hidden></div></div></div>
 <div id="say" aria-live="polite"></div><div id="acts"></div>
 </section>
 <style>
@@ -105,9 +110,9 @@ main{max-width:760px;margin:auto;padding:0 16px;min-height:calc(100svh - env(saf
 .opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{min-height:48px;padding:8px 18px;border-radius:99px;background:var(--card);font-weight:500}.opt button[aria-pressed=true]{background:var(--white);color:var(--wink);font-weight:700}
 #elo{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;background:var(--card);border-radius:22px;padding:16px 18px}#elo b{display:block;font:400 40px/1 Jua,sans-serif;font-variant-numeric:tabular-nums}#elo span,#elo p{font-size:14px;color:var(--dim);word-break:keep-all}#elo svg{width:100%;max-width:260px;justify-self:end}#elo svg+p{grid-column:1/-1}#say strong{color:var(--gold)}#login{flex:1;display:grid;align-content:center;justify-items:center;gap:12px;padding:20px 0 60px}#login h2{font-size:46px;margin-bottom:6px}#login p{min-height:24px;color:var(--dim);text-align:center;word-break:keep-all}#login p.er{color:var(--hot)}#login input{width:min(100%,320px);min-height:54px;border:2px solid #ffffff26;border-radius:99px;padding:0 22px;font:16px "IBM Plex Sans KR",sans-serif;background:var(--card);color:var(--ink)}#login button{width:min(100%,320px);min-height:58px;border-radius:99px;background:var(--gold);color:var(--wink);font:400 21px Jua,sans-serif}#login button:disabled{opacity:.6}#out{align-self:center;min-height:44px;padding:6px 16px;font-size:14px;color:var(--dim)}#out u{text-underline-offset:3px}#list .lvn{margin-top:10px;font-size:15px;color:var(--dim)}#who{text-align:center;font-size:14px;color:var(--dim);min-height:21px}#who a{text-decoration:underline}#start{min-height:62px;border-radius:99px;background:var(--gold);color:var(--wink);font:400 22px Jua,sans-serif;box-shadow:0 5px 0 #0d0c0b70}
 </style>
-<section id="home" hidden><div id="hero"><h2>포켓 체스</h2><div id="row"></div></div><div id="big"></div><nav id="nav"></nav><div id="kind" role="group" aria-label="기물 모양"><button data-two="">입체 기물</button><button data-two="1">2D 기물</button></div><div id="cols" role="group" aria-label="체스판 색"></div><button id="out" hidden></button></section>
+<section id="home" hidden><div id="hero"><h2>체스</h2><div id="row"></div></div><div id="big"></div><nav id="nav"></nav><div id="kind" role="group" aria-label="기물 모양"><button data-two="">입체 기물</button><button data-two="1">2D 기물</button></div><div id="cols" role="group" aria-label="체스판 색"></div><button id="out" hidden></button></section>
 <section id="list" hidden></section>
-<form id="login" hidden><h2>포켓 체스</h2><p id="lm" aria-live="polite"></p><input id="ln" name="username" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="사용자 이름" aria-label="사용자 이름" required><input id="lp" name="password" type="password" autocomplete="current-password" maxlength="100" placeholder="비밀번호" aria-label="비밀번호" required><button>들어가기</button></form>
+<form id="login" hidden><h2>체스</h2><p id="lm" aria-live="polite"></p><input id="ln" name="username" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="사용자 이름" aria-label="사용자 이름" required><input id="lp" name="password" type="password" autocomplete="current-password" maxlength="100" placeholder="비밀번호" aria-label="비밀번호" required><button>들어가기</button></form>
 </main>
 <div id="sheet" hidden><div id="card" role="dialog" aria-label="설명"><header><h2 id="sh"></h2><label id="shut" for="hx" role="button" tabindex="0" aria-label="닫기">×</label></header><dl id="bg"></dl><p id="log"></p></div></div>
 <div id="talk" hidden><div id="tk" role="dialog" aria-label="국면 질문"><header><h2>이 국면에 대해 묻기</h2><label id="tx" for="hx" role="button" tabindex="0" aria-label="닫기">×</label></header><div id="tl" aria-live="polite"></div><div id="tp"></div><form id="tf"><input id="ti" maxlength="300" placeholder="예: 왜 Nf3이 e4보다 나아요?" autocomplete="off" aria-label="질문"><button>묻기</button></form><p id="tn"></p></div></div>
@@ -221,11 +226,10 @@ const put = (el, s) => { const [x, y] = xy(s); el.style.zIndex = 10 + y; el.styl
 function board() { // 판을 새로 깐다
   const p = G.pos; els = {}; sel = 0; marks = {};
   $('case').classList.remove('no', 'yes'); $('case').style.cssText = `--w:${p.W};--h:${p.H};--bw:${p.W * 92}px`;
-  let h = '', g = '';
+  let h = '';
   const dark = s => (s % 10 + (p.H + 2 - (s / 10 | 0))) % 2 === 0;
-  for (let y = 0; y < p.H; y++) for (let x = 0; x < p.W; x++) { const s = at(x, y); h += `<label for="hx" role="button" tabindex="0" data-s="${s}" class="${dark(s) ? 'd' : ''}${!y && x === p.W - 1 ? ' tr' : ''}">${p.W === 8 && x === 0 ? `<i>${p.name(s)[1]}</i>` : ''}</label>`; }
-  for (let x = 0; x < p.W; x++) { const s = at(x, p.H - 1); g += `<span class="${dark(s) ? 'd' : ''}">${p.W === 8 ? p.name(s)[0] : ''}</span>`; }
-  bd.innerHTML = h + `<svg id="arr" viewBox="0 0 ${p.W} ${p.H}"></svg>`; $('edge').innerHTML = g; $('work').classList.remove('dead');
+  for (let y = 0; y < p.H; y++) for (let x = 0; x < p.W; x++) { const s = at(x, y); h += `<label for="hx" role="button" tabindex="0" data-s="${s}" class="${dark(s) ? 'd' : ''}${!y && x === p.W - 1 ? ' tr' : ''}">${p.W === 8 && x === 0 ? `<i>${p.name(s)[1]}</i>` : ''}${p.W === 8 && y === 7 ? `<i class="f">${p.name(s)[0]}</i>` : ''}</label>`; }
+  bd.innerHTML = h + `<svg id="arr" viewBox="0 0 ${p.W} ${p.H}"></svg>`; $('work').classList.remove('dead');
   draw(0, true);
 }
 function draw(m, fresh) {
@@ -457,8 +461,8 @@ function game() {
   const bar = (c, mate) => { const w = mate ?? Math.round(Coach.win(c)); $('wb').querySelector('i').style.width = w + '%'; const [a, b] = $('wb').querySelectorAll('b'); a.textContent = w + '%'; b.textContent = 100 - w + '%'; };
   const meter = async () => { if (!helps('bar') && !helps('rate')) return; const t = tok, f = G.fens.at(-1), p = new Pos(f), e = p.end(); if (e) return bar(0, e === 'mate' ? (p.t === side ? 0 : 100) : 50); const r = await an(f, { n: p.t === side ? 3 : 1, ms: 400 }); if (t === tok && f === G.fens.at(-1) && r[0]) bar(p.t === side ? r[0].cp : -r[0].cp); };
   const talkSay = () => { // 내 수의 평가 + 컴퓨터 수의 이유
-    const r = G.rt, w = G.why, y = G.my; if (!G.on || !r && !w && !y && !G.tip) return; const c = r && Coach.GR[r.k];
-    $('say').innerHTML = (r ? `<b><u style="background:${c[1]}">${c[0]}</u><small>승률 ${Math.round(r.before)}% → ${Math.round(r.after)}%</small></b>` : '') + (y ? `<p><em class="i">나 ${y.san}</em><span>${r?.why || y.text}</span></p>` : '') + (w ? `<p><em>상대 ${w.san}</em><span>${helps('why') ? w.text + ' ' : ''}<button type="button" class="tog" aria-expanded="${helps('why')}">${helps('why') ? '숨기기' : '해설 보기'}</button></span></p>` : '') + (G.tip ? `<p><em class="i">${G.tip[0]}</em><span>${G.tip[1]}</span></p>` : '');
+    const r = G.rt, w = G.why, y = G.my; if (!r && !w && !y && !G.tip) { $('foe').innerHTML = ''; return; } if (!G.on) return; const c = r && Coach.GR[r.k];
+    $('say').innerHTML = (r ? `<b><u style="background:${c[1]}">${c[0]}</u><small>승률 ${Math.round(r.before)}% → ${Math.round(r.after)}%</small></b>` : '') + (y ? `<p><em class="i">나 ${y.san}</em><span>${r?.why || y.text}</span></p>` : '') ; $('foe').innerHTML = (w ? `<p><em>상대 ${w.san}</em><span>${helps('why') ? w.text + ' ' : ''}<button type="button" class="tog" aria-expanded="${helps('why')}">${helps('why') ? '숨기기' : '해설 보기'}</button></span></p>` : G.pos.t !== side ? '<p>상대가 생각하고 있어요…</p>' : ''); $('say').innerHTML += (G.tip ? `<p><em class="i">${G.tip[0]}</em><span>${G.tip[1]}</span></p>` : '');
   };
   const judge = async (f, u) => { if (!helps('rate')) return; const n = G.sans.length, t = tok, r = await Coach.rate(an, f, u, 400); if (!r || t !== tok || G.sans.length < n || G.sans.length > n + 1 || G.ucis[n - 1] !== u) return; G.rt = r; G.chip = { s: G.pos.sq(u.slice(2, 4)), k: r.k }; paint(); talkSay();
     if (!r.why && G.my && Coach.plain(G.my.text)) { const y = G.my, q = new Pos(f); q.make(q.parse(u)); const x = q.end() ? '' : await Coach.plan(an, q.fen(), true).catch(() => ''); if (x && t === tok && G.my === y) { y.text += ' ' + x; talkSay(); } } };
@@ -498,7 +502,7 @@ function game() {
     if (m) await wait(450); else { const O = LV[g.lvl]?.[1] || LV[2][1], [r] = await Promise.all([foe(G.fens.at(-1), G.ucis.at(-1) || '', O), wait(500)]); if (t !== tok) return; m = G.pos.parse(r); }
     if (t !== tok) return; const f = G.fens.at(-1); push(m); busy = false; keep(); if (!over()) { reason(f, m); show(); }
   };
-  $('say').onclick = e => { if (!e.target.closest('.tog')) return; buzz(); S.why = helps('why') ? 0 : 1; save(); talkSay(); };
+  $('foe').hidden = false; $('foe').innerHTML = ''; $('foe').onclick = e => { if (!e.target.closest('.tog')) return; buzz(); S.why = helps('why') ? 0 : 1; save(); talkSay(); };
   G.user = m => { const f = G.fens.at(-1), u = G.pos.uci(m); G.rt = G.why = G.chip = G.tip = null; G.my = helps('rate') ? { san: G.pos.san(m), text: Coach.phrase(G.pos, m) } : null; push(m); keep(); judge(f, u); if (!over()) bot(); };
   function std() { acts([
     ['힌트', async () => { if (busy || !G.on) return; G.aid(); const t = tok; busy = true; const f = G.fens.at(-1), r = await an(f, { n: 3, ms: 400 }), k = r[0] && await Coach.look(an, f, r[0].pv[0], 300); if (t !== tok) return; busy = false; if (!k) return; const m = G.pos.parse(k.uci); arrow(m); say('힌트: ' + k.san, `${Coach.phrase(G.pos, m)} ${Coach.gives(f, k)}`); }],
@@ -511,7 +515,7 @@ function game() {
 async function review() { // 내 수마다 최선과의 차이를 잰다
   const F = G.fens, U = G.ucis, sans = G.sans, side = G.side, t = ++tok, out = [], ev = []; busy = true;
   if (!U.length) { busy = false; return say('복기할 수가 없어요'); }
-  acts([]); G.chip = null; G.q = 0; $('wb').hidden = true; $('ask').textContent = '복기하는 중';
+  acts([]); G.chip = null; G.q = 0; $('wb').hidden = $('foe').hidden = true; $('ask').textContent = '복기하는 중';
   for (let i = 0; i < F.length; i++) { say('복기하는 중', `${i + 1} / ${F.length}번째 국면을 살펴보고 있어요.`); { const r = new Pos(F[i]).legal().length ? await an(F[i], { n: 1, ms: 160 }) : []; ev[i] = r[0] ? { score: r[0].cp, move: r[0].pv[0] } : null; } if (t !== tok) return; }
   const cap = v => Math.max(-1000, Math.min(1000, v));
   const sc = i => { if (ev[i]) return cap(ev[i].score); return new Pos(F[i]).end() === 'mate' ? -1000 : 0; };
@@ -672,7 +676,7 @@ function route() {
   const h = location.hash.slice(1), [a, b] = h.split('-'), tr = TR.find(t => t[0] === a), i = Math.max(0, Math.min((tr ? tr[5]().length : 1) - 1, (+b || 1) - 1));
   const home = !tr && a !== 'game' && a !== 'daily' && a !== 'asked', list = tr ? !b : a === 'asked' || a === 'game' && b !== 'play';
   tok++; cur = tr || null; $('app').classList.toggle('home', home);
-  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('work').hidden = list || home; $('ph').hidden = h !== 'game-play'; $('cnt').textContent = ''; $('ask').textContent = ''; about(); sheet(false); talk(false); $('wb').hidden = true; $('app').classList.toggle('play', h === 'game-play');
+  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('work').hidden = list || home; $('ph').hidden = h !== 'game-play'; $('cnt').textContent = ''; $('ask').textContent = ''; about(); sheet(false); talk(false); $('wb').hidden = $('foe').hidden = true; $('app').classList.toggle('play', h === 'game-play');
   $('ttl').textContent = a === 'daily' ? '오늘의 퍼즐' : tr ? (list ? '' : tr[0] === 'basic' || tr[0] === 'opening' || tr[0] === 'endgame' ? tr[5]()[i].name : `${tr[2]} ${i + 1}`) : '';
   if (list) $('ask').textContent = tr ? tr[2] : a === 'asked' ? '지난 질문' : '한 판 두기';
   $('back').innerHTML = tr && b || a === 'asked' ? '<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8.500h5.500V15h3v5.500H19V12h3z"/></svg>';

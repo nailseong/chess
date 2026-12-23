@@ -5,7 +5,8 @@ set -uo pipefail
 
 main() { # 받는 동안 이 파일이 바뀌어도 안전하도록 전부 읽은 뒤 실행한다
   export GIT_TERMINAL_PROMPT=0 PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-  local app="$HOME/Library/Application Support/pocket-chess" want new
+  local app="$HOME/Library/Application Support/chess" want new
+  [ -d "$app" ] || app="$HOME/Library/Application Support/pocket-chess"   # 이름을 바꾸기 전에 설치한 경우
   cd "$(dirname "$0")/.." || exit 1
   git fetch -q "${CHESS_REPO:-https://github.com/nailseong/chess}" main 2>/dev/null || exit 0 # 인터넷이 없으면 다음에
   new="$(git rev-parse FETCH_HEAD)"

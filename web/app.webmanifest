@@ -1,1 +1,1 @@
-{"name": "포켓 체스", "short_name": "포켓 체스", "start_url": "./", "display": "standalone", "background_color": "#262524", "theme_color": "#262524", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
+{"name": "체스", "short_name": "체스", "start_url": "./", "display": "standalone", "background_color": "#262524", "theme_color": "#262524", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}

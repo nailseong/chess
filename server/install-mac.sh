@@ -1,5 +1,5 @@
 #!/bin/bash
-# 맥에 포켓 체스 서버를 설치해 늘 켜져 있게 한다. 다시 실행하면 최신 코드로 갱신한다. 기록은 지우지 않는다.
+# 맥에 체스 서버를 설치해 늘 켜져 있게 한다. 다시 실행하면 최신 코드로 갱신한다. 기록은 지우지 않는다.
 #   server/install-mac.sh            설치
 #   server/install-mac.sh password   같이 쓰는 비밀번호 바꾸기 (로그인한 기기가 모두 풀린다)
 set -euo pipefail
@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 LABEL=games.chess.server PORT=8788 PUBLIC=8443
-APP="$HOME/Library/Application Support/pocket-chess" AGENTS="$HOME/Library/LaunchAgents"
+APP="$HOME/Library/Application Support/chess" AGENTS="$HOME/Library/LaunchAgents"
 PLIST="$AGENTS/$LABEL.plist" ME="gui/$(id -u)"
 
 # 서버를 다시 켜야 하는지 견줄 때 쓰는 값. 게임 화면만 바뀌면 그대로다
@@ -28,20 +28,28 @@ start() {
   return 1
 }
 
+# 예전 이름(pocket-chess)으로 설치했던 폴더를 이어받는다
+WAS="$HOME/Library/Application Support/pocket-chess"
+if [ -d "$WAS" ] && [ ! -d "$APP" ]; then
+  if [ -n "${CHESS_AUTO:-}" ]; then APP="$WAS"   # 자동 갱신 중에는 쓰던 자리 그대로. 직접 실행할 때 옮긴다
+  else stop; mv "$WAS" "$APP"; rm -f "$APP/PocketChess.java" "$APP/PocketChess.old"; fi
+fi
+
 mkdir -p "$APP/data" "$APP/web" "$AGENTS"; chmod 700 "$APP/data"
 if [ -z "${CHESS_AUTO:-}" ] && [ ! -s "$APP/data/password.txt" ]; then
   # 터미널에서 직접 켜 둔 서버를 끄고, 거기 쌓인 기록과 비밀번호를 옮겨 온다
   pkill -f 'server/PocketChess.java' 2>/dev/null && { echo "터미널에서 켜 둔 서버를 껐습니다."; sleep 2; } || true
-  OLD="${OLD_DATA:-$HOME/Documents/chess/data}"
-  [ -d "$OLD" ] && cp -R "$OLD/." "$APP/data/" && echo "기록과 비밀번호를 옮겨 왔습니다."
+  for OLD in "$HOME/Documents/chess/data" "$HOME/Documents/chess-old/data"; do
+    [ -s "$OLD/password.txt" ] && cp -R "$OLD/." "$APP/data/" && echo "기록과 비밀번호를 옮겨 왔습니다." && break
+  done || true
 fi
 if [ "${1:-}" = password ] || [ ! -s "$APP/data/password.txt" ] || [ ! -s "$APP/data/users.txt" ]; then
-  DATA="$APP/data" "$JH/bin/java" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 server/PocketChess.java password
+  DATA="$APP/data" "$JH/bin/java" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 server/Chess.java password
 fi
 
 echo "1/3 설치 (Java $V, $FISH)"
-[ -f "$APP/PocketChess.java" ] && cp "$APP/PocketChess.java" "$APP/PocketChess.old"
-cp server/PocketChess.java "$APP/"; cp -R web/. "$APP/web/"
+[ -f "$APP/Chess.java" ] && cp "$APP/Chess.java" "$APP/Chess.old"
+cp server/Chess.java "$APP/"; cp -R web/. "$APP/web/"
 cat > "$PLIST" <<PLIST_END
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -49,7 +57,7 @@ cat > "$PLIST" <<PLIST_END
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array>
     <string>$JH/bin/java</string><string>-Xmx256m</string><string>-Dfile.encoding=UTF-8</string><string>-Dstdout.encoding=UTF-8</string>
-    <string>PocketChess.java</string>
+    <string>Chess.java</string>
   </array>
   <key>EnvironmentVariables</key><dict>
     <key>PORT</key><string>$PORT</string>
@@ -71,8 +79,8 @@ echo "2/3 켜지는지 확인"
 stop
 if ! start; then
   echo "새 서버가 켜지지 않았습니다. 마지막 기록:"; tail -n 20 "$APP/server.log" || true
-  if [ -f "$APP/PocketChess.old" ]; then
-    stop; cp "$APP/PocketChess.old" "$APP/PocketChess.java"
+  if [ -f "$APP/Chess.old" ]; then
+    stop; cp "$APP/Chess.old" "$APP/Chess.java"
     if start; then echo "이전 버전으로 되돌려 켰습니다."; else echo "이전 버전도 켜지지 않았습니다."; fi
   fi
   exit 1
@@ -81,13 +89,15 @@ echo "$VERSION" > "$APP/deployed"; rm -f "$APP/failed"
 echo "    켜졌습니다. 맥에서: http://localhost:$PORT"
 [ -n "${CHESS_AUTO:-}" ] && exit 0
 
-UP=games.chess.update
+UP=games.chess.update COPY="$APP/repo"
+# 자동 갱신은 문서 폴더를 읽을 수 없어서 따로 둔 사본에서 돈다
+[ -d "$COPY/.git" ] || git clone -q "${CHESS_REPO:-https://github.com/nailseong/chess}" "$COPY"
 cat > "$AGENTS/$UP.plist" <<PLIST_END
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>$UP</string>
-  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$PWD/server/auto-update.sh</string></array>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$COPY/server/auto-update.sh</string></array>
   <key>RunAtLoad</key><true/>
   <key>StartInterval</key><integer>300</integer>
   <key>StandardOutPath</key><string>$APP/update.log</string>

@@ -1,0 +1,44 @@
+name: mac
+# 실제 macOS에서 설치, 로그인, 자동 갱신, 되돌리기를 시험한다. 서버 쪽이 바뀔 때만 돌린다
+on:
+  push:
+    branches: [server]
+    paths: ['server/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      D: /Users/runner/Library/Application Support/chess
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install -q stockfish
+      - name: 설치와 로그인
+        run: |
+          mkdir -p /tmp/bin "$D/data"; printf '#!/bin/bash\n[ "$1" = funnel ] && echo "funnel $*"\n' > /tmp/bin/tailscale; chmod +x /tmp/bin/tailscale
+          printf 'tester\n' > "$D/data/users.txt"
+          python3 -c "import hashlib,os;s=os.urandom(16);print(s.hex()+':'+hashlib.pbkdf2_hmac('sha256',b'ci-only',s,210000,32).hex())" > "$D/data/password.txt"
+          PATH=/tmp/bin:$PATH CHESS_REPO="$PWD" server/install-mac.sh
+          T=$(curl -sf -X POST -H 'Content-Type: application/json' -d '{"name":"tester","password":"ci-only"}' localhost:8788/api/login | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])')
+          curl -sf -H "Authorization: Bearer $T" localhost:8788/api/me
+          curl -sf -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"fen":"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1","multipv":2,"ms":300}' localhost:8788/api/analyze | tee /tmp/a; grep -q pv /tmp/a
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8788/api/state)" = 401
+      - name: 자동 갱신
+        run: |
+          sleep 5; echo old > "$D/deployed"; launchctl kickstart "gui/$(id -u)/games.chess.update"
+          for i in $(seq 60); do grep -q ' 끝$' "$D/update.log" && break; sleep 1; done; cat "$D/update.log"
+          test "$(cat "$D/deployed")" = "$(server/install-mac.sh --version)"
+      - name: 켜지지 않는 버전이면 되돌리는지
+        run: |
+          cd "$D/repo"; echo broken >> server/Chess.java; git -c user.name=ci -c user.email=ci@example.com commit -qam broken
+          launchctl kickstart "gui/$(id -u)/games.chess.update"
+          for i in $(seq 150); do grep -q '실패' "$D/update.log" && break; sleep 1; done; cat "$D/update.log"
+          grep -q '이전 버전으로 되돌려 켰습니다' "$D/update.log"; curl -sf localhost:8788/api/health
+      - if: failure()
+        run: cat "$D/server.log" "$D/update.log"

@@ -1102,7 +1102,7 @@ function pop() { G.pos.undo(); G.sans.pop(); G.ucis.pop(); G.fens.pop(); const u
 const say = (a, b = '') => { $('say').innerHTML = (a ? `<b>${a}</b>` : '') + b; };
 const ICO = { 힌트: '<path d="M9 18h6M10 21h4M8.500 15c-1.500-1.200-2.500-3-2.500-5a6 6 0 0 1 12 0c0 2-1 3.800-2.500 5zM12 1v1M3 10H2M22 10h-1M5.500 3.500l-.7-.7M18.500 3.500l.7-.7"/>', 되돌리기: '<path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/>', 처음부터: '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>', 설명: '<path d="M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14"/>', 기보: '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>', 질문: '<path d="M4 5h16v11H11l-5 4v-4H4zM9.500 9a2.500 2.500 0 1 1 2.500 2.500v.8M12 14v.1"/>', 기권: '<path d="M6 21V4M6 4h12l-3 4 3 4H6"/>' };
 const acts = L => {
-  const F = L.filter(Boolean); if (note.n) F.splice(F.findIndex(a => a[2] === 'main') < 0 ? F.length : 0, 0, ['설명', () => sheet(true)]); if (G.q) F.push(['질문', () => talk(true), 'qa']); $('app').classList.toggle('talks', !!G.q);
+  const F = L.filter(Boolean); if (note.n && location.hash !== '#game-play') F.splice(F.findIndex(a => a[2] === 'main') < 0 ? F.length : 0, 0, ['설명', () => sheet(true)]); if (G.q) F.push(['질문', () => talk(true), 'qa']); $('app').classList.toggle('talks', !!G.q);
   $('acts').innerHTML = F.map((a, i) => `<label for="hx" role="button" tabindex="0" data-i="${i}" class="${ICO[a[0]] ? 'ic' : 'tx'} ${a[2] || ''}">${ICO[a[0]] ? `<svg viewBox="0 0 24 24">${ICO[a[0]]}</svg>` : ''}${a[0]}</label>`).join('');
   $('acts').onclick = e => { const b = e.target.closest('label'); if (b) { buzz(); F[b.dataset.i][1](); } }; able();
 };

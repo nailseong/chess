@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>포켓 체스</title>
+<meta name="claude:search" content="한 손에 들어오는 체스 연습 게임. 작은 판의 외통 퍼즐, 유래와 외우는 법이 함께 나오는 오프닝 따라 두기, 미들게임 전술, 엔드게임 실전, 컴퓨터와 한 판 두기와 복기를 할 수 있다. 어두운 바탕 위 파스텔 체스판에 입체 기물이 놓인 모양이다. 체스 퍼즐, 체스 트레이너, 미니 체스.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="포켓 체스"><meta name="theme-color" content="#262524">
+<!--PWA-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&display=swap">
+<style>
+:root{color-scheme:dark;--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#D4A373;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#FEFAE0;--ds:#CCD5AE;--d1:#CCD5AE;--d2:#CCD5AE;--lab:#4a4540;--aw:#c8642f;--ck:#e5484de0;--lm:#D4A37399}
+[data-b=harmony]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#F2CC8F;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#F4F1DE;--ds:#81B29A;--d1:#81B29A;--d2:#81B29A;--lab:#4a4540;--aw:#E07A5F;--ck:#e5484de0;--lm:#F2CC8Fb0}
+[data-b=rose]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#C9ADA7;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#F2E9E4;--ds:#C9ADA7;--d1:#C9ADA7;--d2:#C9ADA7;--lab:#4a4540;--aw:#4A4E69;--ck:#e5484de0;--lm:#9A8C9880}
+[data-b=forest]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#A3B18A;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#DAD7CD;--ds:#588157;--d1:#588157;--d2:#588157;--lab:#4a4540;--aw:#f0a24a;--ck:#e5484de0;--lm:#e6d27a90}
+[data-b=marine]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#A8DADC;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#F1FAEE;--ds:#457B9D;--d1:#457B9D;--d2:#457B9D;--lab:#4a4540;--aw:#E63946;--ck:#e5484de0;--lm:#f2d37e90}
+[data-b=steel]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#E9ECEF;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#F8F9FA;--ds:#ADB5BD;--d1:#ADB5BD;--d2:#ADB5BD;--lab:#4a4540;--aw:#e0683c;--ck:#e5484de0;--lm:#f4cf6a80}
+[data-b=caramel]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#DDA15E;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#FEFAE0;--ds:#DDA15E;--d1:#DDA15E;--d2:#DDA15E;--lab:#4a4540;--aw:#606C38;--ck:#e5484de0;--lm:#a9b45f90}
+[data-b=peach]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#FFCAD4;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#FFE5D9;--ds:#F4ACB7;--d1:#F4ACB7;--d2:#F4ACB7;--lab:#4a4540;--aw:#7a5566;--ck:#e5484de0;--lm:#9D818970}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg2)}
+body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+h1,h2,h3{font-family:Jua,"Apple SD Gothic Neo",sans-serif;font-weight:400;line-height:1.1;margin:0}p{margin:0}a{color:inherit;text-decoration:none}
+button,label{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+main{max-width:760px;margin:auto;padding:0 16px;min-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
+#hx{position:fixed;left:50%;top:50%;opacity:.01;pointer-events:none;z-index:-1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<input type="checkbox" switch id="hx" tabindex="-1" aria-hidden="true">
+<main id="app">
+<style>
+#top{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;padding-top:10px;min-height:72px}
+#back{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}#back svg{width:32px;height:32px;fill:var(--ink)}
+#hd{text-align:center}#ttl{font:500 15px/1.2 "IBM Plex Sans KR",sans-serif;color:var(--dim)}#ask{font:400 27px/1.2 Jua,sans-serif;text-wrap:balance;word-break:keep-all}
+#cnt{justify-self:end;color:var(--dim);font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
+#work{flex:1;display:flex;flex-direction:column;align-items:center;transition:filter .5s}
+#ph{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:min(100%,420px);font-size:14px;text-align:center;margin-top:4px}#ph span{border-top:5px solid #ffffff2b;padding-top:3px;color:var(--dim)}#ph .on{border-color:var(--gold);color:var(--ink);font-weight:700}
+#stage{flex:1;width:100%;display:grid;place-items:center;padding:34px 0 26px}
+#case{border-radius:12px;position:relative;box-shadow:0 18px 30px 2px #0a0908b0;width:min(100%,var(--bw,560px),calc((100svh - 372px)*var(--w)/var(--h)));min-width:min(100%,calc(var(--w)*38px))}
+#bd{background:var(--ds);border-radius:12px 12px 0 0;position:relative;display:grid;grid-template-columns:repeat(var(--w),1fr);aspect-ratio:var(--w)/var(--h);touch-action:none;}
+#bd label{position:relative;background:color-mix(in srgb,var(--ls) 93%,transparent);touch-action:none}#bd label:first-child{border-top-left-radius:12px}#bd label.tr{border-top-right-radius:12px}#bd label.d{background:none}
+#bd label:focus-visible{outline-offset:-4px}
+#bd label::before,#bd label::after{content:"";position:absolute;pointer-events:none}
+#bd label.l::before{inset:0;background:var(--lm,#ffcf4a80)}
+#bd label.g::after{inset:34%;border-radius:50%;background:#5c337280}#bd label.g.t::after{inset:4%;background:none;border:5px solid #5c3372a8}
+#bd i{position:absolute;left:3px;top:3px;font:500 11px/1 "IBM Plex Sans KR",sans-serif;color:var(--lab);pointer-events:none}#bd label.d i{color:#3f3d58}
+[data-b=forest] #bd label.d i,[data-b=marine] #bd label.d i{color:var(--ls)}
+#edge{display:flex;height:16px;border-radius:0 0 12px 12px;overflow:hidden;background:color-mix(in srgb,var(--ds),#1c1712 42%)}#edge span{flex:1;background:color-mix(in srgb,var(--ls),var(--d2) 55%);color:var(--wink);font:700 11px/16px "IBM Plex Sans KR",sans-serif;text-align:center}#edge span.d{background:none;color:var(--ls)}
+.pc{position:absolute;left:0;top:0;width:calc(100%/var(--w));height:calc(100%/var(--h));pointer-events:none;transition:transform .24s cubic-bezier(.3,.1,.25,1)}
+.pc img{position:absolute;left:-7%;bottom:-5%;width:114%;display:block;transform-origin:50% 77%;transition:transform .15s}
+.pc.drag{transition:none}.pc.drag img{transform:translateY(-14%) scale(1.22)}.pc.up img{transform:translateY(-6%)}
+.pc.in img{animation:in .42s cubic-bezier(.3,1.25,.5,1) backwards}@keyframes in{from{transform:translateY(-90%);opacity:0}}
+.pc.out img{animation:out .22s forwards}@keyframes out{to{transform:scale(.5);opacity:0}}
+.pc.fall img{animation:fall .6s .12s cubic-bezier(.5,0,.6,1.25) forwards}@keyframes fall{to{transform:translate(8%,-6%) rotate(76deg)}}
+.two .pc.up img{transform:none}.two .pc.fall img{transform-origin:50% 67%;animation-name:lie}@keyframes lie{to{transform:rotate(90deg)}}
+#arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+#case::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;opacity:0;border:8px solid #fff}
+.no{animation:no .35s}@keyframes no{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.yes::after{animation:ring .8s .5s ease-out}@keyframes ring{from{opacity:.7}to{opacity:0;inset:-34px}}
+#work.dead #case{filter:saturate(.18) brightness(.82)}#work.dead #say b{color:var(--hot)}
+#chip{position:absolute;z-index:45;display:grid;place-items:center;width:24px;height:24px;margin:-9px 0 0 -15px;border-radius:50%;color:#fff;font:700 12px/1 "IBM Plex Sans KR",sans-serif;box-shadow:0 2px 5px #0009;pointer-events:none;animation:pop .25s}@keyframes pop{from{transform:scale(.3)}}
+#wb{width:min(100%,560px);display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--dim);margin-top:10px;font-variant-numeric:tabular-nums}#wb b{color:var(--ink);font-size:16px}#wb s{display:block;height:10px;border-radius:9px;background:#5a5653;overflow:hidden}#wb i{display:block;height:100%;width:50%;background:var(--white);transition:width .5s}
+.play #say{min-height:126px}.play #stage{padding:16px 0 12px}.play #acts{min-height:0;padding:4px 0 14px}.play #case{width:min(100%,var(--bw,560px),calc((100svh - 400px)*var(--w)/var(--h)))}
+.play #acts,.talks #acts{gap:8px}.play #acts .ic,.talks #acts .ic{width:min(64px,17vw);height:min(64px,17vw);font-size:12px}.play #acts .ic svg,.talks #acts .ic svg{width:24px;height:24px}
+#acts .qa{background:var(--gold)}
+#say p{display:grid;grid-template-columns:auto 1fr;gap:8px;text-align:left;margin-top:6px;font-size:15px}.tog{position:relative;color:var(--gold);font-weight:700;font-size:14px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}.tog::after{content:"";position:absolute;inset:-11px -14px}#say p em{font-style:normal;font-weight:700;color:var(--gold);white-space:nowrap}#say p em.i{color:var(--ink)}#say b u{text-decoration:none;border-radius:99px;padding:1px 10px;color:#1d1b1a;margin-right:6px}#say b small{font:500 14px "IBM Plex Sans KR",sans-serif;color:var(--dim)}
+#pro{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#0d0c0bb8}#pro div{display:flex;background:var(--ls);border-radius:18px;padding:8px 6px}#pro label{width:64px;height:90px}#pro img{width:100%}
+#say{text-align:center;max-width:36em;min-height:78px;padding:0 4px;color:#eadcf0;text-wrap:pretty;word-break:keep-all}#say b{display:block;font:400 20px/1.3 Jua,sans-serif;color:var(--ink)}
+#acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;padding:12px 0 22px;min-height:112px}
+#acts label{display:grid;place-items:center;align-content:center;background:var(--white);color:var(--wink);font-weight:700;box-shadow:0 5px 0 #0d0c0b70;transition:transform .08s,opacity .2s}
+#acts label:active{transform:translateY(4px);box-shadow:0 1px 0 #0d0c0b70}
+#acts .ic{width:76px;height:76px;border-radius:50%;font-size:13px;line-height:1.1}#acts .ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#acts .tx{min-height:52px;padding:8px 20px;border-radius:99px}#acts .main{min-height:60px;padding:8px 38px;background:var(--gold);font:400 21px Jua,sans-serif}
+#acts [aria-disabled=true]{opacity:.38;pointer-events:none}#acts .nudge{animation:nudge 1s infinite}@keyframes nudge{50%{transform:scale(1.09)}}
+#sheet{position:fixed;inset:0;z-index:90;background:#0d0c0ba8;display:flex;align-items:flex-end;justify-content:center}
+#card{width:min(100%,640px);max-height:84svh;overflow-y:auto;overscroll-behavior:contain;background:#fff3dc;color:var(--wink);border-radius:26px 26px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));animation:rise .28s}@keyframes rise{from{transform:translateY(60%)}}
+#card header{display:flex;align-items:center;gap:12px;margin-bottom:10px}#card h2{flex:1;font-size:25px}#shut{width:44px;height:44px;border-radius:50%;background:#2c15331a;font-size:24px;line-height:44px;text-align:center}
+#bg{margin:0;display:grid;gap:14px}#bg dt{font:400 18px/1.3 Jua,sans-serif;color:#5f4a7c}#bg dd{margin:2px 0 0;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}#bg .mem{background:var(--bg);color:#fff;border-radius:16px;padding:14px 16px}#bg .mem dt{color:var(--gold)}
+#log{font-size:15px;margin-top:14px;color:#5d3f52;overflow-wrap:anywhere}
+#talk{position:fixed;inset:0;z-index:90;background:#0d0c0ba8;display:flex;align-items:flex-end;justify-content:center}
+#tk{width:min(100%,640px);height:min(74svh,640px);display:flex;flex-direction:column;background:#fff3dc;color:var(--wink);border-radius:26px 26px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom,0px));animation:rise .28s}
+#tk header{display:flex;align-items:center;gap:12px}#tk h2{flex:1;font-size:23px}#tx{width:44px;height:44px;border-radius:50%;background:#2c15331a;font-size:24px;line-height:44px;text-align:center}
+#tl{flex:1;overflow-y:auto;overscroll-behavior:contain}#tl,.thr{display:flex;flex-direction:column;gap:10px;padding:10px 0}#tl p,.thr p{max-width:88%;border-radius:18px;padding:10px 14px;background:#fff;align-self:flex-start;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}#tl p.me,.thr p.me{align-self:flex-end;background:var(--wink);color:#fff}.at{align-self:center;min-height:44px;padding:4px 14px;border-radius:99px;font-size:14px;font-weight:700;color:#6b5b50}.at::after{content:" ▾"}.at[aria-expanded=true]::after{content:" ▴"}.mini{flex:none;align-self:center;width:min(100%,264px);display:grid;grid-template-columns:repeat(8,1fr);border-radius:6px;margin:6px 0 10px;background:var(--ls)}.mini i{aspect-ratio:1;position:relative}.mini i.d{background:var(--ds)}.mini img{position:absolute;left:-7%;bottom:-5%;width:114%}.thr{background:#fff3dc;color:var(--wink);border-radius:22px;padding:8px 14px 16px!important}#old{display:block;text-align:center;font-weight:700;min-height:44px;line-height:44px;border-radius:99px;background:var(--card);margin-top:-12px}#tl p.er{background:#f6d5cd}
+#tp{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:none;flex:none}#tp button{flex:none;min-height:44px;padding:6px 16px;border-radius:99px;background:var(--gold);color:var(--wink);font-weight:500}
+#tf{display:flex;gap:8px}#tf input{flex:1;min-height:48px;border:2px solid #2c153326;border-radius:99px;padding:0 18px;font:16px "IBM Plex Sans KR",sans-serif;background:#fff;color:var(--wink)}#tf button{min-width:68px;border-radius:99px;background:var(--wink);color:#fff;font-weight:700}#tn{font-size:14px;color:#6b5b50;text-align:center}
+</style>
+<header id="top"><label id="back" for="hx" role="button" tabindex="0" aria-label="뒤로"></label><div id="hd"><h1 id="ttl"></h1><p id="ask" aria-live="polite"></p></div><span id="cnt"></span></header>
+<section id="work">
+<div id="wb" hidden><span>나 <b></b></span><s><i></i></s><span>상대 <b></b></span></div>
+<div id="ph" hidden><span>오프닝</span><span>미들게임</span><span>엔드게임</span></div>
+<div id="stage"><div id="case"><div id="bd"></div><div id="edge"></div><div id="pro" hidden></div></div></div>
+<div id="say" aria-live="polite"></div><div id="acts"></div>
+</section>
+<style>
+#home{flex:1;display:flex;flex-direction:column;gap:12px;padding-bottom:24px}
+#hero{position:relative;flex:1;min-height:215px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding-top:26px}#hero h2{font-size:clamp(46px,14vw,68px);text-shadow:0 5px 0 #0d0c0b80}
+#row{background:var(--ds);border-radius:12px;position:relative;width:min(100%,520px);display:grid;grid-template-columns:repeat(6,1fr);margin-top:34px}#row img{position:absolute;bottom:15%;width:19%;}#row span{aspect-ratio:1;background:color-mix(in srgb,var(--ls) 93%,transparent)}#row span:nth-child(even){background:none}#row u{height:13px;background:color-mix(in srgb,var(--ls),var(--d2) 55%);box-shadow:0 16px 20px #0a090890}#row u:nth-of-type(even){background:color-mix(in srgb,var(--ds),#1c1712 42%)}
+#big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#big a{display:grid;place-items:center;align-content:center;min-height:68px;border-radius:22px;font:400 21px/1.2 Jua,sans-serif;background:var(--gold);color:var(--wink);box-shadow:0 5px 0 #0d0c0b70;text-align:center}#big a+a{background:var(--white)}#big small{font:500 13px/1.3 "IBM Plex Sans KR",sans-serif}
+#nav{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding-top:22px}@media(min-width:640px){#nav{grid-template-columns:repeat(4,1fr)}}
+#nav a{position:relative;background:var(--card);border-radius:22px;padding:16px 14px 14px;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end}#nav a:first-child{grid-column:1/-1;min-height:96px}#nav img{position:absolute;right:4px;top:-28px;width:72px}#nav h2{font-size:21px}#nav em{font:500 14px "IBM Plex Sans KR",sans-serif;color:var(--dim)}#nav s{display:block;height:6px;border-radius:9px;background:#ffffff24;margin-top:7px;overflow:hidden}#nav s i{display:block;height:100%;background:var(--gold);border-radius:9px}
+#kind{display:flex;align-self:center;background:#00000030;border-radius:99px;padding:4px;margin-top:4px}#kind button{min-height:44px;padding:4px 20px;border-radius:99px;color:var(--dim);font-weight:500}#kind [aria-pressed=true]{background:var(--white);color:var(--wink);font-weight:700}
+#cols{display:flex;align-self:center}#cols button{width:44px;height:44px;padding:6px;border-radius:50%}#cols i{display:block;height:100%;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff40}#cols [aria-pressed=true] i{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #fff}
+#list{display:grid;gap:24px;padding:8px 0 36px}#list h2{font-size:21px;margin-bottom:10px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}.nums a{display:grid;place-items:center;height:56px;border-radius:16px;background:var(--card);font:400 20px Jua,sans-serif}.nums a.ok{background:var(--gold);color:var(--wink)}
+.rows{display:grid;gap:8px}.rows a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;background:var(--card);border-radius:18px;padding:13px 16px}.rows h3{font-size:19px}.rows p{grid-column:1;font-size:15px;color:var(--dim);word-break:keep-all}.rows em{grid-area:1/2/3/3;font-style:normal;font-weight:700;font-size:14px;border-radius:99px;padding:4px 10px}.rows a.ok em{background:var(--gold);color:var(--wink)}
+.opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{min-height:48px;padding:8px 18px;border-radius:99px;background:var(--card);font-weight:500}.opt button[aria-pressed=true]{background:var(--white);color:var(--wink);font-weight:700}
+#elo{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;background:var(--card);border-radius:22px;padding:16px 18px}#elo b{display:block;font:400 40px/1 Jua,sans-serif;font-variant-numeric:tabular-nums}#elo span,#elo p{font-size:14px;color:var(--dim);word-break:keep-all}#elo svg{width:100%;max-width:260px;justify-self:end}#elo svg+p{grid-column:1/-1}#say strong{color:var(--gold)}#login{flex:1;display:grid;align-content:center;justify-items:center;gap:12px;padding:20px 0 60px}#login h2{font-size:46px;margin-bottom:6px}#login p{min-height:24px;color:var(--dim);text-align:center;word-break:keep-all}#login p.er{color:var(--hot)}#login input{width:min(100%,320px);min-height:54px;border:2px solid #ffffff26;border-radius:99px;padding:0 22px;font:16px "IBM Plex Sans KR",sans-serif;background:var(--card);color:var(--ink)}#login button{width:min(100%,320px);min-height:58px;border-radius:99px;background:var(--gold);color:var(--wink);font:400 21px Jua,sans-serif}#login button:disabled{opacity:.6}#out{align-self:center;min-height:44px;padding:6px 16px;font-size:14px;color:var(--dim)}#out u{text-underline-offset:3px}#list .lvn{margin-top:10px;font-size:15px;color:var(--dim)}#who{text-align:center;font-size:14px;color:var(--dim);min-height:21px}#who a{text-decoration:underline}#start{min-height:62px;border-radius:99px;background:var(--gold);color:var(--wink);font:400 22px Jua,sans-serif;box-shadow:0 5px 0 #0d0c0b70}
+</style>
+<section id="home" hidden><div id="hero"><h2>포켓 체스</h2><div id="row"></div></div><div id="big"></div><nav id="nav"></nav><div id="kind" role="group" aria-label="기물 모양"><button data-two="">입체 기물</button><button data-two="1">2D 기물</button></div><div id="cols" role="group" aria-label="체스판 색"></div><button id="out" hidden></button></section>
+<section id="list" hidden></section>
+<form id="login" hidden><h2>포켓 체스</h2><p id="lm" aria-live="polite"></p><input id="ln" name="username" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="사용자 이름" aria-label="사용자 이름" required><input id="lp" name="password" type="password" autocomplete="current-password" maxlength="100" placeholder="비밀번호" aria-label="비밀번호" required><button>들어가기</button></form>
+</main>
+<div id="sheet" hidden><div id="card" role="dialog" aria-label="설명"><header><h2 id="sh"></h2><label id="shut" for="hx" role="button" tabindex="0" aria-label="닫기">×</label></header><dl id="bg"></dl><p id="log"></p></div></div>
+<div id="talk" hidden><div id="tk" role="dialog" aria-label="국면 질문"><header><h2>이 국면에 대해 묻기</h2><label id="tx" for="hx" role="button" tabindex="0" aria-label="닫기">×</label></header><div id="tl" aria-live="polite"></div><div id="tp"></div><form id="tf"><input id="ti" maxlength="300" placeholder="예: 왜 Nf3이 e4보다 나아요?" autocomplete="off" aria-label="질문"><button>묻기</button></form><p id="tn"></p></div></div>
+<script id="eng">
+/*ENGINE*/
+</script>
+<script>
+/*COACH*/
+</script>
+<script>
+/*DATA*/
+{
+const $ = i => document.getElementById(i), { Pos, from, to, promo } = Chess;
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+/* ---------- 저장 ---------- */
+const BASE = 'pocket-chess-1', WHO = 'pocket-chess-who', kv = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+/* GitHub Pages에서 열면 맥미니 서버로 연결하고, 맥미니에서 직접 열면 같은 주소를 쓴다 */
+const API = location.hostname.endsWith('.github.io') ? 'https://macmini.taildd26e9.ts.net:8443/' : '', plain = !!window.claude || !location.protocol.startsWith('http');
+let me = null; try { me = JSON.parse(kv.get(WHO) || 'null'); } catch {}
+let KEY = me ? BASE + ':' + me.name : BASE;
+const api = async (p, o = {}) => { const { ms = 0, ...z } = o, c = ms ? new AbortController() : null, t = c && setTimeout(() => c.abort(), ms); try { const x = await fetch(API + p, { ...z, signal: c?.signal, headers: { ...z.headers, ...(me ? { Authorization: 'Bearer ' + me.t } : {}) } }); if (x.status === 401 && me && p !== 'api/login') logout(); return x; } finally { clearTimeout(t); } };
+let S = { done: {}, lvl: 1, col: 'w', game: null };
+try { Object.assign(S, JSON.parse(kv.get(KEY) || '{}')); } catch {}
+if (!S.tv) { const o = S.done, n = {}; for (const k in o) { const m = /^t(\d+)$/.exec(k); if (!m) { n[k] = o[k]; continue; } const i = +m[1]; if (i !== 3 && i !== 43) n['t' + (i - (i > 3) - (i > 43))] = 1; } S.done = n; S.tv = 1; }
+const store = () => kv.set(KEY, JSON.stringify(S));
+let sendT = 0; const save = () => { S.at = Date.now(); store(); if (shared) { clearTimeout(sendT); sendT = setTimeout(send, 700); } };
+/* 맥미니 서버로 열면 기록을 서버에 두어 폰과 맥이 이어 쓴다. 더 나중에 저장된 쪽을 따른다 */
+let shared = false; const send = () => { clearTimeout(sendT); sendT = 0; return api('api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S), keepalive: JSON.stringify(S).length < 20000 }).catch(() => {}); };
+async function sync() {
+  try {
+    const w = me?.name, x = await api('api/state', { cache: 'no-store', ms: 8000 }); if (!x.ok) return; const d = await x.json(); if (w !== me?.name) return; shared = true;
+    if (d?.done && (d.at || 0) > (S.at || 0)) { S = { ...d, done: { ...S.done, ...d.done } }; store(); ART = ARTS[S.two ? 'two' : 'final']; tint(); if (!busy) route(); }
+    else if (!d?.done || (S.at || 0) > (d.at || 0)) { S.at ||= Date.now(); store(); send(); }
+  } catch {}
+}
+const done = id => { if (!S.done[id]) { S.done[id] = 1; save(); } };
+
+/* ---------- 엔진 호출 (워커, 안 되면 본체에서) ---------- */
+let wk = null, wid = 0; const jobs = {};
+const local = (fens, opt) => new Promise(r => setTimeout(() => r(Chess.think(fens, { ...opt, ms: Math.min(opt.ms || 300, 400) })), 60));
+try {
+  wk = new Worker(URL.createObjectURL(new Blob([$('eng').textContent], { type: 'text/javascript' })));
+  wk.onmessage = e => { jobs[e.data.id]?.ok(e.data.r); delete jobs[e.data.id]; };
+  wk.onerror = () => { wk = null; for (const k in jobs) { local(jobs[k].fens, jobs[k].opt).then(jobs[k].ok); delete jobs[k]; } };
+} catch { wk = null; }
+const ask = (fens, opt) => wk ? new Promise(ok => { jobs[++wid] = { ok, fens, opt }; wk.postMessage({ id: wid, fens, opt }); }) : local(fens, opt);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- 분석: 맥미니 서버 → 브라우저용 Stockfish → 자체 엔진 순서로 쓴다 ---------- */
+let srv = null, sf = null, sfJob = null, line = Promise.resolve(); const memo = new Map();
+let near = Promise.resolve(), down = 0; // down: 서버가 답하지 않으면 잠시 브라우저 안에서 계산한다
+const link = () => near = plain || (API && !me) ? Promise.resolve() : api('api/me', { ms: 6000 }).then(x => x.ok ? x.json() : null).then(j => { srv = j; if (j) sync(); }).catch(() => {});
+let sfOn = null; const sfUp = () => sfOn ||= new Promise(ok => {
+  const no = () => { sf = null; ok(); }; setTimeout(() => sf || ok(), 15000);
+  fetch('sf.wasm').then(r => { if (!r.ok) throw 0; return Promise.all([r.blob(), fetch('sf.js').then(x => x.text())]); }).then(([b, js]) => {
+    const u = URL.createObjectURL(new Blob([b], { type: 'application/wasm' })), w = new Worker(URL.createObjectURL(new Blob([js], { type: 'text/javascript' })) + '#' + encodeURIComponent(u));
+    w.onerror = no; w.onmessage = e => { const l = '' + e.data; if (l === 'uciok') { sf = w; ok(); } else sfJob?.(l); }; w.postMessage('uci');
+  }).catch(no);
+});
+const mac = async b => { if (!srv || Date.now() < down) return null; try { return await (await post('api/analyze', b, b.ms + 7000)).json(); } catch { down = Date.now() + 30000; return null; } };
+const sfGo = (f, n, ms, { elo, depth } = {}) => new Promise(ok => {
+  const o = [], end = setTimeout(() => { sfJob = null; sf = null; ok([]); }, ms + 6000);
+  sfJob = l => { const m = l.match(/multipv (\d+) score (cp|mate) (-?\d+).* pv (.+)/); if (m) o[m[1] - 1] = { cp: m[2] === 'mate' ? (m[3] > 0 ? 10000 - m[3] : -10000 - m[3]) : +m[3], pv: m[4].trim().split(' ') }; if (l.startsWith('bestmove')) { clearTimeout(end); sfJob = null; const L = o.filter(Boolean); L.best = l.split(' ')[1]; ok(L); } };
+  sf.postMessage('setoption name MultiPV value ' + n); sf.postMessage('setoption name UCI_LimitStrength value ' + !!elo); if (elo) sf.postMessage('setoption name UCI_Elo value ' + elo);
+  sf.postMessage('position fen ' + f); sf.postMessage(`go movetime ${ms}` + (depth ? ' depth ' + depth : ''));
+});
+const post = (u, b, ms) => api(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), ms }).then(r => { if (!r.ok) throw Error(r.status); return r; });
+async function an1(f, n, ms) {
+  await near;
+  const j = await mac({ fen: f, multipv: n, ms }); if (j) return j.lines;
+  await sfUp(); if (sf) { const r = await sfGo(f, n, ms); if (r.length) return r; }
+  const r = await ask([f], { ms: Math.min(ms, 400) }); if (!r) return [];
+  const v = r.score, M = Math.abs(v) > 29000 ? Math.ceil((30000 - Math.abs(v)) / 2) : 0, pv = [r.move], q = new Pos(f); q.make(q.parse(r.move));
+  for (let i = 0; i < 4 && !q.end(); i++) { const x = await ask([q.fen()], { ms: 60 }); if (!x) break; pv.push(x.move); q.make(q.parse(x.move)); }
+  return [{ cp: M ? Math.sign(v) * (10000 - Math.max(M, 1)) : v, pv }];
+}
+// 대전 상대의 수. 낮은 단계는 모든 수를 얕게 본 뒤 사람처럼 고르고(Coach.human), 높은 단계는 Stockfish의 힘을 조절한다
+function foe(f, last, O) {
+  const p = line.then(async () => {
+    await near; const n = O.k ? 60 : 1, o = { elo: O.elo, depth: O.depth }; let L = null;
+    const j = await mac({ fen: f, multipv: n, ms: O.ms, ...o }); if (j) { L = j.lines; L.best = j.best; }
+    if (!L) { await sfUp(); if (sf) L = await sfGo(f, n, O.ms, o); }
+    const u = L?.length ? O.k ? Coach.human(f, last, L, O) : L.best : ''; if (u && new Pos(f).parse(u)) return u;
+    return (await ask([f], O.old)).move;
+  });
+  line = p.catch(() => {}); return p;
+}
+function an(f, { n = 1, ms = 300 } = {}) { // 같은 국면은 다시 계산하지 않고, 한 번에 하나씩
+  const deep = ms > 800 ? 'L' : ''; for (const z of deep ? ['L'] : ['L', '']) for (let k = n; k < 5; k++) if (memo.has(z + f + k)) return memo.get(z + f + k);
+  const key = deep + f + n;
+  const p = line.then(() => an1(f, n, ms)); line = p.catch(() => {}); memo.set(key, p); if (memo.size > 400) memo.delete(memo.keys().next().value); p.then(r => r.length || memo.delete(key), () => memo.delete(key)); return p;
+}
+
+/* ---------- 기물 그림 (직접 렌더링한 스프라이트) ---------- */
+let ART = ARTS[S.two ? 'two' : 'final'];
+const pic = (t, w) => `<img src="${ART[(w ? 'w' : 'b') + t]}" alt="" draggable="false">`;
+
+/* ---------- 햅틱: 아이폰은 실제 탭이 switch의 label에 닿을 때만 울린다. 할 일이 없는 탭은 preventDefault로 끈다 ---------- */
+const buzz = (n = 12) => { try { navigator.vibrate?.(n); } catch {} };
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('label[role=button]')) { e.preventDefault(); e.target.click(); } });
+const PN = ['', '폰', '나이트', '비숍', '룩', '퀸', '킹'];
+
+/* ---------- 판 ---------- */
+let G = { pos: new Pos(START), side: 1 }, els = {}, sel = 0, marks = {}, busy = false, tok = 0;
+const bd = $('bd');
+const xy = s => { const c = s % 10 - 1, r = (s / 10 | 0) - 2; return G.side > 0 ? [c, r] : [G.pos.W - 1 - c, G.pos.H - 1 - r]; };
+const at = (x, y) => { const p = G.pos; if (x < 0 || y < 0 || x >= p.W || y >= p.H) return 0; return G.side > 0 ? (y + 2) * 10 + x + 1 : (p.H + 1 - y) * 10 + p.W - x; };
+const gone = el => { el.classList.add('out'); setTimeout(() => el.remove(), 230); };
+const put = (el, s) => { const [x, y] = xy(s); el.style.zIndex = 10 + y; el.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
+function board() { // 판을 새로 깐다
+  const p = G.pos; els = {}; sel = 0; marks = {};
+  $('case').classList.remove('no', 'yes'); $('case').style.cssText = `--w:${p.W};--h:${p.H};--bw:${p.W * 92}px`;
+  let h = '', g = '';
+  const dark = s => (s % 10 + (p.H + 2 - (s / 10 | 0))) % 2 === 0;
+  for (let y = 0; y < p.H; y++) for (let x = 0; x < p.W; x++) { const s = at(x, y); h += `<label for="hx" role="button" tabindex="0" data-s="${s}" class="${dark(s) ? 'd' : ''}${!y && x === p.W - 1 ? ' tr' : ''}">${p.W === 8 && x === 0 ? `<i>${p.name(s)[1]}</i>` : ''}</label>`; }
+  for (let x = 0; x < p.W; x++) { const s = at(x, p.H - 1); g += `<span class="${dark(s) ? 'd' : ''}">${p.W === 8 ? p.name(s)[0] : ''}</span>`; }
+  bd.innerHTML = h + `<svg id="arr" viewBox="0 0 ${p.W} ${p.H}"></svg>`; $('edge').innerHTML = g; $('work').classList.remove('dead');
+  draw(0, true);
+}
+function draw(m, fresh) {
+  bd.classList.toggle('two', !!S.two);
+  const p = G.pos; let n = 0;
+  if (m) { const e = els[from(m)]; if (e) { delete els[from(m)]; if (els[to(m)]) gone(els[to(m)].el); els[to(m)] = e; put(e.el, to(m)); } }
+  for (let r = 2; r < p.H + 2; r++) for (let c = 1; c <= p.W; c++) {
+    const s = r * 10 + c, x = p.b[s], e = els[s];
+    if (e && e.x !== x) { if (m) gone(e.el); else e.el.remove(); delete els[s]; }
+    if (x && !els[s]) { const el = document.createElement('div'); el.className = 'pc' + (fresh ? ' in' : ''); if (fresh) n++; el.innerHTML = pic(Math.abs(x), x > 0); if (fresh) el.firstChild.style.animationDelay = Math.min(n * 45, 500) + 'ms'; put(el, s); bd.append(el); els[s] = { el, x }; }
+  }
+  paint();
+}
+function paint() {
+  const p = G.pos, L = sel ? p.legal().filter(m => from(m) === sel).map(to) : [], chk = p.inCheck() ? p.k[p.t > 0 ? 0 : 1] : 0;
+  for (const b of bd.querySelectorAll('label')) {
+    const s = +b.dataset.s, x = p.b[s];
+    b.classList.toggle('s', s === sel || marks.hs === s); b.classList.toggle('l', !!marks.last?.includes(s)); b.classList.toggle('c', s === chk);
+    b.classList.toggle('g', L.includes(s)); b.classList.toggle('t', !!x);
+    b.setAttribute('aria-label', p.name(s) + (x ? ` ${x > 0 ? '백' : '흑'} ${PN[Math.abs(x)]}` : ''));
+  }
+  for (const k in els) els[k].el.classList.toggle('up', +k === sel);
+  $('chip')?.remove(); if (G.chip) { const [x, y] = xy(G.chip.s), g = Coach.GR[G.chip.k]; bd.insertAdjacentHTML('beforeend', `<span id="chip" style="left:${(x + 1) / p.W * 100}%;top:${y / p.H * 100}%;background:${g[1]}">${g[2]}</span>`); }
+  $('arr').innerHTML = (marks.arrows || []).map(([a, b, col]) => {
+    const [x1, y1] = xy(a), [x2, y2] = xy(b), d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d, X = x2 + .5, Y = y2 + .5, f = n => n.toFixed(3);
+    return `<g fill="${col}" stroke="${col}" opacity=".85"><path d="M${f(x1 + .5 + ux * .3)} ${f(y1 + .5 + uy * .3)}L${f(X - ux * .3)} ${f(Y - uy * .3)}" stroke-width=".15" stroke-linecap="round"/><path stroke="none" d="M${f(X)} ${f(Y)}L${f(X - ux * .38 - uy * .23)} ${f(Y - uy * .38 + ux * .23)}L${f(X - ux * .38 + uy * .23)} ${f(Y - uy * .38 - ux * .23)}z"/></g>`;
+  }).join('');
+}
+const HOT = 'var(--aw)', CALM = '#33254a';
+const arrow = (m, c = HOT) => { if (!m) return; marks.arrows = [[from(m), to(m), c]]; paint(); };
+
+const mine = s => !busy && G.on && G.pos.t === G.side && G.pos.b[s] * G.side > 0 && G.pos.b[s] !== 99;
+async function tryMove(a, b) {
+  const c = G.pos.legal().filter(m => from(m) === a && to(m) === b);
+  sel = 0;
+  if (!c.length) { if (mine(b)) sel = b; const e = els[a]; if (e) put(e.el, a); paint(); return; }
+  let m = c[0];
+  if (c.length > 1) {
+    put(els[a].el, b); const g = G;
+    const k = await new Promise(r => { const o = $('pro'); o.hidden = false; o.innerHTML = '<div>' + [5, 4, 3, 2].map(t => `<label for="hx" role="button" tabindex="0" data-t="${t}" aria-label="${PN[t]}">${pic(t, G.side > 0)}</label>`).join('') + '</div>'; o.onclick = e => { const z = e.target.closest('label'); if (!z && e.target.closest('div') !== o) return; o.hidden = true; r(z ? +z.dataset.t : 0); }; });
+    if (g !== G) return;
+    if (!k) { put(els[a].el, a); return paint(); }
+    m = c.find(x => promo(x) === k);
+  }
+  G.user(m);
+}
+let dr = null, eat = 0;
+bd.addEventListener('pointerdown', e => {
+  eat = 0; const b = e.target.closest('label'); if (!b || e.button) return; const s = +b.dataset.s;
+  if (mine(s)) { dr = { s, was: sel === s, x: e.clientX, y: e.clientY, mv: false }; sel = s; paint(); }
+});
+const cell = e => { const r = bd.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * G.pos.W, (e.clientY - r.top) / r.height * G.pos.H]; };
+addEventListener('pointermove', e => {
+  if (!dr) return; if (!dr.mv && Math.hypot(e.clientX - dr.x, e.clientY - dr.y) < 7) return;
+  dr.mv = true; const el = els[dr.s]?.el; if (!el) return; const [x, y] = cell(e);
+  el.classList.add('drag'); el.style.zIndex = 50; el.style.transform = `translate(${(x - .5) * 100}%,${(y - .7) * 100}%)`;
+});
+const drop = e => {
+  if (!dr) return; const d = dr; dr = null; eat = 1; const el = els[d.s]?.el; el?.classList.remove('drag');
+  if (!d.mv) { if (d.was) { sel = 0; paint(); } else buzz(8); return; }
+  const [x, y] = cell(e), q = e.type === 'pointerup' ? at(Math.floor(x), Math.floor(y)) : 0;
+  if (!q || q === d.s) { if (el) put(el, d.s); return paint(); }
+  tryMove(d.s, q);
+};
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+bd.addEventListener('dragstart', e => e.preventDefault());
+bd.addEventListener('click', e => {
+  if (eat) { eat = 0; return; } // 방금 기물을 집은 탭: 햅틱만
+  const b = e.target.closest('label'); if (!b) return; const s = +b.dataset.s;
+  if (sel && sel !== s && !mine(s)) { if (!G.pos.legal().some(m => from(m) === sel && to(m) === s)) e.preventDefault(); return tryMove(sel, s); }
+  if (mine(s)) { sel = sel === s ? 0 : s; return paint(); }
+  e.preventDefault();
+});
+
+/* ---------- 공통 진행 ---------- */
+function set(fen, side, o) { tok++; busy = false; $('pro').hidden = true; G = { pos: new Pos(fen), side, on: true, fens: [new Pos(fen).fen()], sans: [], ucis: [], ...o }; board(); }
+function push(m) {
+  G.sans.push(G.pos.san(m)); G.ucis.push(G.pos.uci(m)); G.pos.make(m); G.fens.push(G.pos.fen());
+  marks = { last: [from(m), to(m)] }; sel = 0; draw(m); buzz(G.pos.t === G.side ? 8 : 14);
+  if (G.pos.inCheck() && !G.pos.legal().length) els[G.pos.k[G.pos.t > 0 ? 0 : 1]]?.el.classList.add('fall');
+}
+function pop() { G.pos.undo(); G.sans.pop(); G.ucis.pop(); G.fens.pop(); const u = G.ucis.at(-1); marks = u ? { last: [G.pos.sq(u.slice(0, 2)), G.pos.sq(u.slice(2, 4))] } : {}; sel = 0; draw(); }
+const say = (a, b = '') => { $('say').innerHTML = (a ? `<b>${a}</b>` : '') + b; };
+const ICO = { 힌트: '<path d="M9 18h6M10 21h4M8.500 15c-1.500-1.200-2.500-3-2.500-5a6 6 0 0 1 12 0c0 2-1 3.800-2.500 5zM12 1v1M3 10H2M22 10h-1M5.500 3.500l-.7-.7M18.500 3.500l.7-.7"/>', 되돌리기: '<path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/>', 처음부터: '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>', 설명: '<path d="M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14"/>', 기보: '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>', 질문: '<path d="M4 5h16v11H11l-5 4v-4H4zM9.500 9a2.500 2.500 0 1 1 2.500 2.500v.8M12 14v.1"/>', 기권: '<path d="M6 21V4M6 4h12l-3 4 3 4H6"/>' };
+const acts = L => {
+  const F = L.filter(Boolean); if (note.n) F.splice(F.findIndex(a => a[2] === 'main') < 0 ? F.length : 0, 0, ['설명', () => sheet(true)]); if (G.q) F.push(['질문', () => talk(true), 'qa']); $('app').classList.toggle('talks', !!G.q);
+  $('acts').innerHTML = F.map((a, i) => `<label for="hx" role="button" tabindex="0" data-i="${i}" class="${ICO[a[0]] ? 'ic' : 'tx'} ${a[2] || ''}">${ICO[a[0]] ? `<svg viewBox="0 0 24 24">${ICO[a[0]]}</svg>` : ''}${a[0]}</label>`).join('');
+  $('acts').onclick = e => { const b = e.target.closest('label'); if (b) { buzz(); F[b.dataset.i][1](); } }; able();
+};
+const able = () => { for (const b of $('acts').children) if (b.textContent === '되돌리기') { b.setAttribute('aria-disabled', !G.sans.length); b.classList.toggle('nudge', $('work').classList.contains('dead')); } };
+const note = { n: null, t: '' };
+const sheet = on => { $('sheet').hidden = !on; if (on) { $('sh').textContent = note.t; $('log').textContent = G.sans.length ? '지금까지: ' + nota(G.sans, G.fens[0]) : ''; $('card').scrollTop = 0; } };
+$('sheet').onclick = e => { if (e.target.id === 'sheet' || e.target.id === 'shut') sheet(false); };
+addEventListener('keydown', e => { if (e.key === 'Escape') { sheet(false); talk(false); } });
+const fx = c => { const e = $('case'); e.classList.remove('no', 'yes'); void e.offsetWidth; e.classList.add(c); };
+const nota = (sans, st = START) => { const p = new Pos(st); let n = p.full, w = p.t > 0, s = ''; sans.forEach((x, i) => { s += w ? `${n}. ${x} ` : (i ? '' : n + '... ') + x + ' '; if (!w) n++; w = !w; }); return s; };
+const rep = () => { const k = G.fens.at(-1).split(' ').slice(0, 4).join(' '); return G.fens.filter(f => f.split(' ').slice(0, 4).join(' ') === k).length >= 3; };
+async function wrong(m, a, b) { // 틀린 수를 잠깐 보여 주고 되돌린다
+  const t = tok; busy = true; G.miss = 1; push(m); await wait(260); if (t !== tok) return; fx('no'); say(a, b); await wait(620); if (t !== tok) return; pop(); busy = false;
+}
+const about = (n, t) => { const T = ['유래', '특징', '왜 쓰나요', '외우는 법']; note.n = n || null; note.t = t || ''; $('bg').innerHTML = n ? n.map((x, i) => x && `<div class="${i === 3 ? 'mem' : ''}"><dt>${T[i]}</dt><dd>${x}</dd></div>`).join('') : ''; };
+const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
+
+/* ---------- 포켓 퍼즐 ---------- */
+function pocket(i, daily) {
+  const z = D.pocket[i];
+  const head = () => { $('ask').textContent = G.pos.end() === 'mate' ? '외통!' : G.n === z.n ? `${z.n}수 안에 외통` : `${G.n}수 남음`; able(); };
+  const dead = (a, b) => { G.on = false; busy = false; G.miss = 1; $('work').classList.add('dead'); fx('no'); say(a, b); head(); };
+  set(z.f + ' w - - 0 1', 1, { n: z.n, hint: 0,
+    async user(m) {
+      const t = tok; push(m); G.n--; G.hint = 0; head();
+      if (G.pos.end() === 'mate') {
+        G.on = false; fx('yes'); done('p' + i); say(G.miss ? '풀었어요' : '한 번에 풀었어요', ''); tally();
+        return acts([['다음 퍼즐', () => go('pocket-' + (nextOf('p', D.pocket.length, i) + 1)), 'main']]);
+      }
+      if (!G.pos.legal().length) return dead('스테일메이트', '체크가 아닌데 상대가 둘 곳이 없으면 무승부예요. 되돌려 보세요.');
+      busy = true; say('', ''); await wait(430); if (t !== tok) return;
+      const R = Chess.resist(G.pos, G.n), r = R[Math.random() * R.length | 0]; push(r); busy = false; head();
+      if (!G.n) dead('빠져나갔어요', '되돌리기를 눌러 다른 수를 찾아보세요.');
+    } });
+  head(); say(daily ? '오늘의 퍼즐' : '백이 둘 차례예요', i ? '' : '기물을 누르고, 갈 칸을 누르세요.');
+  const hint = () => {
+    if (busy || !G.on) return; const m = Chess.mates(G.pos, G.n)[0]; G.miss = 1;
+    if (!m) { for (const b of $('acts').children) if (b.textContent === '되돌리기') b.classList.add('nudge'); return say('이미 길을 벗어났어요', '되돌리기로 앞 수를 다시 골라 보세요.'); }
+    if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); say('이 기물이에요', '한 번 더 누르면 갈 칸도 보여 드려요.'); }
+  };
+  const undo = () => { if (busy || !G.sans.length) return; if (G.pos.t > 0) pop(); pop(); G.n++; G.on = true; G.hint = 0; $('work').classList.remove('dead'); say('다시 생각해 보세요', ''); head(); };
+  acts([['힌트', hint], ['되돌리기', undo]]); 
+}
+const nextOf = (k, n, i) => { for (let d = 1; d < n; d++) { const j = (i + d) % n; if (!S.done[k + j]) return j; } return (i + 1) % n; };
+
+/* ---------- 미들게임 전술 ---------- */
+const THEME = { mate: ['외통 공격', '상대 킹이 도망갈 칸을 먼저 세어 보세요.'], fork: ['포크', '한 기물로 둘을 동시에 공격했어요.'], sac: ['희생', '기물을 내주고 더 큰 것을 얻었어요.'], quiet: ['조용한 수', '체크도 잡기도 아닌 수가 가장 강했어요.'], win: ['기물 따기', '강제 수순으로 기물을 얻었어요.'] };
+async function tactic(i) {
+  const z = D.tactics[i], side = z.f.split(' ')[1] === 'w' ? 1 : -1;
+  let k = 0; const total = (z.m.length + 1) / 2, who = side > 0 ? '백' : '흑';
+  set(z.pre || z.f, side, { hint: 0,
+    async user(m) {
+      const p = G.pos, t = tok, u = p.uci(m); p.make(m); const mate = p.end() === 'mate'; p.undo();
+      if (u !== z.m[k] && !mate) return wrong(m, '더 강한 수가 있어요', '체크, 잡기, 위협 순서로 다시 살펴보세요.');
+      push(m); k++; G.hint = 0;
+      if (mate || k >= z.m.length) {
+        G.on = false; fx('yes'); done('t' + i); const [a, b] = THEME[z.th]; about(D.theme[z.th], a); G.q = 1; say(a, b); $('ask').textContent = '정답입니다'; tally();
+        return acts([G.pos.end() ? null : ['여기서 이어 두기', () => cont()], ['다시 풀기', () => tactic(i)], ['다음 문제', () => go('tactics-' + (nextOf('t', D.tactics.length, i) + 1)), 'main']]);
+      }
+      busy = true; say('맞아요', '아직 끝나지 않았어요. 이어서 두세요.'); await wait(450); if (t !== tok) return; push(G.pos.parse(z.m[k++])); busy = false;
+    } });
+  $('ask').textContent = `${who}의 결정타 찾기`;
+  say('상대가 방금 둔 수를 보세요', total > 1 ? `${total}수까지 이어지는 문제예요.` : '한 수면 충분합니다.');
+  acts([['힌트', () => { if (busy || !G.on) return; const m = G.pos.parse(z.m[k]); if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); say('힌트', '표시한 기물이 움직입니다.'); } }], ['처음부터', () => tactic(i)]]);
+  if (z.pre) { const t = tok; busy = true; await wait(500); if (t !== tok) return; push(G.pos.parse(z.last)); busy = false; }
+}
+
+/* ---------- 오프닝 ---------- */
+async function opening(i, recall) {
+  const o = D.openings[i], L = o.line.split(' '), side = o.side === 'w' ? 1 : -1; let k = 0, t;
+  const guide = () => { if (!recall && k < L.length) arrow(G.pos.parse(L[k])); };
+  const reply = async () => { if (k < L.length && G.pos.t !== side) { busy = true; await wait(480); if (t !== tok) return; push(G.pos.parse(L[k++])); busy = false; } if (k >= L.length) fin(); else guide(); able(); };
+  const fin = () => {
+    G.on = false; fx('yes'); about(o.note, o.name); if (recall) done('o' + i); tally(); $('ask').textContent = recall ? '외워서 완주했어요' : '한 번 따라 뒀어요';
+    say(o.name, recall ? '이제 이 국면부터 컴퓨터와 이어 둘 수 있어요.' : '이번엔 화살표 없이 둬 보세요.');
+    acts([['이어서 한 판', () => cont()], recall ? ['다음 오프닝', () => go('opening-' + (nextOf('o', D.openings.length, i) + 1)), 'main'] : ['외워서 두기', () => opening(i, true), 'main']]);
+  };
+  set(START, side, { q: 1, user(m) {
+    if (G.pos.san(m).replace(/[+#]/, '') !== L[k]) return wrong(m, '이 라인의 수가 아니에요', recall ? '막히면 힌트를 누르세요.' : '화살표를 따라 두세요.').then(guide);
+    push(m); say(L[k], o.why[side > 0 ? k / 2 : (k - 1) / 2]); k++; able(); return reply();
+  } });
+  t = tok; $('ask').textContent = recall ? `${side > 0 ? '백' : '흑'}으로 외워서 두기` : `${side > 0 ? '백' : '흑'}으로 따라 두기`;
+  say(recall ? '기억을 더듬어 보세요' : o.name, recall ? '막히면 힌트를 누르세요.' : o.idea); about(recall ? null : o.note, o.name);
+  acts([recall ? ['힌트', () => { if (!busy && k < L.length) arrow(G.pos.parse(L[k])); }] : ['외워서 두기', () => opening(i, true)], ['처음부터', () => opening(i, recall)]]);
+  reply();
+}
+
+/* ---------- 엔드게임 ---------- */
+function endgame(i) {
+  const z = D.endgames[i], side = z.fen.split(' ')[1] === 'w' ? 1 : -1, GOAL = { mate: '외통시키기', promote: '폰 승격', draw: '비기기' };
+  const has = (s, L) => L.some(t => G.pos.b.includes(t * s));
+  const n = () => Math.ceil(G.sans.length / 2);
+  const show = () => { $('ask').textContent = `${side > 0 ? '백' : '흑'}으로 ${GOAL[z.goal]}`; able(); };
+  const fin = (ok, a, b) => { G.on = false; busy = false; fx(ok ? 'yes' : 'no'); if (ok) done('e' + i); tally(); say(a, b); show(); acts([ok ? null : ['되돌리기', undo], ['처음부터', () => endgame(i)], ok ? ['다음', () => go('endgame-' + (nextOf('e', D.endgames.length, i) + 1)), 'main'] : null]); };
+  const judge = mover => {
+    const e = G.pos.end() || (rep() ? 'rep' : null), W = { stalemate: '스테일메이트', material: '기물 부족', fifty: '50수 규칙', rep: '세 번 반복' };
+    if (e === 'mate') { const ok = mover === side && z.goal !== 'draw' || mover === side; fin(ok, ok ? '외통!' : '외통을 당했어요', ok ? `${n()}수 만에 끝냈어요.` : z.tip); return true; }
+    if (e) { fin(z.goal === 'draw', z.goal === 'draw' ? '무승부, 성공이에요' : '무승부가 됐어요', W[e] + (z.goal === 'draw' ? ' 무승부입니다.' : '입니다. 되돌려서 다시 찾아보세요.')); return true; }
+    if (z.goal === 'promote' && mover !== side && has(side, [5, 4]) && G.up) { fin(true, '승격 성공', '여기서부터는 퀸으로 이기면 됩니다.'); return true; }
+    if (z.goal === 'draw') {
+      if (has(side, [5]) && has(-side, [5])) { fin(true, '무승부, 성공이에요', '양쪽 모두 퀸을 얻어 균형이 맞아요.'); return true; }
+      if (mover === side && has(-side, [5]) && !has(side, [5, 4])) { fin(false, '상대가 퀸을 얻었어요', z.tip); return true; }
+      if (mover !== side && n() >= z.max) { fin(true, '끝까지 버텼어요', `${z.max}수를 버텨 무승부로 인정합니다.`); return true; }
+    } else if (mover !== side && n() >= z.max) { fin(false, `${z.max}수 안에 끝내지 못했어요`, z.tip); return true; }
+    return false;
+  };
+  const bot = async () => {
+    const t = tok; busy = true; const [r] = await Promise.all([ask(G.fens, { ms: 600 }), wait(350)]); if (t !== tok) return;
+    push(G.pos.parse(r.move)); busy = false; show(); judge(-side);
+  };
+  const undo = () => { if (busy || !G.sans.length) return; pop(); while (G.pos.t !== side) pop(); G.on = true; G.up = G.ucis.some((u, j) => u.length > 4 && (j % 2 === 0)); show(); std(); };
+  const std = () => acts([['힌트', async () => { if (busy || !G.on) return; const t = tok; busy = true; const r = await ask(G.fens, { ms: 1200 }); if (t !== tok) return; busy = false; arrow(G.pos.parse(r.move)); }], ['되돌리기', undo], ['처음부터', () => endgame(i)]]);
+  set(z.fen, side, { q: 1, user(m) { if (promo(m)) G.up = true; push(m); show(); if (!judge(side)) bot(); } });
+  show(); say(z.name, z.tip); about(z.note, z.name); std();
+}
+
+/* ---------- 한 판 두기 ---------- */
+const LV = [['입문', { k: 4, find: .55, see: .72, depth: 6, ms: 900, old: { depth: 1, noise: 260 } }, '몇 수만 떠올리고, 위험을 자주 놓쳐요.'], ['초급', { k: 4, find: .76, see: .88, depth: 7, ms: 1000, old: { depth: 2, noise: 90 } }, '기본은 하지만 가끔 기물을 흘려요.'], ['중급', { k: 5, find: .86, see: .95, depth: 8, ms: 1200, old: { ms: 250, depth: 5 } }, '실수가 드물어요. 멀리 있는 위협은 가끔 놓쳐요.'],
+  ['상급', { elo: 2600, ms: 300, old: { ms: 1500 } }, '힘을 줄인 Stockfish예요. 거의 봐주지 않아요.'], ['최강', { ms: 1500, old: { ms: 1500 } }, '힘을 줄이지 않은 Stockfish예요.']];
+/* 내 레이팅(Glicko 방식). 상대 점수는 단계끼리 붙인 결과로 정한 이 게임만의 척도다 */
+const BOT = [450, 1000, 1200, 1340, 1900], mine0 = () => ({ r: 800, rd: 300, w: 0, d: 0, l: 0, h: [] });
+function rated(lvl, sc) { // sc: 이기면 1, 비기면 .5, 지면 0
+  const m = S.elo || mine0(), q = Math.LN10 / 400, g = 1 / Math.sqrt(1 + 3 * q * q * 2500 / Math.PI ** 2), e = 1 / (1 + 10 ** (-g * (m.r - BOT[lvl]) / 400)), rd = Math.min(300, Math.hypot(m.rd, 12)), k = 1 / (rd * rd) + q * q * g * g * e * (1 - e), a = Math.round(m.r);
+  m.r = Math.max(100, m.r + q / k * g * (sc - e)); m.rd = Math.max(55, Math.sqrt(1 / k)); m[sc === 1 ? 'w' : sc ? 'd' : 'l']++; m.h = [...m.h, [Math.round(m.r), lvl, sc]].slice(-60); S.elo = m; return [a, Math.round(m.r)];
+}
+const eloCard = () => { const m = S.elo; if (!m) return `<div id="elo"><div><b>?</b><span>내 레이팅</span></div><p>한 판을 끝까지 두면 정해져요. 힌트, 되돌리기, 추천 수 질문을 쓴 판은 연습으로 치고 넣지 않아요.</p></div>`;
+  const H = [800, ...m.h.map(x => x[0])], lo = Math.min(...H) - 20, hi = Math.max(...H) + 20, P = H.map((v, i) => [i / (H.length - 1) * 192 + 4, 56 - (v - lo) / (hi - lo) * 52]), d = H.at(-1) - H.at(-2);
+  return `<div id="elo"><div><b>${Math.round(m.r)}</b><span>${m.rd > 110 ? '아직 재는 중' : '내 레이팅'}</span></div><svg viewBox="0 0 200 60" role="img" aria-label="레이팅 변화"><polyline points="${P.map(p => p.map(v => v.toFixed(1)).join()).join(' ')}" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${P.at(-1)[0]}" cy="${P.at(-1)[1]}" r="4" fill="var(--gold)"/></svg><p>${m.w}승 ${m.d}무 ${m.l}패, 지난 판 ${d > 0 ? '+' : ''}${d}</p></div>`; };
+const helps = k => S[k] !== 0; // 도움말은 기본으로 켜 둔다
+const phaseOf = p => { const f = Chess.phase(p); return f <= 9 ? 2 : p.full <= 10 && f >= 20 ? 0 : 1; };
+const TIP = ['', '전개가 끝났어요. 상대의 약한 칸과 지켜지지 않은 기물을 찾아보세요.', '기물이 많이 줄었어요. 이제 킹도 싸움에 나서고, 통과한 폰을 미세요.'];
+const bookName = u => { let b = null, n = 1; for (const o of D.openings) { const c = o.uci; let k = 0; while (k < u.length && k < c.length && u[k] === c[k]) k++; if (k > n && k >= 3) { n = k; b = o; } } return b; };
+function cont() { const g = { fens: G.fens, sans: G.sans, ucis: G.ucis, side: G.side, lvl: S.lvl, aid: 1 }; S.game = g; save(); go('game-play'); }
+function game() {
+  const g = S.game; if (!g) return go('game'); g.id ||= Date.now();
+  set(g.fens[0], g.side, {}); G.sans = [...g.sans]; G.ucis = [...g.ucis]; G.fens = [...g.fens];
+  for (const u of g.ucis) G.pos.make(G.pos.parse(u));
+  const lu = g.ucis.at(-1); if (lu) marks = { last: [G.pos.sq(lu.slice(0, 2)), G.pos.sq(lu.slice(2, 4))] }; draw();
+  let ph = phaseOf(G.pos); const side = g.side; G.q = 1;
+  const fair = () => !g.aid && g.fens[0] === START;
+  G.aid = () => { if (!G.on || !fair()) return; g.aid = 1; keep(); $('cnt').textContent = '연습'; }; if (!fair()) $('cnt').textContent = '연습';
+  const settle = sc => { if (!g.elo && fair() && G.ucis.length > 1) g.elo = rated(g.lvl, sc); const e = g.elo; return e ? ` 레이팅 ${e[0]} → <strong>${e[1]}</strong> (${e[1] >= e[0] ? '+' : ''}${e[1] - e[0]})` : fair() ? '' : ' 연습 판이라 레이팅은 그대로예요.'; }; $('wb').hidden = !helps('bar');
+  const bar = (c, mate) => { const w = mate ?? Math.round(Coach.win(c)); $('wb').querySelector('i').style.width = w + '%'; const [a, b] = $('wb').querySelectorAll('b'); a.textContent = w + '%'; b.textContent = 100 - w + '%'; };
+  const meter = async () => { if (!helps('bar') && !helps('rate')) return; const t = tok, f = G.fens.at(-1), p = new Pos(f), e = p.end(); if (e) return bar(0, e === 'mate' ? (p.t === side ? 0 : 100) : 50); const r = await an(f, { n: p.t === side ? 3 : 1, ms: 400 }); if (t === tok && f === G.fens.at(-1) && r[0]) bar(p.t === side ? r[0].cp : -r[0].cp); };
+  const talkSay = () => { // 내 수의 평가 + 컴퓨터 수의 이유
+    const r = G.rt, w = G.why, y = G.my; if (!G.on || !r && !w && !y && !G.tip) return; const c = r && Coach.GR[r.k];
+    $('say').innerHTML = (r ? `<b><u style="background:${c[1]}">${c[0]}</u><small>승률 ${Math.round(r.before)}% → ${Math.round(r.after)}%</small></b>` : '') + (y ? `<p><em class="i">나 ${y.san}</em><span>${r?.why || y.text}</span></p>` : '') + (w ? `<p><em>상대 ${w.san}</em><span>${helps('why') ? w.text + ' ' : ''}<button type="button" class="tog" aria-expanded="${helps('why')}">${helps('why') ? '숨기기' : '해설 보기'}</button></span></p>` : '') + (G.tip ? `<p><em class="i">${G.tip[0]}</em><span>${G.tip[1]}</span></p>` : '');
+  };
+  const judge = async (f, u) => { if (!helps('rate')) return; const n = G.sans.length, t = tok, r = await Coach.rate(an, f, u, 400); if (!r || t !== tok || G.sans.length < n || G.sans.length > n + 1 || G.ucis[n - 1] !== u) return; G.rt = r; G.chip = { s: G.pos.sq(u.slice(2, 4)), k: r.k }; paint(); talkSay();
+    if (!r.why && G.my && Coach.plain(G.my.text)) { const y = G.my, q = new Pos(f); q.make(q.parse(u)); const x = q.end() ? '' : await Coach.plan(an, q.fen(), true).catch(() => ''); if (x && t === tok && G.my === y) { y.text += ' ' + x; talkSay(); } } };
+  const reason = async (f, m) => { // 상대 수의 이유: 실수였으면 그것부터, 그다음 지금 조심할 위협
+    const p = new Pos(f), n = G.sans.length, t = tok, u = p.uci(m), base = Coach.phrase(p, m), rt = G.rt, live = () => t === tok && G.sans.length === n;
+    const w = G.why = { san: p.san(m), text: base, fen: f, uci: u }; talkSay(); const q = new Pos(f); q.make(m); if (q.end()) return;
+    const r = await Coach.rate(an, f, u, 400, false).catch(() => null); if (!live()) return;
+    const bare = base.split(' ').length <= 4 && !/\. /.test(base); let a = base;
+    const slip = r?.k >= 3 ? `상대의 ${Coach.GR[r.k][0]}예요! ` : '', missed = slip && /^기회를/.test(r.why); // 상대가 놓친 것은 알려주고, 내가 잡을 기회는 직접 찾게 둔다
+    if (slip) { a = slip + (missed ? r.why.replace(/^기회를 놓쳤어요\. /, '').replace(/ 동시에 킹도.*| 되잡.*| 이어지는.*/, '') + ' 그걸 놓쳤어요.' : (bare ? '' : base + ' ') + '지금 기회가 있으니 찾아보세요.'); w.text = a; talkSay(); }
+    const h = await threatOn(q.fen()); if (!live()) return;
+    if (h) { const T = Coach.tale(h.f, Coach.threatPv(h), h.cp), one = T.replace(/ 동시에 킹도.*| 되잡.*| 이어지는.*/, ''); if (T) a = slip && r.best.uci === h.uci ? `${slip}${iga1(h)} 잡을 수 있었는데 놓쳤어요. 하지만 여전히 노리고 있으니 먼저 대처하세요.` : slip ? a + ' 다만 조심하세요. ' + one : bare ? '조심하세요. ' + T : base.includes('공격하는') && base.includes(h.uci.slice(2, 4) + ' ') ? base : base + ' 조심하세요. ' + one; }
+    if (!h && !slip && bare && !q.inCheck()) a = base + ' 당장 큰 위협은 없어요.';
+    w.text = a; talkSay();
+  };
+  const iga1 = h => { const p = new Pos(h.f), m = p.parse(h.uci), c = Math.abs(p.b[to(m)]) || 1; return `${h.san}으로 내 ${Coach.eul(Coach.KO[c])}`.replace(h.san + '으로', Coach.ro(h.san)); };
+  const threatOn = f => Coach.threat(an, f, 250).catch(() => null);
+  const keep = () => { S.game = { ...g, fens: G.fens, sans: G.sans, ucis: G.ucis, over: !G.on }; save(); };
+  const show = () => {
+    const n = phaseOf(G.pos); [...$('ph').children].forEach((e, i) => e.classList.toggle('on', i === n));
+    if (n > ph) { G.tip = [['', '미들게임', '엔드게임'][n], TIP[n]]; ph = n; }
+    else if (n === 0 && g.fens[0] === START) { const b = bookName(G.ucis); if (b?.name !== (note.t || undefined)) { about(b?.note, b?.name); if (G.on) std(); } $('ttl').textContent = b?.name || ''; if (!G.rt && !G.why && !G.my) say(b?.name || '오프닝', b ? '아는 라인이에요. 배운 대로 이어 보세요.' : '중앙을 잡고, 나이트와 비숍을 꺼내고, 캐슬링하세요.'); }
+    $('ask').textContent = !G.on ? G.res : G.pos.t === side ? (G.pos.inCheck() ? '체크를 받았어요' : '내 차례예요') : '컴퓨터가 생각 중';
+    able(); meter(); if (G.on) talkSay();
+  };
+  const over = () => {
+    const e = G.pos.end() || (rep() ? 'rep' : null); if (!e) return false;
+    G.on = false; G.chip = null; const win = e === 'mate' && G.pos.t !== side;
+    G.res = e === 'mate' ? (win ? '이겼어요!' : '졌어요') : '무승부'; fx(win ? 'yes' : 'no'); show();
+    say(G.res, { mate: '외통으로 끝났습니다.', stalemate: '스테일메이트입니다.', material: '외통시킬 기물이 부족합니다.', fifty: '50수 규칙입니다.', rep: '같은 국면이 세 번 나왔습니다.' }[e] + settle(e === 'mate' ? +win : .5));
+    keep(); endActs(); return true;
+  };
+  const endActs = () => acts([['새로 두기', () => go('game')], ['복기하기', () => review(), 'main']]);
+  const book = () => { if (g.fens[0] !== START) return 0; const c = D.openings.filter(o => o.uci.length > G.ucis.length && G.ucis.every((u, i) => u === o.uci[i])); return c.length ? G.pos.parse(c[Math.random() * c.length | 0].uci[G.ucis.length]) : 0; };
+  const bot = async () => {
+    const t = tok; busy = true; show(); let m = book();
+    if (m) await wait(450); else { const O = LV[g.lvl]?.[1] || LV[2][1], [r] = await Promise.all([foe(G.fens.at(-1), G.ucis.at(-1) || '', O), wait(500)]); if (t !== tok) return; m = G.pos.parse(r); }
+    if (t !== tok) return; const f = G.fens.at(-1); push(m); busy = false; keep(); if (!over()) { reason(f, m); show(); }
+  };
+  $('say').onclick = e => { if (!e.target.closest('.tog')) return; buzz(); S.why = helps('why') ? 0 : 1; save(); talkSay(); };
+  G.user = m => { const f = G.fens.at(-1), u = G.pos.uci(m); G.rt = G.why = G.chip = G.tip = null; G.my = helps('rate') ? { san: G.pos.san(m), text: Coach.phrase(G.pos, m) } : null; push(m); keep(); judge(f, u); if (!over()) bot(); };
+  function std() { acts([
+    ['힌트', async () => { if (busy || !G.on) return; G.aid(); const t = tok; busy = true; const f = G.fens.at(-1), r = await an(f, { n: 3, ms: 400 }), k = r[0] && await Coach.look(an, f, r[0].pv[0], 300); if (t !== tok) return; busy = false; if (!k) return; const m = G.pos.parse(k.uci); arrow(m); say('힌트: ' + k.san, `${Coach.phrase(G.pos, m)} ${Coach.gives(f, k)}`); }],
+    ['되돌리기', () => { if (busy || !G.sans.length) return; const k = G.sans.length, w = G.pos.t === side ? 2 : 1; if (k < w) return; G.aid(); G.rt = G.why = G.my = G.tip = G.chip = null; for (let j = 0; j < w; j++) pop(); say('다시 두세요', ''); ph = phaseOf(G.pos); keep(); show(); }],
+    ['기권', () => { tok++; busy = false; G.on = false; G.res = '기권했어요'; show(); say('기권했어요', '어디서 갈렸는지 복기로 확인해 보세요.' + settle(0)); keep(); endActs(); }]]); }
+  std();
+  if (g.over) { G.on = false; if (!over()) { G.res = '끝난 판'; show(); endActs(); } return; }
+  show(); if (over()) return; if (G.pos.t !== side) bot();
+}
+async function review() { // 내 수마다 최선과의 차이를 잰다
+  const F = G.fens, U = G.ucis, sans = G.sans, side = G.side, t = ++tok, out = [], ev = []; busy = true;
+  if (!U.length) { busy = false; return say('복기할 수가 없어요'); }
+  acts([]); G.chip = null; G.q = 0; $('wb').hidden = true; $('ask').textContent = '복기하는 중';
+  for (let i = 0; i < F.length; i++) { say('복기하는 중', `${i + 1} / ${F.length}번째 국면을 살펴보고 있어요.`); { const r = new Pos(F[i]).legal().length ? await an(F[i], { n: 1, ms: 160 }) : []; ev[i] = r[0] ? { score: r[0].cp, move: r[0].pv[0] } : null; } if (t !== tok) return; }
+  const cap = v => Math.max(-1000, Math.min(1000, v));
+  const sc = i => { if (ev[i]) return cap(ev[i].score); return new Pos(F[i]).end() === 'mate' ? -1000 : 0; };
+  for (let i = 0; i < U.length; i++) { const p = new Pos(F[i]); if (p.t !== side || !ev[i] || ev[i].move === U[i]) continue; const loss = sc(i) + sc(i + 1), d = Coach.win(sc(i)) - Coach.win(-sc(i + 1)); if (d >= 5) out.push({ i, loss, k: Coach.grade(sc(i), -sc(i + 1)).k, ph: phaseOf(p), best: ev[i].move }); }
+  const NM = ['오프닝', '미들게임', '엔드게임'], cnt = NM.map((_, k) => out.filter(o => o.ph === k).length), top = [...out].sort((a, b) => b.loss - a.loss).slice(0, 4).sort((a, b) => a.i - b.i);
+  busy = false; $('ask').textContent = '복기 결과';
+  const back = [['새로 두기', () => go('game')]];
+  if (!top.length) { say('큰 실수가 없었어요', '한 단계 높은 상대와 둬 보세요.'); return acts(back); }
+  const see = o => {
+    const t2 = tok; set(F[o.i], side, { on: false }); tok = t2 + 1; const p = G.pos, a = p.parse(U[o.i]), b = p.parse(o.best);
+    marks.arrows = [[from(a), to(a), CALM], [from(b), to(b), HOT]]; paint(); [...$('ph').children].forEach((e, i) => e.classList.toggle('on', i === o.ph));
+    $('ask').textContent = `${p.full}수째, ${NM[o.ph]}`; const head = `${sans[o.i]} 대신 ${p.san(b)}`; G.q = 1; G.chip = { s: to(a), k: o.k }; paint(); say(head, '어두운 화살표가 둔 수, 밝은 화살표가 추천 수예요.'); Coach.rate(an, F[o.i], U[o.i], 300).then(r => { if (tok === t2 + 1 && r) { G.rt = r; say(head, `${Coach.GR[r.k][0]}, 승률 ${Math.round(r.before)}% → ${Math.round(r.after)}%. ${r.why}`); } });
+    acts([...btn(o), ['여기서 다시 두기', () => { S.game = { id: S.game?.id, fens: F.slice(0, o.i + 1), sans: sans.slice(0, o.i), ucis: U.slice(0, o.i), side, lvl: S.lvl, aid: 1 }; save(); game(); }, 'main']]);
+  };
+  const btn = cur => top.map(o => [`${new Pos(F[o.i]).full}수 ${sans[o.i]}`, () => see(o), '']).filter((_, i) => top[i] !== cur);
+  say(`아쉬운 수 ${out.length}개`, NM.map((n, k) => `${n} ${cnt[k]}`).join(', ') + '. 눌러서 확인하세요.'); acts([...btn(), ...back]);
+}
+
+/* ---------- 기초 ---------- */
+async function basic(i, j = 0) {
+  const l = D.basics[i], z = l.steps[j], side = z.f.split(' ')[1] === 'w' ? 1 : -1, bare = x => x.replace(/[+#]/g, ''); let k = 0;
+  const good = m => { const x = z.line[k]; if (x === 'mate') { G.pos.make(m); const e = G.pos.end() === 'mate'; G.pos.undo(); return e; } return [].concat(x).some(y => bare(y) === bare(G.pos.san(m))); };
+  const best = () => z.line[k] === 'mate' ? G.pos.legal().find(good) : G.pos.parse([].concat(z.line[k])[0]);
+  set(z.pre || z.f, side, { hint: 0, async user(m) {
+    if (!good(m)) { G.pos.make(m); const e = G.pos.end(); G.pos.undo(); return wrong(m, e === 'stalemate' ? '스테일메이트가 돼요' : '다른 수예요', e === 'stalemate' ? '체크가 아닌데 둘 곳이 없어서 무승부입니다.' : z.tell); }
+    const why = Coach.phrase(G.pos, m), t = tok; push(m); k++; G.hint = 0;
+    if (k < z.line.length) { busy = true; say('좋아요', why + ' 이어서 두세요.'); await wait(550); if (t !== tok) return; push(G.pos.parse(z.line[k++])); busy = false; return able(); }
+    G.on = false; fx('yes'); const end = j + 1 >= l.steps.length; if (end) { done('b' + i); tally(); } able();
+    say(end ? l.name + ' 완료' : '맞아요', why); $('ask').textContent = end ? '다 배웠어요' : `${j + 1}/${l.steps.length} 완료`;
+    acts([end ? ['처음부터', () => basic(i)] : null, end ? ['다음 기초', () => go('basic-' + (nextOf('b', D.basics.length, i) + 1)), 'main'] : ['다음', () => basic(i, j + 1), 'main']]);
+  } });
+  $('ask').textContent = z.ask; about(l.note, l.name); say(l.steps.length > 1 ? `${j + 1}/${l.steps.length}` : '', z.tell);
+  acts([['힌트', () => { if (busy || !G.on) return; const m = best(); if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); } }], ['되돌리기', () => { if (!busy && G.sans.length > (z.pre ? 1 : 0)) basic(i, j); }]]);
+  if (z.pre) { const t = tok; busy = true; await wait(600); if (t !== tok) return; push(G.pos.parse(z.last)); busy = false; }
+}
+
+/* ---------- 질문 창: 계산한 사실로 답하고, 맥미니에 연결되면 LLM이 풀어서 설명한다 ---------- */
+/* 질문은 판(gid)과 그때 국면(f)에 묶어 남긴다. 답을 만드는 중에 창을 닫아도 끝까지 만들어 저장한다 */
+let pend = []; const elOf = new Map(), gid = () => location.hash === '#game-play' ? (S.game.id ||= Date.now()) : location.hash.slice(1);
+const mini = (f, side) => { const p = new Pos(f), d = document.createElement('div'); d.className = 'mini'; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = side > 0 ? x : 7 - x, w = side > 0 ? 8 - y : y + 1, v = p.b[p.sq('abcdefgh'[c] + w)], i = document.createElement('i'); if ((c + w) % 2) i.className = 'd'; if (v) i.innerHTML = pic(Math.abs(v), v > 0); d.append(i); } return d; };
+function thread(box, L) { // 국면이 바뀔 때마다 표시를 넣고, 누르면 그때 판을 펼친다
+  let f = box.lastF; for (const e of L) {
+    if (e.f !== f) { const b = document.createElement('button'); b.type = 'button'; b.className = 'at'; b.textContent = e.s; b.setAttribute('aria-expanded', false); b.onclick = () => { const o = b.nextElementSibling?.className === 'mini'; if (o) b.nextElementSibling.remove(); else b.after(mini(e.f, e.side)); b.setAttribute('aria-expanded', !o); }; box.append(b); f = box.lastF = e.f; }
+    const a = document.createElement('p'), c = document.createElement('p'); a.className = 'me'; a.textContent = e.q; c.textContent = e.a || '계산하는 중이에요…'; box.append(a, c); elOf.set(e, c);
+  }
+}
+const chips = () => {
+  const Q = [G.on && G.pos.t === G.side ? ['뭘 두면 좋아요?', 'best'] : null, G.on ? ['상대가 노리는 건?', 'threat'] : null, G.why ? ['상대는 왜 그렇게 뒀어요?', 'why'] : null, G.rt ? ['내 수는 어땠어요?', 'mine'] : null, ['누가 유리해요?', 'eval']].filter(Boolean);
+  if (!G.on && G.pos.legal().length) Q.unshift(['여기서 최선은?', 'best']);
+  if (srv?.llm && (S.qa || []).at(-1)?.g === gid() && S.qa.at(-1).f === G.fens.at(-1) && !S.qa.at(-1).deep) Q.unshift(['더 자세히', 'more']);
+  $('tp').innerHTML = Q.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join('');
+};
+const talk = on => { $('talk').hidden = !on; if (!on) return; $('tl').innerHTML = ''; $('tl').lastF = ''; const llm = srv?.llm, id = gid(), L = [...(S.qa || []), ...pend].filter(e => e.g === id); thread($('tl'), L);
+  $('tf').hidden = !llm; $('tn').textContent = llm ? '' : '자유 질문은 맥미니 서버에 연결했을 때 쓸 수 있어요.'; if (!L.length) bub('궁금한 걸 골라 보세요. 지금 판을 계산해서 답할게요.');
+  chips();
+  $('tl').scrollTop = 1e6;
+};
+const bub = (t, c = '') => { const p = document.createElement('p'); p.className = c; p.textContent = t; $('tl').append(p); $('tl').scrollTop = 1e6; return p; };
+$('talk').onclick = e => { if (e.target.id === 'talk' || e.target.closest('#tx')) return talk(false); const b = e.target.closest('#tp button'); if (b && !busyQ) quiz(b.textContent, b.dataset.k); };
+$('tf').onsubmit = e => { e.preventDefault(); const v = $('ti').value.trim(); if (!v || busyQ) return; $('ti').value = ''; quiz(v); };
+let busyQ = false;
+const pct = c => Math.round(Coach.win(c)), mat = p => { const v = [0, 1, 3, 3, 5, 9, 0]; let d = 0; for (const x of p.b) if (x && x !== 99) d += Math.sign(x) * v[Math.abs(x)]; return d; };
+async function told(i, H) { // 이미 둔 i번째 수: 평가, 이유, 상대가 그 기회를 살렸는지
+  if (i < 0) return ['아직 둔 수가 없어요.', '']; const f = H.fens[i], p = new Pos(f), my = p.t === H.side, r = await Coach.rate(an, f, H.ucis[i], 400, my), b = Math.round(r.before), a = Math.round(r.after), whose = my ? '내가' : '상대가';
+  if (H.lv < 3) { // 짧은 답: 평가, 이유, 대신 둘 수
+    let s = `${my ? '' : '상대의 '}${Coach.un(r.san)} ${Coach.GR[r.k][0]}였어요. ` + (r.k >= 2 ? r.why : Coach.phrase(p, p.parse(r.uci))); if (r.k >= 2 && !r.why.includes(r.best.san)) s += ` 대신 ${Coach.iga(r.best.san)} 좋았어요.`;
+    if (r.k >= 3 && H.ucis[i + 1]) { const n = H.fens[i + 2], q = new Pos(n), v = q.end() ? null : (await an(n, { n: 1, ms: 400 }))[0]; if (v && pct(v.cp) - a >= 10) s += ` ${my ? '다행히 상대가' : '그런데 내가'} ${Coach.ro(H.sans[i + 1])} 받아서 그 기회를 놓쳤어요.`; }
+    return [s, `[${whose} 이미 둔 수] ${r.san}: ${r.lk.d}${r.k ? `\n[그때 더 나은 수] ${r.best.san}: ${r.best.d}` : ''}`];
+  }
+  let s = `${p.full}수째에 ${whose} 둔 ${Coach.un(r.san)} ${Coach.GR[r.k][0]}였어요. ${my ? '' : '상대의 '}이길 가능성이 ${b === a || !r.k ? `${a}%로 거의 그대로였어요` : `${b}%에서 ${a}%로 바뀌었어요`}. `;
+  s += r.k >= 2 ? r.why : Coach.phrase(p, p.parse(r.uci)); if (r.k >= 2 && !r.why.includes(r.best.san)) s += ` 대신 ${Coach.iga(r.best.san)} 좋았어요. ${Coach.phrase(p, p.parse(r.best.uci))}`;
+  let more = ''; if (r.k >= 2 && H.ucis[i + 1]) { const n = H.fens[i + 2], q = new Pos(n), v = q.end() ? null : (await an(n, { n: 1, ms: 400 }))[0]; if (v) { const now = pct(v.cp); more = now - a >= 10 ? ` ${my ? '다행히 상대가' : '그런데 내가'} ${Coach.ro(H.sans[i + 1])} 받아서 그 기회를 놓쳤고, ${my ? '내' : '상대의'} 이길 가능성은 다시 ${now}%가 됐어요.` : ` 실제로 ${my ? '상대가' : '내가'} ${Coach.ro(H.sans[i + 1])} 받았어요.`; } }
+  return [(s + more).replace(/\s+/g, ' '), `[${whose} 이미 둔 수, ${p.full}수째] ${r.san}: ${r.lk.d}. 평가: ${Coach.GR[r.k][0]}. 엔진이 본 이후 수순: ${Coach.seq(r.lk.ln)}. 결과: ${Coach.result(r.lk.o, r.lk.cp)}${!r.k || r.uci === r.best.uci ? '' : `\n[그때 더 나은 수] ${r.best.san}: ${r.best.d}. 예상 수순: ${Coach.seq(r.best.ln)}. 결과: ${Coach.result(r.best.o, r.best.cp)}`}`];
+}
+
+/* 질문이 가리키는 수 찾기. "Qb3", "qb3", "퀸 b3", "3수째", "방금 둔 수"를 알아듣는다 */
+function aims(text, H) {
+  const L = { 나이트: 'N', 비숍: 'B', 룩: 'R', 퀸: 'Q', 킹: 'K' }, bare = x => x.replace(/[+#]/g, ''), key = x => bare(x).replace(/^([KQRBN]?)[a-h]?[1-8]?x?([a-h][1-8].*)$/, '$1$2');
+  const q = text.replace(/(나이트|비숍|룩|퀸|킹)(?:을|를|이|가|은|는|으로|로)?\s*([a-h][1-8])/g, (_, a, b) => L[a] + b).replace(/(^|[^a-zA-Z])([kqrn])(x?[a-h][1-8])/g, (_, a, b, c) => a + b.toUpperCase() + c).replace(/0-0(-0)?/g, (_, a) => 'O-O' + (a ? '-O' : '')).replace(/퀸\s*사이드\s*캐슬링|긴\s*캐슬링/g, 'O-O-O');
+  const W = [...new Set(q.match(/O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?/g) || [])].slice(0, 3), past = /했|한\s?게|한\s?거|한\s?건|둔|뒀|두었|였|았|었|방금|아까|직전|전에/.test(text), p = new Pos(H.f), now = p.legal().map(m => [bare(p.san(m)), p.uci(m)]), old = [], next = [], none = [];
+  for (const w of W) {
+    const a = now.find(x => x[0] === w) || now.find(x => key(x[0]) === key(w)); let i = H.sans.findLastIndex(x => bare(x) === w); if (i < 0) i = H.sans.findLastIndex(x => key(x) === key(w));
+    if (i >= 0 && (past || !a)) old.push(i); else if (a) next.push(a[1]); else if (/^[KQRBNO]|x/.test(w)) none.push(w);
+  }
+  const foe = /상대|컴퓨터|흑이|백이/.test(text) && !/내가|나는|내 수/.test(text), n = text.match(/(\d+)\s*수\s*째/), whose = i => new Pos(H.fens[i]).t === H.side;
+  if (!W.length && n) { const i = H.sans.findIndex((_, i) => new Pos(H.fens[i]).full === +n[1] && whose(i) !== foe); if (i >= 0) old.push(i); }
+  if (!W.length && !n && past && /수|둔|뒀|한\s?거|한\s?게|실수|왜/.test(text)) { const i = H.sans.findLastIndex((_, i) => whose(i) !== foe); if (i >= 0) old.push(i); }
+  return { old, next, none };
+}
+async function answer(k, H) { // [짧은 답, 근거]
+  const f = H.f, p = new Pos(f), me = H.side, e = p.end(); if (e && k !== 'mine' && k !== 'why') return [e === 'mate' ? '외통으로 끝난 국면이에요.' : '무승부로 끝난 국면이에요.', ''];
+  if (k === 'best') {
+    const r = await an(f, { n: 3, ms: 500 }), L = []; for (const x of r.slice(0, 2)) L.push(await Coach.look(an, f, x.pv[0], 300));
+    const [a, b] = L; if (!a) return ['계산하지 못했어요.', '']; const g = Coach.gives(f, a), alt = b && pct(a.cp) - pct(b.cp) < 8 ? ` ${b.san}도 비슷하게 좋아요.` : b ? ` 다른 수는 이만큼 좋지 않아요.` : '';
+    return [`${Coach.iga(a.san)} 가장 좋아요. ${Coach.phrase(p, p.parse(a.uci))}${g ? ' ' + g : ''}${alt}`, L.map((x, i) => `[후보 ${i + 1}] ${x.san}: ${x.d}. 예상 수순: ${Coach.seq(x.ln)}. 결과: ${Coach.result(x.o, x.cp)}. 이길 가능성 ${pct(x.cp)}%`).join('\n')];
+  }
+  if (k === 'threat') { let g = f; if (p.t !== me) { const r = (await an(f, { n: 1, ms: 400 }))[0], ln = Coach.line(f, r.pv), o = Coach.outcome(ln, p.t), c = Coach.tale(f, r.pv, r.cp); return [c ? c : `상대의 다음 수로는 ${Coach.iga(ln[0].san)} 유력해요. 당장 잃는 기물은 없어요.`, `[상대의 최선] ${ln[0].san}: ${ln[0].d}. 예상 수순: ${Coach.seq(ln)}`]; }
+    if (p.inCheck()) return ['지금 체크를 받고 있어요. 피하거나, 막거나, 체크한 기물을 잡아야 해요.', '']; const h = await Coach.threat(an, f, 400), w = Coach.loose(p, me);
+    return [(h && Coach.tale(h.f, Coach.threatPv(h), h.cp) ? '조심하세요. ' + Coach.tale(h.f, Coach.threatPv(h), h.cp) : '당장 큰 위협은 없어요.') + (w.length ? ` 공격받는데 지켜지지 않는 내 기물은 ${w.join(', ')}예요.`.replace(/(.)예요/, (m, c) => c + '입니다') : ''), h ? `[상대의 위협] ${h.san}: ${h.d}. 수순: ${Coach.seq(h.ln)}. 결과: ${h.say}` : '[상대의 위협] 없음']; }
+  if (k === 'why') { const w = H.why, p0 = new Pos(w.fen), r = await an(w.fen, { n: 3, ms: 400 }), i = r.findIndex(x => x.pv[0] === w.uci), lk = await Coach.look(an, w.fen, w.uci, 300); return [`${w.san}: ${w.text}${i === 0 ? ' 엔진이 봐도 가장 좋은 수였어요.' : r[0] && !/실수예요/.test(w.text) && pct(r[0].cp) - pct(lk.cp) >= 10 ? ` 그런데 좋은 수는 아니었어요. ${Coach.iga(p0.san(p0.parse(r[0].pv[0])))} 더 강했으니 기회를 찾아보세요.` : ''}`, `[상대가 둔 수] ${w.san}: ${lk.d}. 예상 수순: ${Coach.seq(lk.ln)}`]; }
+  if (k === 'mine') return told(H.sans.findLastIndex((_, i) => new Pos(H.fens[i]).t === me), H);
+  const r = (await an(f, { n: 1, ms: 500 }))[0], c = p.t === me ? r.cp : -r.cp, m = mat(p) * me, w = pct(c);
+  return [`${Math.abs(w - 50) < 7 ? '거의 비슷해요' : w > 50 ? '내가 유리해요' : '상대가 유리해요'}. 내가 이길 가능성은 ${w}%예요. 기물 점수는 ${m ? (m > 0 ? '내가 ' : '상대가 ') + Math.abs(m) + '점 많아요' : '같아요'}.`, `[형세] 나 ${w}%, ${Coach.label(c)}. 기물 점수 차이 ${m}점`];
+}
+async function quiz(text, k) {
+  if (!k || k === 'best' || k === 'threat') G.aid?.(); // 다음 수를 알려주는 질문은 연습으로 친다
+  busyQ = true; const p = new Pos(G.fens.at(-1)), H = { f: G.fens.at(-1), side: G.side, why: G.why, rt: G.rt, sans: [...G.sans], ucis: [...G.ucis], fens: [...G.fens] }, n = H.sans.length;
+  const e = { g: gid(), f: H.f, side: H.side, s: n ? `${new Pos(H.fens[n - 1]).full}수째, ${p.t === H.side ? '상대' : '내'} ${H.sans[n - 1]} 뒤` : '시작 국면', name: $('ttl').textContent, q: text, a: '', t: Date.now() };
+  const last = k === 'more' ? (S.qa || []).at(-1) : null, topic = last ? last.q : text; if (last) { e.deep = 1; k = last.k; } if (k) e.k = k; const lv = H.lv = last ? 3 : Coach.depth(S.elo?.r ?? 800);
+  const past = (S.qa || []).filter(x => x.g === e.g && x.f === e.f).slice(-2).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
+  pend.push(e); thread($('tl'), [e]); $('tl').scrollTop = 1e6; let short = '', facts = '';
+  const put = (v, c = '') => { const o = elOf.get(e); if (o) { o.textContent = v; o.className = c; if (o.isConnected) $('tl').scrollTop = 1e6; } };
+  try {
+    if (k) [short, facts] = await answer(k, H);
+    else { // 자유 질문: 지나간 수를 물으면 그 수만, 아니면 지금 국면의 형세, 최선, 위협을 계산해 붙인다
+      const f = H.f, A = [], T = aims(topic, H);
+      for (const i of T.old) { const [a, b] = await told(i, H); short += (short ? '\n' : '') + a; A.push(b); }
+      if (T.next.length) { // 두려는 수: 하나면 평가, 둘 이상이면 비교해서 결론을 정해 준다
+        const B = []; for (const u of T.next) B.push(await Coach.brief(an, f, u)); B.sort((x, y) => y.lk.cp - x.lk.cp); const [x, y] = B, w = z => pct(z.lk.cp);
+        for (const z of B) A.push(`[${z.lk.san}] ${z.text}${lv > 2 ? ` 예상 수순: ${Coach.sans(z.lk.ln.slice(0, 6)).join(' ')}.` : ''}`);
+        if (y) short += w(x) - w(y) < 3 ? `둘은 거의 비슷해요. ${x.lk.san}: ${x.good} ${y.weak}` : `${Coach.iga(x.lk.san)} ${w(x) - w(y) < 10 ? '조금 ' : '훨씬 '}더 좋아요. ${x.good} ${y.weak}`;
+        else { const R = await Coach.rate(an, f, T.next[0], 400); short += `${Coach.un(R.san)} ${Coach.GR[R.k][0]}예요. ${R.k >= 2 ? R.why : x.text}`; }
+      }
+      for (const w of T.none) A.push(`[질문한 수] ${w}: 이 판에서 둔 적이 없고 지금 ${Coach.who(p.t)}이 둘 수도 없는 수`);
+      for (const x of T.old.length || T.next.length ? [] : ['eval', 'best', 'threat', lv > 2 && H.why && 'why', lv > 2 && H.rt && 'mine'].filter(Boolean)) { const [a, b] = await answer(x, H); A.push(lv > 2 ? b || a : a.replace(/ ?내가 이길 가능성은 \d+%예요\./, '')); }
+      facts = A.join('\n');
+    }
+    put(e.a = short || '계산하는 중이에요…'); if (!srv?.llm) return; e.a = short;
+    if (lv < 3) facts = Coach.slim(facts);
+    const body = `[판]\n${Coach.placed(p)}\n둘 차례: ${Coach.who(p.t)}. 질문한 사람은 ${Coach.who(H.side)}${lv > 2 ? `\n지금까지: ${nota(H.sans.slice(-16), H.fens[Math.max(0, n - 16)]) || '첫 수'}` : ''}\n${facts}${short ? `\n[결론] ${short}` : ''}\n\n[질문] ${last ? `${topic}\n(앞에서 짧게 답했어요. 이번에는 이유와 이어지는 수까지 조금 더 자세히 설명해 주세요.)` : text}`;
+    const res = await post('api/ask', { messages: [{ role: 'system', content: Coach.system(lv) }, ...past, { role: 'user', content: body }] }), rd = res.body.getReader(), td = new TextDecoder(); let s = '';
+    for (;;) { const { done: d, value } = await rd.read(); if (d) break; s += td.decode(value, { stream: true }); if (s.trim()) put(s.trim()); }
+    if (!s.trim()) throw 0; e.a = s.trim();
+  } catch { if (short) put(e.a = short); else { e.a = ''; put('답을 만들지 못했어요. 맥미니의 Ollama가 켜져 있는지 확인해 주세요.', 'er'); } }
+  finally { busyQ = false; pend = pend.filter(x => x !== e); if (e.a) { S.qa = [...(S.qa || []), e].slice(-150); save(); } if (!$('talk').hidden) chips(); }
+}
+
+/* ---------- 화면 ---------- */
+const TR = [['basic', 'b', '기초', '규칙, 전술, 함정을 한 수씩 따라 배우기', 4, () => D.basics], ['pocket', 'p', '포켓 퍼즐', '작은 판에서 1~3수 외통', 2, () => D.pocket], ['opening', 'o', '오프닝', '따라 두고, 외워서 두기', 1, () => D.openings], ['tactics', 't', '미들게임', '대국 국면에서 결정타 찾기', 5, () => D.tactics], ['endgame', 'e', '엔드게임', '컴퓨터를 상대로 마무리', 6, () => D.endgames]];
+const num = (k, n) => { let c = 0; for (let i = 0; i < n; i++) if (S.done[k + i]) c++; return c; };
+let cur = null; const tally = () => { if (cur) $('cnt').textContent = `${num(cur[1], cur[5]().length)}/${cur[5]().length}`; };
+$('kind').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.two = b.dataset.two ? 1 : 0; ART = ARTS[S.two ? 'two' : 'final']; save(); nav(); };
+const COLS = [['sage', '세이지', '#FEFAE0', '#CCD5AE'], ['harmony', '하모니', '#F4F1DE', '#81B29A'], ['rose', '로즈 그레이', '#F2E9E4', '#C9ADA7'], ['forest', '포레스트', '#DAD7CD', '#588157'], ['marine', '마린', '#F1FAEE', '#457B9D'], ['steel', '스틸', '#F8F9FA', '#ADB5BD'], ['caramel', '카라멜', '#FEFAE0', '#DDA15E'], ['peach', '피치 로즈', '#FFE5D9', '#F4ACB7']]; // coolors.co 인기 팔레트에서 고른 색
+const tint = () => { document.documentElement.dataset.b = COLS.some(c => c[0] === S.col2) ? S.col2 : 'sage'; };
+$('cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.col2 = b.dataset.c; save(); tint(); nav(); };
+function nav() {
+  $('out').hidden = !me; if (me) $('out').innerHTML = '<span></span> · <u>로그아웃</u>', $('out').firstChild.textContent = me.name;
+  $('cols').innerHTML = COLS.map(([k, n, a, b]) => `<button data-c="${k}" aria-label="${n}" aria-pressed="${k === document.documentElement.dataset.b}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i></button>`).join('');
+  for (const b of $('kind').children) b.setAttribute('aria-pressed', !!b.dataset.two === !!S.two);
+  const on = S.game && !S.game.over, d = daily();
+  $('row').innerHTML = '<span></span>'.repeat(6) + '<u></u>'.repeat(6) + [[4, 1], [6, 0], [2, 1], [5, 1], [3, 0], [1, 1]].map(([t, w], i) => `<img src="${ART[(w ? 'w' : 'b') + t]}" alt="" style="left:${i * 16.667 - 1.1}%">`).join('');
+  $('big').innerHTML = `<a href="#daily">오늘의 퍼즐<small>${S.done['p' + d] ? '풀었어요' : '2수 외통'}</small></a><a href="#${on ? 'game-play' : 'game'}">${on ? '이어 두기' : '한 판 두기'}<small>${on ? '두던 판이 있어요' : S.elo ? '내 레이팅 ' + Math.round(S.elo.r) : '컴퓨터와 대국, 복기'}</small></a>`;
+  $('nav').innerHTML = TR.map((t, i) => { const L = t[5]().length, n = num(t[1], L); return `<a href="#${t[0]}"><img src="${ART[['b2', 'w2', 'w1', 'b5', 'w6'][i]]}" alt=""><h2>${t[2]}</h2><em>${n}/${L}</em><s><i style="width:${n / L * 100}%"></i></s></a>`; }).join('');
+}
+const daily = () => { const d = new Date(), k = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), L = D.pocket.map((z, i) => i).filter(i => D.pocket[i].n === 2); return L[k % L.length]; };
+function route() {
+  if (!$('login').hidden) return;
+  const h = location.hash.slice(1), [a, b] = h.split('-'), tr = TR.find(t => t[0] === a), i = Math.max(0, Math.min((tr ? tr[5]().length : 1) - 1, (+b || 1) - 1));
+  const home = !tr && a !== 'game' && a !== 'daily' && a !== 'asked', list = tr ? !b : a === 'asked' || a === 'game' && b !== 'play';
+  tok++; cur = tr || null; $('app').classList.toggle('home', home);
+  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('work').hidden = list || home; $('ph').hidden = h !== 'game-play'; $('cnt').textContent = ''; $('ask').textContent = ''; about(); sheet(false); talk(false); $('wb').hidden = true; $('app').classList.toggle('play', h === 'game-play');
+  $('ttl').textContent = a === 'daily' ? '오늘의 퍼즐' : tr ? (list ? '' : tr[0] === 'basic' || tr[0] === 'opening' || tr[0] === 'endgame' ? tr[5]()[i].name : `${tr[2]} ${i + 1}`) : '';
+  if (list) $('ask').textContent = tr ? tr[2] : a === 'asked' ? '지난 질문' : '한 판 두기';
+  $('back').innerHTML = tr && b || a === 'asked' ? '<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8.500h5.500V15h3v5.500H19V12h3z"/></svg>';
+  scrollTo(0, 0);
+  if (home) return nav();
+  if (a === 'daily') return pocket(daily(), true);
+  tally();
+  if (!list) return tr ? { basic, pocket, opening, tactics: tactic, endgame }[a](i) : game();
+  if (a === 'pocket' || a === 'tactics') {
+    const L = tr[5](), g = a === 'pocket' ? [1, 2, 3].map(n => [`${n}수 외통`, z => z.n === n]) : [['한 수', z => z.m.length === 1], ['두 수', z => z.m.length === 3], ['세 수 이상', z => z.m.length > 3]];
+    $('list').innerHTML = g.filter(([, f]) => L.some(f)).map(([n, f]) => `<div><h2>${n}</h2><div class="nums">${L.map((z, j) => f(z) ? `<a href="#${a}-${j + 1}" class="${S.done[tr[1] + j] ? 'ok' : ''}">${j + 1}</a>` : '').join('')}</div></div>`).join('');
+  } else if (tr) {
+    const row = (z, j, p, e) => `<a href="#${a}-${j + 1}" class="${S.done[tr[1] + j] ? 'ok' : ''}"><h3>${z.name}</h3><p>${p}</p><em>${S.done[tr[1] + j] ? '완료' : e}</em></a>`, L = tr[5]();
+    const gs = a === 'basic' ? ['규칙', '전술', '함정'].map(g => [g, z => z.g === g]) : a === 'opening' ? [['백으로 두기', z => z.side === 'w'], ['흑으로 두기', z => z.side === 'b']] : [['외통시키기', z => z.goal === 'mate'], ['승격시키기', z => z.goal === 'promote'], ['비기기', z => z.goal === 'draw']];
+    $('list').innerHTML = gs.map(([n, f]) => `<div><h2>${n}</h2><div class="rows">${L.map((z, j) => f(z) ? row(z, j, z.sum || z.idea || z.tip.split('. ')[0].replace(/\.?$/, '.'), z.steps ? z.steps.length + '단계' : z.eco || z.max + '수') : '').join('')}</div></div>`).join('');
+  } else if (a === 'asked') {
+    $('list').innerHTML = ''; const M = new Map(); for (const e of S.qa || []) M.set(e.g, [...(M.get(e.g) || []), e]);
+    for (const [, L] of [...M].reverse()) { const d = document.createElement('div'), h = document.createElement('h2'), x = document.createElement('div'), D = new Date(L[0].t); h.textContent = `${D.getMonth() + 1}월 ${D.getDate()}일${L.at(-1).name ? ', ' + L.at(-1).name : ''}`; x.className = 'thr'; thread(x, L); d.append(h, x); $('list').append(d); }
+    if (!M.size) $('list').textContent = '아직 질문이 없어요.';
+  } else setup();
+}
+let from0 = -1;
+function setup() {
+  const o = (id, t, L, v) => `<div><h2>${t}</h2><div class="opt" data-k="${id}">${L.map(([n, x]) => `<button data-v="${x}" aria-pressed="${x == v}">${n}</button>`).join('')}</div></div>`;
+  $('list').innerHTML = eloCard() + (S.qa?.length ? `<a id="old" href="#asked">지난 질문 ${S.qa.length}개 보기</a>` : '') + o('lvl', '상대', LV.map((l, i) => [l[0], i]), S.lvl).replace(/<\/div>$/, `<p class="lvn">레이팅 ${BOT[S.lvl]}. ${LV[S.lvl]?.[2] || ''}</p></div>`) + o('from', '시작 국면', [['처음부터', -1], ...D.openings.map((z, i) => [z.name, i])], from0) + (from0 < 0 ? o('col', '내 색', [['백', 'w'], ['흑', 'b'], ['랜덤', 'r']], S.col) : '') + `<div><h2>도움말</h2><div class="opt" data-k="help">${[['bar', '승률 막대'], ['rate', '수 평가'], ['why', '상대 수의 이유']].map(([k, n]) => `<button data-v="${k}" aria-pressed="${helps(k)}">${n}</button>`).join('')}</div></div>` + `<button id="start">시작하기</button><p id="who"></p>`;
+  near.then(() => srv ? 0 : sfUp()).then(() => { if ($('who')) $('who').innerHTML = srv ? '맥미니의 Stockfish로 계산해요' + (srv.llm ? ', 설명은 Gemma' : '') : sf ? 'Stockfish 19 경량판으로 계산해요 (<a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">GPL-3.0</a>)' : '기본 엔진으로 계산해요'; });
+}
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.className === 'at') return;
+  if (b.id === 'start') {
+    const z = D.openings[from0], c = z ? z.side : S.col === 'r' ? (Math.random() < .5 ? 'w' : 'b') : S.col, p = new Pos(START), g = { fens: [p.fen()], sans: [], ucis: [], side: c === 'w' ? 1 : -1, lvl: S.lvl };
+    if (z) for (const s of z.line.split(' ')) { const m = p.parse(s); g.sans.push(p.san(m)); g.ucis.push(p.uci(m)); p.make(m); g.fens.push(p.fen()); }
+    S.game = g; save(); return go('game-play');
+  }
+  const k = b.parentElement.dataset.k, v = b.dataset.v; if (k === 'lvl') S.lvl = +v; if (k === 'col') S.col = v; if (k === 'from') from0 = +v; if (k === 'help') S[v] = helps(v) ? 0 : 1; save(); setup();
+});
+$('back').onclick = () => { buzz(); const h = location.hash.slice(1); go(h === 'asked' ? 'game' : h === 'game-play' ? '' : h.includes('-') ? h.split('-')[0] : ''); };
+for (const o of D.openings) { const p = new Pos(START); o.uci = o.line.split(' ').map(s => { const m = p.parse(s), u = p.uci(m); p.make(m); return u; }); }
+addEventListener('hashchange', route);
+const hot = window.claude?.hot; hot?.snapshot?.(() => S);
+addEventListener('visibilitychange', () => { if (document.hidden) { if (sendT) send(); } else if (shared) sync(); });
+/* ---------- 로그인: 비밀번호는 같이 쓰고, 이름으로 사람을 구분한다. 확인은 맥미니 서버가 한다 ---------- */
+const gate = (t = '', er = false) => { tok++; talk(false); sheet(false); for (const k of ['top', 'home', 'list', 'work']) $(k).hidden = true; $('login').hidden = false; $('lm').textContent = t; $('lm').className = er ? 'er' : ''; $('ln').value = kv.get(WHO + '-last') || ''; };
+const enter = w => { // 사람이 바뀌면 그 사람의 기록으로 갈아 끼운다
+  me = w; kv.set(WHO, JSON.stringify(w)); kv.set(WHO + '-last', w.name); KEY = BASE + ':' + w.name;
+  if (w.owner && !kv.get(KEY) && kv.get(BASE)) kv.set(KEY, kv.get(BASE)); // 로그인이 생기기 전 기록은 주인 것
+  S = { done: {}, lvl: 1, col: 'w', game: null, tv: 1 }; try { Object.assign(S, JSON.parse(kv.get(KEY) || '{}')); } catch {}
+  shared = false; ART = ARTS[S.two ? 'two' : 'final']; tint(); $('login').hidden = true; link(); route();
+};
+function logout() { if (!me) return; clearTimeout(sendT); me = null; srv = null; shared = false; kv.set(WHO, null); gate('다시 로그인해 주세요.'); }
+$('login').onsubmit = async e => {
+  e.preventDefault(); const b = $('login').querySelector('button'), name = $('ln').value.trim(), password = $('lp').value; b.disabled = true; $('lm').className = ''; $('lm').textContent = '확인하는 중이에요…';
+  try { const x = await api('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, password }), ms: 12000 }), j = await x.json().catch(() => ({})); if (!x.ok) gate(j.error || '들어가지 못했어요.', true); else { $('lp').value = ''; enter({ name: j.name, t: j.token, owner: j.owner }); } if (!x.ok) $('ln').value = name; }
+  catch { gate('맥미니 서버에 연결할 수 없어요. 맥이 켜져 있고 서버가 돌고 있는지 확인해 주세요.', true); $('ln').value = name; }
+  b.disabled = false;
+};
+$('home').addEventListener('click', async e => { if (!e.target.closest('#out')) return; if (sendT) await send(); try { await post('api/logout', {}, 5000); } catch {} logout(); $('lm').textContent = ''; });
+tint();
+const boot = d => { if (d?.done && d.tv) { S = { ...S, ...d, done: { ...S.done, ...d.done } }; ART = ARTS[S.two ? 'two' : 'final']; tint(); } route(); };
+if (plain) hot?.ready ? hot.ready(boot) : boot(hot?.data);
+else if (me) { link(); boot(); }
+else if (API) gate();
+else fetch('api/health', { cache: 'no-store' }).then(x => x.json()).then(j => j.login ? gate() : boot()).catch(() => boot());
+}
+</script>
+</body></html>

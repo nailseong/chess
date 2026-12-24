@@ -108,9 +108,9 @@ main{max-width:760px;margin:auto;padding:0 16px;min-height:calc(100svh - env(saf
 .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}.nums a{display:grid;place-items:center;height:56px;border-radius:16px;background:var(--card);font:400 20px Jua,sans-serif}.nums a.ok{background:var(--gold);color:var(--wink)}
 .rows{display:grid;gap:8px}.rows a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;background:var(--card);border-radius:18px;padding:13px 16px}.rows h3{font-size:19px}.rows p{grid-column:1;font-size:15px;color:var(--dim);word-break:keep-all}.rows em{grid-area:1/2/3/3;font-style:normal;font-weight:700;font-size:14px;border-radius:99px;padding:4px 10px}.rows a.ok em{background:var(--gold);color:var(--wink)}
 .opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{min-height:48px;padding:8px 18px;border-radius:99px;background:var(--card);font-weight:500}.opt button[aria-pressed=true]{background:var(--white);color:var(--wink);font-weight:700}
-#elo{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;background:var(--card);border-radius:22px;padding:16px 18px}#elo b{display:block;font:400 40px/1 Jua,sans-serif;font-variant-numeric:tabular-nums}#elo span,#elo p{font-size:14px;color:var(--dim);word-break:keep-all}#elo svg{width:100%;max-width:260px;justify-self:end}#elo svg+p{grid-column:1/-1}#say strong{color:var(--gold)}#login{flex:1;display:grid;align-content:center;justify-items:center;gap:12px;padding:20px 0 60px}#login h2{font-size:46px;margin-bottom:6px}#login p{min-height:24px;color:var(--dim);text-align:center;word-break:keep-all}#login p.er{color:var(--hot)}#login input{width:min(100%,320px);min-height:54px;border:2px solid #ffffff26;border-radius:99px;padding:0 22px;font:16px "IBM Plex Sans KR",sans-serif;background:var(--card);color:var(--ink)}#login button{width:min(100%,320px);min-height:58px;border-radius:99px;background:var(--gold);color:var(--wink);font:400 21px Jua,sans-serif}#login button:disabled{opacity:.6}#app2{align-self:center;min-height:48px;padding:8px 24px;border-radius:99px;background:var(--card);font-weight:700;margin-top:6px}#out{align-self:center;min-height:44px;padding:6px 16px;font-size:14px;color:var(--dim)}#out u{text-underline-offset:3px}#list .lvn{margin-top:10px;font-size:15px;color:var(--dim)}#who{text-align:center;font-size:14px;color:var(--dim);min-height:21px}#who a{text-decoration:underline}#start{min-height:62px;border-radius:99px;background:var(--gold);color:var(--wink);font:400 22px Jua,sans-serif;box-shadow:0 5px 0 #0d0c0b70}
+#elo{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;background:var(--card);border-radius:22px;padding:16px 18px}#elo b{display:block;font:400 40px/1 Jua,sans-serif;font-variant-numeric:tabular-nums}#elo span,#elo p{font-size:14px;color:var(--dim);word-break:keep-all}#elo svg{width:100%;max-width:260px;justify-self:end}#elo svg+p{grid-column:1/-1}#say strong{color:var(--gold)}#login{flex:1;display:grid;align-content:center;justify-items:center;gap:12px;padding:20px 0 60px}#login h2{font-size:46px;margin-bottom:6px}#login p{min-height:24px;color:var(--dim);text-align:center;word-break:keep-all}#login p.er{color:var(--hot)}#login input{width:min(100%,320px);min-height:54px;border:2px solid #ffffff26;border-radius:99px;padding:0 22px;font:16px "IBM Plex Sans KR",sans-serif;background:var(--card);color:var(--ink)}#login button{width:min(100%,320px);min-height:58px;border-radius:99px;background:var(--gold);color:var(--wink);font:400 21px Jua,sans-serif}#login button:disabled{opacity:.6}#app2{align-self:center;min-height:48px;padding:8px 24px;border-radius:99px;background:var(--card);font-weight:700;margin-top:6px}#out{align-self:center;min-height:44px;padding:6px 16px;font-size:14px;color:var(--dim)}#out u{text-underline-offset:3px}#prev{text-align:center;font-size:14px;line-height:1.6;color:var(--dim);word-break:keep-all}#prev a{color:inherit;text-underline-offset:3px}#list .lvn{margin-top:10px;font-size:15px;color:var(--dim)}#who{text-align:center;font-size:14px;color:var(--dim);min-height:21px}#who a{text-decoration:underline}#start{min-height:62px;border-radius:99px;background:var(--gold);color:var(--wink);font:400 22px Jua,sans-serif;box-shadow:0 5px 0 #0d0c0b70}
 </style>
-<section id="home" hidden><div id="hero"><h2>체스</h2><div id="row"></div></div><div id="big"></div><nav id="nav"></nav><div id="kind" role="group" aria-label="기물 모양"><button data-two="">입체 기물</button><button data-two="1">2D 기물</button></div><div id="cols" role="group" aria-label="체스판 색"></div><button id="app2" hidden>앱으로 설치하기</button><button id="out" hidden></button></section>
+<section id="home" hidden><div id="hero"><h2>체스</h2><div id="row"></div></div><div id="big"></div><nav id="nav"></nav><div id="kind" role="group" aria-label="기물 모양"><button data-two="">입체 기물</button><button data-two="1">2D 기물</button></div><div id="cols" role="group" aria-label="체스판 색"></div><button id="app2" hidden>앱으로 설치하기</button><p id="prev" hidden>이 화면은 미리보기라 기록이 따로 저장돼요. 폰과 이어서 하려면 <a href="https://nailseong.github.io/chess/" target="_blank" rel="noopener">체스 열기</a>를 눌러 주세요.</p><button id="out" hidden></button></section>
 <section id="list" hidden></section>
 <form id="login" hidden><h2>체스</h2><p id="lm" aria-live="polite"></p><input id="ln" name="username" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="사용자 이름" aria-label="사용자 이름" required><input id="lp" name="password" type="password" autocomplete="current-password" maxlength="100" placeholder="비밀번호" aria-label="비밀번호" required><button>들어가기</button></form>
 </main>
@@ -139,15 +139,32 @@ let S = { done: {}, lvl: 1, col: 'w', game: null };
 try { Object.assign(S, JSON.parse(kv.get(KEY) || '{}')); } catch {}
 if (!S.tv) { const o = S.done, n = {}; for (const k in o) { const m = /^t(\d+)$/.exec(k); if (!m) { n[k] = o[k]; continue; } const i = +m[1]; if (i !== 3 && i !== 43) n['t' + (i - (i > 3) - (i > 43))] = 1; } S.done = n; S.tv = 1; }
 const store = () => kv.set(KEY, JSON.stringify(S));
-let sendT = 0; const save = () => { S.at = Date.now(); store(); if (shared) { clearTimeout(sendT); sendT = setTimeout(send, 700); } };
-/* 맥미니 서버로 열면 기록을 서버에 두어 폰과 맥이 이어 쓴다. 더 나중에 저장된 쪽을 따른다 */
-let shared = false; const send = () => { clearTimeout(sendT); sendT = 0; return api('api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S), keepalive: JSON.stringify(S).length < 20000 }).catch(() => {}); };
-async function sync() {
+/* 기록은 맥미니 서버에 두고 기기마다 이어 쓴다. 통째로 덮지 않고 항목별로 합친다: 대국은 마지막으로 둔 쪽, 레이팅은 더 많이 둔 쪽, 배운 것과 질문은 모두 */
+const sig = () => S.game ? S.game.fens[0] + S.game.ucis + !!S.game.over : ''; if (S.game) S.gat ||= S.at; let gs = sig();
+let sendT = 0; const save = () => { S.at = Date.now(); const g = sig(); if (g !== gs) { gs = g; S.gat = S.at; } store(); if (me || shared) { clearTimeout(sendT); sendT = setTimeout(sync, 700); } };
+const send = () => api('api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S), keepalive: JSON.stringify(S).length < 20000 });
+const same = (a, b) => { const f = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v); return f(a) === f(b); };
+function merge(a, b) { // a: 이 기기, b: 서버
+  const [o, n] = (b.at || 0) > (a.at || 0) ? [a, b] : [b, a], m = { ...o, ...n, done: { ...o.done, ...n.done } }, ga = x => x.gat || (x.game ? x.at : 0) || 0, c = e => e ? e.w + e.d + e.l : -1, g = ga(o) > ga(n) ? o : n, q = new Map();
+  m.game = g.game ?? null; if (ga(g)) m.gat = ga(g); if (c(o.elo) > c(n.elo)) m.elo = o.elo;
+  for (const e of [...(o.qa || []), ...(n.qa || [])]) q.set(e.t + '|' + e.q, e); if (q.size) m.qa = [...q.values()].sort((x, y) => x.t - y.t).slice(-150); return m;
+}
+let shared = false, link1 = '', syn = null, again = false, miss = 0, retry = 0;
+const tell = x => { link1 = x; const e = $('sy'); if (e) e.textContent = x; };
+function sync() { clearTimeout(sendT); sendT = 0; if (syn) { again = true; return syn; } return syn = sync1().finally(() => { syn = null; if (again) { again = false; sync(); } }); }
+async function sync1() {
+  clearTimeout(retry); const w = me?.name;
   try {
-    const w = me?.name, x = await api('api/state', { cache: 'no-store', ms: 8000 }); if (!x.ok) return; const d = await x.json(); if (w !== me?.name) return; shared = true;
-    if (d?.done && (d.at || 0) > (S.at || 0)) { S = { ...d, done: { ...S.done, ...d.done } }; store(); ART = ARTS[S.two ? 'two' : 'final']; tint(); if (!busy) route(); }
-    else if (!d?.done || (S.at || 0) > (d.at || 0)) { S.at ||= Date.now(); store(); send(); }
-  } catch {}
+    const x = await api('api/state', { cache: 'no-store', ms: 8000 }); if (w !== me?.name) return; if (!x.ok) throw 0; const d = await x.json(); if (w !== me?.name) return; shared = true;
+    if (!d?.done) { S.at ||= Date.now(); store(); }
+    else {
+      const m = merge(S, d), g0 = sig(), u = !same(m, S), look = ['two', 'col2', 'elo', 'done'].some(k => !same([m[k]], [S[k]])); S = m; gs = sig();
+      if (u) { store(); ART = ARTS[S.two ? 'two' : 'final']; tint(); const h = location.hash; if (gs !== g0 && /^#game/.test(h) || !$('home').hidden && (look || gs !== g0)) route(); }
+      if (same(S, d)) { miss = 0; return tell('기록 저장됨'); }
+    }
+    if (!(await send()).ok) throw 0; miss = 0; tell('기록 저장됨');
+    if (!srv) api('api/me', { ms: 6000 }).then(x => x.ok ? x.json() : null).then(j => srv = j).catch(() => {});
+  } catch { if (me && w === me.name) { tell('맥미니에 연결 안 됨'); retry = setTimeout(sync, Math.min(60, 5 * 2 ** miss++) * 1000); } }
 }
 const done = id => { if (!S.done[id]) { S.done[id] = 1; save(); } };
 
@@ -165,7 +182,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- 분석: 맥미니 서버 → 브라우저용 Stockfish → 자체 엔진 순서로 쓴다 ---------- */
 let srv = null, sf = null, sfJob = null, line = Promise.resolve(); const memo = new Map();
 let near = Promise.resolve(), down = 0; // down: 서버가 답하지 않으면 잠시 브라우저 안에서 계산한다
-const link = () => near = plain || (API && !me) ? Promise.resolve() : api('api/me', { ms: 6000 }).then(x => x.ok ? x.json() : null).then(j => { srv = j; if (j) sync(); }).catch(() => {});
+const link = () => near = plain || (API && !me) ? Promise.resolve() : api('api/me', { ms: 6000 }).then(x => x.ok ? x.json() : null).then(j => { srv = j; }).catch(() => {}).then(() => me || srv ? sync() : 0);
 let sfOn = null; const sfUp = () => sfOn ||= new Promise(ok => {
   const no = () => { sf = null; ok(); }; setTimeout(() => sf || ok(), 15000);
   fetch('sf.wasm').then(r => { if (!r.ok) throw 0; return Promise.all([r.blob(), fetch('sf.js').then(x => x.text())]); }).then(([b, js]) => {
@@ -725,7 +742,8 @@ const COLS = [['sage', '세이지', '#FEFAE0', '#CCD5AE'], ['harmony', '하모�
 const tint = () => { document.documentElement.dataset.b = COLS.some(c => c[0] === S.col2) ? S.col2 : 'sage'; };
 $('cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.col2 = b.dataset.c; save(); tint(); nav(); };
 function nav() {
-  $('out').hidden = !me; if (me) $('out').innerHTML = '<span></span> · <u>로그아웃</u>', $('out').firstChild.textContent = me.name;
+  $('out').hidden = !me; if (me) $('out').innerHTML = '<span></span> · <span id="sy"></span> · <u>로그아웃</u>', $('out').firstChild.textContent = me.name, tell(link1 || '기록 확인 중');
+  $('prev').hidden = !window.claude;
   $('cols').innerHTML = COLS.map(([k, n, a, b]) => `<button data-c="${k}" aria-label="${n}" aria-pressed="${k === document.documentElement.dataset.b}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i></button>`).join('');
   for (const b of $('kind').children) b.setAttribute('aria-pressed', !!b.dataset.two === !!S.two);
   const on = S.game && !S.game.over, d = daily();
@@ -782,7 +800,8 @@ $('back').onclick = () => { buzz(); const h = location.hash.slice(1); go(h === '
 for (const o of D.openings) { const p = new Pos(START); o.uci = o.line.split(' ').map(s => { const m = p.parse(s), u = p.uci(m); p.make(m); return u; }); }
 addEventListener('hashchange', route);
 const hot = window.claude?.hot; hot?.snapshot?.(() => S);
-addEventListener('visibilitychange', () => { if (document.hidden) { if (sendT) send(); } else if (shared) sync(); });
+addEventListener('visibilitychange', () => { if (!document.hidden) { if (me || shared) sync(); } else if (sendT && shared) { clearTimeout(sendT); sendT = 0; send().catch(() => {}); } });
+for (const k of ['focus', 'online', 'pageshow']) addEventListener(k, () => { if ((me || shared) && !document.hidden) sync(); });
 /* ---------- 앱으로 설치 ---------- */
 const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1; let ask2 = null;
 if (!plain && isSecureContext) navigator.serviceWorker?.register('sw.js').catch(() => {});
@@ -795,20 +814,20 @@ const enter = w => { // 사람이 바뀌면 그 사람의 기록으로 갈아 �
   me = w; kv.set(WHO, JSON.stringify(w)); kv.set(WHO + '-last', w.name); KEY = BASE + ':' + w.name;
   if (w.owner && !kv.get(KEY) && kv.get(BASE)) kv.set(KEY, kv.get(BASE)); // 로그인이 생기기 전 기록은 주인 것
   S = { done: {}, lvl: 1, col: 'w', game: null, tv: 1 }; try { Object.assign(S, JSON.parse(kv.get(KEY) || '{}')); } catch {}
-  shared = false; ART = ARTS[S.two ? 'two' : 'final']; tint(); $('login').hidden = true; link(); route();
+  shared = false; miss = 0; if (S.game) S.gat ||= S.at; gs = sig(); ART = ARTS[S.two ? 'two' : 'final']; tint(); $('login').hidden = true; link(); route();
 };
-function logout() { if (!me) return; clearTimeout(sendT); me = null; srv = null; shared = false; kv.set(WHO, null); gate('다시 로그인해 주세요.'); }
+function logout() { if (!me) return; clearTimeout(sendT); clearTimeout(retry); sendT = 0; again = false; me = null; srv = null; shared = false; kv.set(WHO, null); gate('다시 로그인해 주세요.'); }
 $('login').onsubmit = async e => {
   e.preventDefault(); const b = $('login').querySelector('button'), name = $('ln').value.trim(), password = $('lp').value; b.disabled = true; $('lm').className = ''; $('lm').textContent = '확인하는 중이에요…';
   try { const x = await api('api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, password }), ms: 12000 }), j = await x.json().catch(() => ({})); if (!x.ok) gate(j.error || '들어가지 못했어요.', true); else { $('lp').value = ''; enter({ name: j.name, t: j.token, owner: j.owner }); } if (!x.ok) $('ln').value = name; }
   catch { gate('맥미니 서버에 연결할 수 없어요. 맥이 켜져 있고 서버가 돌고 있는지 확인해 주세요.', true); $('ln').value = name; }
   b.disabled = false;
 };
-$('home').addEventListener('click', async e => { if (!e.target.closest('#out')) return; if (sendT) await send(); try { await post('api/logout', {}, 5000); } catch {} logout(); $('lm').textContent = ''; });
+$('home').addEventListener('click', async e => { if (!e.target.closest('#out') || !me) return; if (sendT) await sync(); try { await post('api/logout', {}, 5000); } catch {} logout(); $('lm').textContent = ''; });
 tint();
-const boot = d => { if (d?.done && d.tv) { S = { ...S, ...d, done: { ...S.done, ...d.done } }; ART = ARTS[S.two ? 'two' : 'final']; tint(); } route(); };
+const boot = d => { if (d?.done && d.tv) { S = { ...S, ...d, done: { ...S.done, ...d.done } }; gs = sig(); ART = ARTS[S.two ? 'two' : 'final']; tint(); } route(); };
 if (plain) hot?.ready ? hot.ready(boot) : boot(hot?.data);
-else if (me) { link(); boot(); }
+else if (me) { link(); location.hash === '#game-play' ? Promise.race([near, wait(2500)]).then(() => boot()) : boot(); }
 else if (API) gate();
 else fetch('api/health', { cache: 'no-store' }).then(x => x.json()).then(j => j.login ? gate() : boot()).catch(() => boot());
 }

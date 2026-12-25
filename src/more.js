@@ -32,7 +32,21 @@ const arcSync = () => arcBusy ||= (async () => {
 })().catch(() => {}).finally(() => { arcBusy = null; });
 const expand = a => { const p = new Pos(a.f || START), g = { id: a.id, t: a.t, mode: a.m, opp: { n: a.o[0], r: a.o[1] }, fens: [p.fen()], sans: [], ucis: a.u.split(' '), side: a.s, r: a.r, y: a.y, from: a.from, over: true }; for (const u of g.ucis) { const m = p.parse(u); g.sans.push(p.san(m)); p.make(m); g.fens.push(p.fen()); } return g; };
 const gameOf = id => S.game?.id === id && S.game.over ? S.game : (x => x && expand(x))(arcs().find(x => x.id === id));
-const replay = id => { const g = gameOf(id); if (!g) return; S.lab = { f: g.fens[0], t: line2tree(g.ucis), p: [], side: g.side, eng: 1, past: id }; save(); go('lab'); };
+/* ---------- 정석: 이름 붙은 수순 3,800여 개(lichess-org/chess-openings, CC0). 순서가 달라도 같은 국면이면 정석으로 본다 ---------- */
+let BK = null; const bkKey = f => f.split(' ').slice(0, 3).join(' ');
+function book() {
+  if (BK) return BK; BK = new Map(); const s = '/*BOOK*/', A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', sq = c => { const i = A.indexOf(c); return 'abcdefgh'[i % 8] + ((i >> 3) + 1); }, p = new Pos(START); let i = 0;
+  const walk = () => { const k = bkKey(p.fen()); let n = 0; while (i < s.length && s[i] !== ')') { const u = sq(s[i]) + sq(s[i + 1]); i += 2; let c = 1; if (s[i] === '(') { i++; p.make(p.parse(u)); c += walk(); p.undo(); i++; } n += c; const M = BK.get(k) || BK.set(k, new Map()).get(k); M.set(u, (M.get(u) || 0) + c); } return n; };
+  walk(); return BK;
+}
+async function bookOut(g) { // 어느 수에서 정석을 벗어났나. 권할 정석은 엔진도 좋다고 보는 것만 고른다
+  if (g.fens[0] !== START) return null; const B = book(); let i = 0, M; for (; i < g.ucis.length && (M = B.get(bkKey(g.fens[i]))); i++) if (!M.has(g.ucis[i])) break;
+  const n = (i >> 1) + 1; if (!M || i >= g.ucis.length) return i > 3 ? { end: 1, n: Math.ceil(i / 2) } : null; const p = new Pos(g.fens[i]), mine = p.t === g.side, o = { i, n, me: mine ? 1 : 0, san: g.sans[i] }; if (!mine) return i < 4 ? null : o;
+  const R = await an(g.fens[i], { n: 3, ms: 300 }), top = Coach.win(R[0]?.cp ?? 0), me2 = await Coach.look(an, g.fens[i], g.ucis[i], 300); o.d = me2 ? Math.round(Math.max(0, top - Coach.win(me2.cp))) : 0;
+  let b = R.find(x => M.has(x.pv[0]) && top - Coach.win(x.cp) < 4)?.pv[0]; if (!b) for (const [u] of [...M].sort((a, c) => c[1] - a[1]).slice(0, 2)) { const k = await Coach.look(an, g.fens[i], u, 300); if (k && top - Coach.win(k.cp) < 5) { b = u; break; } }
+  if (b) { o.b = p.san(p.parse(b)); o.u = b; } return o;
+}
+const replay = (id, at = 0) => { const g = gameOf(id); if (!g) return; S.lab = { f: g.fens[0], t: line2tree(g.ucis), p: g.ucis.slice(0, at).map(() => 0), side: g.side, eng: 1, past: id }; save(); go('lab'); };
 /* ---------- 내 기록 ---------- */
 const WHY = { mate: '외통', resign: '기권', quit: '상대 기권', time: '시간 초과', stalemate: '스테일메이트', material: '기물 부족', fifty: '50수 규칙', rep: '같은 국면 세 번', agree: '합의' };
 const AX = [['오프닝', '첫 열 수 정도의 정확도예요.'], ['미들게임', '기물이 많을 때의 정확도예요.'], ['엔드게임', '기물이 얼마 안 남았을 때의 정확도예요.'], ['지키기', '내 기물이 공격받았을 때 잘 넘긴 비율이에요.'], ['기회 잡기', '상대가 흘린 것을 놓치지 않은 비율이에요.'], ['마무리', '승률 80%를 넘긴 판에서 실제로 얻은 점수예요.']];

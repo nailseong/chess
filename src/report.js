@@ -24,7 +24,7 @@ const Report = (() => {
     const ln = r.lk.ln, me = ln[0].t, lost = -Coach.outcome(ln.slice(0, 4), me).gain;
     if (c === 'king') { const n = 10000 + r.lk.cp; return n <= 1 ? 1 : n <= 2 ? 2 : 3; }
     if (c === 'miss') { const b = r.best, p = new Pos(f), m = p.parse(b.uci), v = V[b.ln[0].cap] || 0; if (b.cp >= 9998) return 1; if (b.cp > 9000) return b.cp >= 9998 - 1 ? 2 : 3; if (v >= 3 && (!p.attacked(to(m), -me) || V[Math.abs(p.b[from(m)])] < v)) return 1; return v || Coach.outcome(b.ln.slice(0, 3), me).gain >= 2 ? 2 : 3; }
-    if (c === 'leave' || c === 'step' || c === 'trade') return lost >= 2 ? 1 : 2; if (c === 'guard') return 2; return c === 'fork' && lost >= 2 ? 2 : 3;
+    if (c === 'leave' || c === 'step' || c === 'trade') { const [z, a, b] = ln, q = new Pos(f); q.make(q.parse(z.uci)); const by = a ? Math.abs(q.b[q.sq(a.uci.slice(0, 2))]) : 0, now = a?.cap ? V[a.cap] - (b?.cap && b.uci.slice(2, 4) === a.uci.slice(2, 4) ? V[by] : 0) - (z.cap ? V[z.cap] : 0) : 0; return Math.max(lost, now) >= 2 ? 1 : 2; } // 바로 다음 수에 잃은 것도 센다 if (c === 'guard') return 2; return c === 'fork' && lost >= 2 ? 2 : 3;
   }
   function kind(f, u, r) { // 이 실수가 어떤 종류인지
     const p = new Pos(f), me = p.t, m = p.parse(u), ln = r.lk.ln, a = ln[1], o = Coach.outcome(ln.slice(0, 6), me).gain;
@@ -65,18 +65,14 @@ const Report = (() => {
     return Object.keys(s).filter(c => c !== no).sort((a, b) => s[b] * (n[b] > 1 ? 1.5 : 1) - s[a] * (n[a] > 1 ? 1.5 : 1))[0] || null;
   };
   function focus(L) { // 하나를 정하면 두 판 연속 안 나올 때까지 붙든다. 기록에서 매번 다시 계산하므로 기기가 달라도 같다
-    let c = null, ok = 0, done = null; L.forEach((g, i) => { done = null; if (c) { ok = count(g, c) ? 0 : ok + 1; if (ok >= 2) { done = c; c = null; } else if (L.slice(0, i + 1).reduce((a, x) => a + count(x, c), 0) < 2) c = null; } if (!c) { c = pick(L.slice(0, i + 1), done); ok = 0; } }); return { c, done, ok };
+    let c = null, ok = 0, done = null; L.forEach((g, i) => { done = null; if (c) { ok = count(g, c) ? 0 : ok + 1; if (ok >= 2) { done = c; c = null; } else if (L.slice(0, i + 1).reduce((a, x) => a + count(x, c), 0) < 2) { const z = pick(L.slice(0, i + 1)); if (z !== c) { c = z; ok = 0; } } } // 한 번뿐인 실수에는 매달리지 않는다 if (!c) { c = pick(L.slice(0, i + 1), done); ok = 0; } }); return { c, done, ok };
   }
-  function story(g) {
-    const w = g.w, my = [...g.m].sort((a, b) => b.d - a.d)[0], hi = Math.max(...w.slice(4), my ? my.w[0] : 0), lo = Math.min(...w.slice(4), 100), x = my && `${my.n}수째 ${my.san}에서 승률이 ${my.w[0]}%에서 ${my.w[1]}%로 떨어졌어요.`;
-    if (g.r === 1) return lo < 30 ? `한때 승률이 ${lo}%까지 밀렸지만 뒤집어서 이겼어요.` : !g.m.length ? '큰 실수 없이 이겼어요.' : lo >= 45 ? '한 번도 밀리지 않고 이겼어요.' : '엎치락뒤치락하다가 이겼어요.';
-    if (g.r === .5) return hi >= 85 ? `승률이 ${hi}%까지 갔는데 비겼어요. 이길 수 있던 판이에요.` : '팽팽하게 비겼어요.';
-    return (hi >= 75 ? `승률이 ${hi}%까지 갔던 판이에요. ` : '') + (x ? (g.r === 0 ? '제일 아팠던 순간은 여기예요. ' : '') + x : '한 번에 무너지지 않고 조금씩 밀렸어요.');
+  function story(g) { // 판 전체를 한마디로
+    const my = [...g.m].sort((a, b) => b.d - a.d)[0], hi = Math.max(...g.w.slice(4), my ? my.w[0] : 0), lo = Math.min(...g.w.slice(4), 100);
+    if (g.r === 1) return lo < 30 ? '뒤집어서 이겼어요' : !g.m.length ? '깔끔하게 이겼어요' : lo >= 45 ? '내내 앞서서 이겼어요' : '엎치락뒤치락 끝에 이겼어요';
+    if (g.r === .5) return hi >= 85 ? '이길 판을 비겼어요' : '팽팽하게 비겼어요'; if (g.r !== 0) return '끝난 판이에요';
+    return hi >= 75 ? '앞서던 판을 놓쳤어요' : my?.d >= 25 ? '한 수에 기울었어요' : '조금씩 밀려서 졌어요';
   }
-  function good(g) {
-    const o = []; if (g.seen && g.got) o.push(g.got === g.seen ? `상대 실수 ${g.seen}번을 모두 놓치지 않았어요.` : `상대 실수 ${g.seen}번 중 ${g.got}번을 잘 받아쳤어요.`);
-    if (g.cs && g.cs <= 9) o.push(`${g.cs}수 만에 캐슬링해서 킹을 일찍 숨겼어요.`); if (g.n >= 10 && !g.m.some(x => x.n <= 10)) o.push('첫 열 수를 큰 실수 없이 뒀어요.'); if (g.n >= 15 && !g.m.length) o.push('승률을 크게 깎은 수가 하나도 없었어요.');
-    return o.slice(0, 2);
-  }
+  const good = g => g.cs && g.cs <= 9 ? `${g.cs}수 만에 캐슬링해서 킹을 일찍 숨겼어요.` : g.n >= 15 && !g.m.length ? '승률을 크게 깎은 수가 하나도 없었어요.' : g.n >= 10 && !g.m.some(x => x.n <= 10) ? '첫 열 수를 큰 실수 없이 뒀어요.' : g.seen > 1 && g.got === g.seen ? '상대 실수를 하나도 놓치지 않았어요.' : '';
   return { CAT, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, story, good };
 })();

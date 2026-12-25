@@ -1,0 +1,65 @@
+/* 한 판이 끝난 뒤의 총평. 내 실수를 종류로 나눠 세고, 여러 판에서 되풀이되는 것 하나를 고른다. 문장은 모두 계산 결과로 만든다 */
+const Report = (() => {
+  const { Pos, from, to } = Chess, V = [0, 1, 3, 3, 5, 9, 0], KEEP = 12, NEAR = 8;
+  const CAT = {
+    step: ['잡히는 칸으로 옮기기', '옮긴 기물이 그 자리에서 바로 잡혔어요.', '손을 떼기 전에 "이 칸을 상대가 잡을 수 있나?"를 한 번만 물어보세요.', 'value'],
+    leave: ['공격받는 기물 놔두기', '이미 공격받고 있는 기물을 두고 다른 수를 뒀어요.', '상대가 둘 때마다 내 수를 찾기 전에 "방금 저 수가 뭘 노리지?"부터 보세요.', 'value'],
+    guard: ['지키던 기물 빼기', '옮긴 기물이 지키거나 막아주던 다른 기물이 잡혔어요.', '기물을 들기 전에 "얘가 지금 지키고 있는 게 있나?"를 확인하세요.', 'pin'],
+    trade: ['손해 보는 교환', '잡고 나서 더 비싼 것을 잃었어요.', '잡기 전에 서로 몇 번 잡는지 끝까지 세어 보세요. 폰 1, 나이트와 비숍 3, 룩 5, 퀸 9예요.', 'value'],
+    fork: ['다음 한 수를 못 보기', '바로 잡히지는 않았지만, 상대의 다음 수에 기물을 잃게 됐어요.', '두기 전에 "이다음 상대가 체크하거나 둘을 한꺼번에 공격할 수 있나?"를 떠올려 보세요.', 'fork'],
+    miss: ['잡을 기회 놓치기', '기물을 딸 수 있었는데 다른 수를 뒀어요.', '내 차례마다 체크, 잡는 수, 공격하는 수를 이 순서로 먼저 훑어보세요.', 'fork'],
+    king: ['킹 위험 못 보기', '상대가 외통으로 갈 수 있게 됐어요.', '상대 퀸이나 룩이 킹 쪽으로 오면 하던 일을 멈추고, 받을 수 있는 체크부터 확인하세요.', 'back'],
+    castle: ['캐슬링 미루기', '킹이 가운데에 오래 남아 있었어요.', '열 번째 수가 되기 전에 캐슬링하는 걸 목표로 두세요.', 'castle'],
+    dev: ['기물 늦게 꺼내기', '열 수를 두는 동안 나이트와 비숍이 절반 넘게 제자리에 있었어요.', '초반에는 같은 기물을 두 번 움직이기보다 안 나온 기물을 하나 더 꺼내세요.', 'castle'],
+    plan: ['방향이 아쉬운 수', '기물을 바로 내준 건 아니지만 승률이 크게 떨어졌어요.', '', ''],
+  };
+  function kind(f, u, r) { // 이 실수가 어떤 종류인지
+    const p = new Pos(f), me = p.t, m = p.parse(u), ln = r.lk.ln, a = ln[1], o = Coach.outcome(ln.slice(0, 6), me).gain, best = r.best.o?.gain || 0;
+    if (r.lk.cp < -9000) return 'king'; if (r.best.cp > 9000) return 'miss';
+    if (o > -2 || best > Math.max(1, -o)) return best >= 2 ? 'miss' : o <= -1 && a?.cap && a.uci.slice(2, 4) === u.slice(2, 4) ? (ln[0].cap ? 'trade' : 'step') : 'plan';
+    if (!a?.cap) return 'fork'; const s = p.sq(a.uci.slice(2, 4));
+    if (s === to(m)) return ln[0].cap ? 'trade' : 'step';
+    const x = Math.abs(p.b[s]), by = Math.abs(p.b[p.sq(a.uci.slice(0, 2))]); if (!x || x > 6) return 'fork';
+    return p.attacked(s, -me) && (!p.attacked(s, me) || V[by] < V[x]) ? 'leave' : 'guard';
+  }
+  async function scan(an, g, tell = () => { }) {
+    const F = g.fens, U = g.ucis, me = g.side, st = g.from || 0, ev = [], cap = v => Math.max(-1000, Math.min(1000, v)), M = [], w = [];
+    for (let i = 0; i < F.length; i++) {
+      tell(i / F.length * .8); const p = new Pos(F[i]), e = p.end(); let c = 0; if (e === 'mate') c = -10000; else if (!e) { const r = await an(F[i], { n: 1, ms: 160 }); c = r?.[0]?.cp ?? 0; }
+      ev[i] = p.t === me ? c : -c; w[i] = Math.round(ev[i] <= -10000 ? 0 : ev[i] >= 10000 ? 100 : Coach.win(ev[i]));
+    }
+    let seen = 0, got = 0, best = 0; const drop = i => Coach.win(cap(ev[i])) - Coach.win(cap(ev[i + 1]));
+    const L = []; for (let i = st; i < U.length; i++) { const mine = new Pos(F[i]).t === me; if (mine && drop(i) >= 8) L.push(i); if (!mine && drop(i) <= -10 && i + 1 < U.length) { seen++; if (drop(i + 1) < 5) { got++; best = Math.max(best, -drop(i)); } } }
+    for (const [n, i] of L.entries()) {
+      tell(.8 + n / L.length * .2); const r = await Coach.rate(an, F[i], U[i], 300); if (!r || r.k < 3) continue; const p = new Pos(F[i]);
+      let c = kind(F[i], U[i], r); if (c === 'miss' && !/기회|잡을 수 있었|외통/.test(r.why)) c = 'plan'; // 설명으로 보여줄 수 없는 기회는 세지 않는다
+      M.push({ i, c, d: Math.round(Math.min(60, r.before - r.after)), n: p.full, san: g.sans[i], f: F[i], u: U[i], b: r.best.uci, w: [Math.round(r.before), Math.round(r.after)], y: r.why });
+    }
+    const H = [], home = me > 0 ? ['b1', 'g1', 'c1', 'f1'] : ['b8', 'g8', 'c8', 'f8'], mine = U.map((u, i) => i).filter(i => new Pos(F[i]).t === me), cs = mine.find(i => g.sans[i].startsWith('O')), full = F[0].startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+    if (full && !st) {
+      const at = i => new Pos(F[i]), t = mine[13]; if (t != null && (cs == null || cs > t) && at(t).b.some(x => x === -5 * me)) H.push('castle');
+      const q = mine[10] != null && at(mine[10]); if (q && home.filter((s, i) => q.b[q.sq(s)] === me * (i < 2 ? 2 : 3)).length > 2) H.push('dev');
+    }
+    return { id: g.id, t: Date.now(), side: me, lvl: g.lvl, r: g.r ?? null, n: mine.length, len: U.length, w, m: M, h: H, cs: cs == null ? 0 : new Pos(F[cs]).full, seen, got };
+  }
+  const count = (g, c) => g.m.filter(x => x.c === c).length + (g.h.includes(c) ? 1 : 0);
+  const pick = (L, no) => { // 최근 판일수록 무겁게, 승률을 많이 깎은 것부터
+    const s = {}, n = {}; L.slice(-NEAR).reverse().forEach((g, a) => { const k = .85 ** a; for (const x of g.m) if (x.c !== 'plan') { s[x.c] = (s[x.c] || 0) + x.d * k; n[x.c] = (n[x.c] || 0) + 1; } for (const c of g.h) { s[c] = (s[c] || 0) + 9 * k; n[c] = (n[c] || 0) + 1; } });
+    return Object.keys(s).filter(c => c !== no).sort((a, b) => s[b] * (n[b] > 1 ? 1.5 : 1) - s[a] * (n[a] > 1 ? 1.5 : 1))[0] || null;
+  };
+  function focus(L) { // 하나를 정하면 두 판 연속 안 나올 때까지 붙든다. 기록에서 매번 다시 계산하므로 기기가 달라도 같다
+    let c = null, ok = 0, done = null; L.forEach((g, i) => { done = null; if (c) { ok = count(g, c) ? 0 : ok + 1; if (ok >= 2) { done = c; c = null; } else if (L.slice(0, i + 1).reduce((a, x) => a + count(x, c), 0) < 2) c = null; } if (!c) { c = pick(L.slice(0, i + 1), done); ok = 0; } }); return { c, done, ok };
+  }
+  function story(g) {
+    const w = g.w, my = [...g.m].sort((a, b) => b.d - a.d)[0], hi = Math.max(...w.slice(4), 0), lo = Math.min(...w.slice(4), 100), x = my && `${my.n}수째 ${my.san}에서 승률이 ${my.w[0]}%에서 ${my.w[1]}%로 떨어졌어요.`;
+    if (g.r === 1) return lo < 30 ? `한때 승률이 ${lo}%까지 밀렸지만 뒤집어서 이겼어요.` : !g.m.length ? '큰 실수 없이 이겼어요.' : lo >= 45 ? '한 번도 밀리지 않고 이겼어요.' : '엎치락뒤치락하다가 이겼어요.';
+    if (g.r === .5) return hi >= 85 ? `승률이 ${hi}%까지 갔는데 비겼어요. 이길 수 있던 판이에요.` : '팽팽하게 비겼어요.';
+    return (hi >= 75 ? `승률이 ${hi}%까지 갔던 판이에요. ` : '') + (x ? (g.r === 0 ? '제일 아팠던 순간은 여기예요. ' : '') + x : '한 번에 무너지지 않고 조금씩 밀렸어요.');
+  }
+  function good(g) {
+    const o = []; if (g.seen && g.got) o.push(g.got === g.seen ? `상대 실수 ${g.seen}번을 모두 놓치지 않았어요.` : `상대 실수 ${g.seen}번 중 ${g.got}번을 잘 받아쳤어요.`);
+    if (g.cs && g.cs <= 9) o.push(`${g.cs}수 만에 캐슬링해서 킹을 일찍 숨겼어요.`); if (g.n >= 10 && !g.m.some(x => x.n <= 10)) o.push('첫 열 수를 큰 실수 없이 뒀어요.'); if (g.n >= 15 && !g.m.length) o.push('승률을 크게 깎은 수가 하나도 없었어요.');
+    return o.slice(0, 2);
+  }
+  return { CAT, KEEP, NEAR, scan, kind, count, focus, story, good };
+})();

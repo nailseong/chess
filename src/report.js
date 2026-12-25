@@ -65,7 +65,7 @@ const Report = (() => {
     return Object.keys(s).filter(c => c !== no).sort((a, b) => s[b] * (n[b] > 1 ? 1.5 : 1) - s[a] * (n[a] > 1 ? 1.5 : 1))[0] || null;
   };
   function focus(L) { // 하나를 정하면 두 판 연속 안 나올 때까지 붙든다. 기록에서 매번 다시 계산하므로 기기가 달라도 같다
-    let c = null, ok = 0, done = null; L.forEach((g, i) => { done = null; if (c) { ok = count(g, c) ? 0 : ok + 1; if (ok >= 2) { done = c; c = null; } else if (L.slice(0, i + 1).reduce((a, x) => a + count(x, c), 0) < 2) { const z = pick(L.slice(0, i + 1)); if (z !== c) { c = z; ok = 0; } } } // 한 번뿐인 실수에는 매달리지 않는다 if (!c) { c = pick(L.slice(0, i + 1), done); ok = 0; } }); return { c, done, ok };
+    let c = null, ok = 0, done = null; L.forEach((g, i) => { done = null; if (c) { ok = count(g, c) ? 0 : ok + 1; if (ok >= 2) { done = c; c = null; } else if (L.slice(0, i + 1).reduce((a, x) => a + count(x, c), 0) < 2) { const z = pick(L.slice(0, i + 1)); if (z !== c) { c = z; ok = 0; } } } if (!c) { c = pick(L.slice(0, i + 1), done); ok = 0; } }); return { c, done, ok };
   }
   function story(g) { // 판 전체를 한마디로
     const my = [...g.m].sort((a, b) => b.d - a.d)[0], hi = Math.max(...g.w.slice(4), my ? my.w[0] : 0), lo = Math.min(...g.w.slice(4), 100);

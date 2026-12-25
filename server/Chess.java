@@ -46,6 +46,7 @@ public class Chess {
         s.createContext("/api/ask", x -> handle(x, "POST", Chess::ask));
         s.createContext("/api/state", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::state));
         s.createContext("/api/archive", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::archive));
+        s.createContext("/api/push", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Push::api));
         s.createContext("/api/duels", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::duels));
         s.createContext("/", x -> handle(x, "GET", Chess::file));
         Runtime.getRuntime().addShutdownHook(new Thread(engine::close));
@@ -350,17 +351,17 @@ public class Chess {
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("id", Long.toString(System.currentTimeMillis())); d.put("w", white ? me : to); d.put("b", white ? to : me); d.put("by", me); d.put("st", "ask"); d.put("u", new ArrayList<>());
             d.put("clk", clk); d.put("inc", num(q.get("inc"), 0, 0, 60) * 1000L); d.put("wms", clk); d.put("bms", clk); d.put("v", 0);
-            duels.put((String) d.get("id"), d); saveDuel(d); send(x, 200, view(d, me)); return;
+            duels.put((String) d.get("id"), d); saveDuel(d); Push.tell(to, d, me, "한 판 두자고 해요."); send(x, 200, view(d, me)); return;
         }
         Map<String, Object> d = duels.get(id);
         if (d == null || !me.equals(d.get("w")) && !me.equals(d.get("b"))) { send(x, 404, Map.of("error", "없는 판이에요.")); return; }
         if (flag(d)) saveDuel(d);
-        if (!post) { send(x, 200, view(d, me)); return; }
+        if (!post) { Push.looking(me, id); send(x, 200, view(d, me)); return; }
         String act = (String) q.get("act"), st = (String) d.get("st"), my = me.equals(d.get("w")) ? "w" : "b", foe = my.equals("w") ? "b" : "w";
         @SuppressWarnings("unchecked") List<Object> u = (List<Object>) d.get("u");
-        boolean on = st.equals("on"), ok = true;
+        boolean on = st.equals("on"), ok = true; String news = null, other = foe.equals("w") ? (String) d.get("w") : (String) d.get("b");
         switch (act) {
-            case "yes" -> { if (ok = st.equals("ask") && !me.equals(d.get("by"))) { d.put("st", "on"); d.put("at", System.currentTimeMillis()); } }
+            case "yes" -> { if (ok = st.equals("ask") && !me.equals(d.get("by"))) { d.put("st", "on"); d.put("at", System.currentTimeMillis()); news = other.equals(d.get("w")) ? "신청을 받았어요. 내 차례예요." : "신청을 받았어요."; } }
             case "no" -> { if (ok = st.equals("ask")) d.put("st", "no"); }
             case "move" -> {
                 String mv = (String) q.get("u");
@@ -370,20 +371,23 @@ public class Chess {
                     u.add(mv); d.put("at", System.currentTimeMillis()); d.remove("ask"); d.remove("askBy");
                     String end = String.valueOf(q.get("end"));
                     if (end.equals("mate")) finish(d, my, "mate"); else if (Set.of("stalemate", "material", "fifty", "rep").contains(end)) finish(d, "d", end);
+                    String san = q.get("san") instanceof String z && z.matches("[A-Za-z0-9+#=-]{2,8}") ? z : mv;
+                    news = san + (end.equals("mate") ? ". 외통으로 졌어요." : d.get("st").equals("over") ? ". 비겼어요." : ". 내 차례예요.");
                 }
             }
-            case "resign" -> { if (ok = on) finish(d, foe, "resign"); }
-            case "ask" -> { String k = (String) q.get("k"); if (ok = on && Set.of("draw", "undo").contains(k) && (k.equals("draw") || !u.isEmpty())) { d.put("ask", k); d.put("askBy", me); } }
+            case "resign" -> { if (ok = on) { finish(d, foe, "resign"); news = "기권했어요. 이겼어요!"; } }
+            case "ask" -> { String k = (String) q.get("k"); if (ok = on && Set.of("draw", "undo").contains(k) && (k.equals("draw") || !u.isEmpty())) { d.put("ask", k); d.put("askBy", me); news = k.equals("draw") ? "무승부, 어때요?" : "한 수 무르고 싶어 해요."; } }
             case "deny" -> { if (ok = on) { d.remove("ask"); d.remove("askBy"); } }
             case "allow" -> {
                 if (ok = on && d.get("ask") != null && !me.equals(d.get("askBy"))) {
-                    if (d.get("ask").equals("draw")) finish(d, "d", "agree");
-                    else { int k = turn(d).equals(my) ? 1 : 2; while (k-- > 0 && !u.isEmpty()) u.remove(u.size() - 1); d.remove("ask"); d.remove("askBy"); d.put("at", System.currentTimeMillis()); }
+                    if (d.get("ask").equals("draw")) { finish(d, "d", "agree"); news = "무승부에 동의했어요."; }
+                    else { news = "무르기를 받아줬어요."; int k = turn(d).equals(my) ? 1 : 2; while (k-- > 0 && !u.isEmpty()) u.remove(u.size() - 1); d.remove("ask"); d.remove("askBy"); d.put("at", System.currentTimeMillis()); }
                 }
             }
             default -> ok = false;
         }
         if (ok) saveDuel(d);
+        if (ok && news != null) Push.tell(other, d, me, news);
         send(x, ok ? 200 : 409, view(d, me));
     }
 
@@ -428,6 +432,99 @@ public class Chess {
         x.getResponseHeaders().set("Cache-Control", "no-cache");
         x.sendResponseHeaders(200, Files.size(f));
         Files.copy(f, x.getResponseBody());
+    }
+
+    /* ---------- 푸시 알림(Web Push). 브라우저 회사의 서버로 암호화해서 보내면 그쪽이 기기에 띄운다. RFC 8030, 8188, 8291, 8292 ----------
+       data/push-key.txt  이 서버의 서명 키. 처음 켤 때 만든다
+       data/push.json     알림을 켠 기기 [{user, endpoint, p256dh, auth}] */
+    static class Push {
+        static final Pattern HOSTS = Pattern.compile(env("PUSH_HOSTS", "https://([a-z0-9-]+\\.)*(push\\.apple\\.com|fcm\\.googleapis\\.com|push\\.services\\.mozilla\\.com|notify\\.windows\\.com)/.+"));
+        static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();
+        static final ExecutorService out = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r); t.setDaemon(true); return t; });
+        static final Map<String, Long> eyes = new ConcurrentHashMap<>();   // 사람+판 → 마지막으로 그 판을 본 때
+        static List<Map<String, Object>> subs; static java.security.interfaces.ECPrivateKey key; static byte[] pub;
+
+        static byte[] un64(String s) { return Base64.getUrlDecoder().decode(s.replace("=", "").replace('+', '-').replace('/', '_')); }
+
+        static byte[] fixed(java.math.BigInteger n) { byte[] a = n.toByteArray(), b = new byte[32]; int k = Math.min(32, a.length); System.arraycopy(a, a.length - k, b, 32 - k, k); return b; }
+
+        static byte[] cat(byte[]... p) { ByteArrayOutputStream o = new ByteArrayOutputStream(); for (byte[] b : p) o.writeBytes(b); return o.toByteArray(); }
+
+        static byte[] point(java.security.interfaces.ECPublicKey k) { return cat(new byte[]{4}, fixed(k.getW().getAffineX()), fixed(k.getW().getAffineY())); }
+
+        static java.security.KeyPair pair() throws Exception { var g = java.security.KeyPairGenerator.getInstance("EC"); g.initialize(new java.security.spec.ECGenParameterSpec("secp256r1")); return g.generateKeyPair(); }
+
+        @SuppressWarnings("unchecked")
+        static synchronized void load() throws Exception {
+            if (key != null) return;
+            Path f = DATA.resolve("push-key.txt");
+            if (!Files.exists(f)) { var k = pair(); secret(f, B64.encodeToString(k.getPrivate().getEncoded()) + "\n" + B64.encodeToString(point((java.security.interfaces.ECPublicKey) k.getPublic()))); }
+            List<String> l = Files.readAllLines(f); Path g = DATA.resolve("push.json");
+            subs = new ArrayList<>(); if (Files.exists(g)) for (Object o : (List<?>) Json.read(Files.readString(g))) subs.add((Map<String, Object>) o);
+            pub = un64(l.get(1)); key = (java.security.interfaces.ECPrivateKey) java.security.KeyFactory.getInstance("EC").generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(un64(l.get(0))));
+        }
+
+        static synchronized void save() throws IOException { secret(DATA.resolve("push.json"), Json.write(subs)); }
+
+        static void api(HttpExchange x) throws Exception {
+            load(); String me = user(x);
+            if (x.getRequestMethod().equals("GET")) { send(x, 200, Map.of("key", B64.encodeToString(pub))); return; }
+            Map<?, ?> q = body(x); String act = (String) q.get("act"), end = (String) q.get("endpoint");
+            if (act.equals("on")) {
+                String p = (String) q.get("p256dh"), a = (String) q.get("auth");
+                if (end.length() > 1000 || !HOSTS.matcher(end).matches() || un64(p).length != 65 || un64(a).length != 16) throw new IllegalArgumentException("subscription");
+                synchronized (Push.class) { subs.removeIf(s -> end.equals(s.get("endpoint"))); while (subs.stream().filter(s -> me.equals(s.get("user"))).count() >= 8) subs.remove(subs.stream().filter(s -> me.equals(s.get("user"))).findFirst().get()); subs.add(new LinkedHashMap<>(Map.of("user", me, "endpoint", end, "p256dh", p, "auth", a))); save(); }
+                send(x, 200, Map.of("ok", true)); return;
+            }
+            if (act.equals("off")) { synchronized (Push.class) { subs.removeIf(s -> end.equals(s.get("endpoint")) && me.equals(s.get("user"))); save(); } send(x, 200, Map.of("ok", true)); return; }
+            if (!act.equals("test")) throw new IllegalArgumentException("act");
+            Map<String, Object> s; synchronized (Push.class) { s = subs.stream().filter(z -> end.equals(z.get("endpoint")) && me.equals(z.get("user"))).findFirst().orElse(null); }
+            int code = s == null ? 0 : post(s, Json.write(Map.of("title", "체스", "body", "알림이 잘 와요. 이제 내 차례를 알려드릴게요.", "tag", "test", "url", "#duel")), "test");
+            send(x, 200, Map.of("code", code));
+        }
+
+        static void looking(String who, String id) { eyes.put(who + "/" + id, System.currentTimeMillis()); }
+
+        /** 그 판을 지금 보고 있는 사람에게는 보내지 않는다 */
+        static void tell(String to, Map<String, Object> d, String from, String text) {
+            String id = (String) d.get("id"); if (System.currentTimeMillis() - eyes.getOrDefault(to + "/" + id, 0L) < 4000) return;
+            out.execute(() -> {
+                try {
+                    load(); List<Map<String, Object>> l; synchronized (Push.class) { l = subs.stream().filter(s -> to.equals(s.get("user"))).toList(); }
+                    for (Map<String, Object> s : l) post(s, Json.write(Map.of("title", from, "body", text, "tag", "duel-" + id, "url", "#duel-" + id)), "duel" + id);
+                } catch (Exception e) { System.err.println("푸시 " + e); }
+            });
+        }
+
+        static int post(Map<String, Object> s, String json, String topic) {
+            try {
+                String end = (String) s.get("endpoint"); URI u = URI.create(end);
+                HttpResponse<String> r = http.send(HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(15)).header("TTL", "86400").header("Urgency", "high").header("Topic", topic).header("Content-Encoding", "aes128gcm").header("Content-Type", "application/octet-stream")
+                        .header("Authorization", "vapid t=" + jwt(u.getScheme() + "://" + u.getAuthority()) + ", k=" + B64.encodeToString(pub))
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(seal(json.getBytes(StandardCharsets.UTF_8), un64((String) s.get("p256dh")), un64((String) s.get("auth")), pair(), random(16)))).build(), HttpResponse.BodyHandlers.ofString());
+                if (r.statusCode() == 404 || r.statusCode() == 410) synchronized (Push.class) { subs.remove(s); save(); }   // 앱을 지웠거나 알림을 껐다
+                if (r.statusCode() >= 300) System.err.println("푸시 " + u.getHost() + " " + r.statusCode() + " " + r.body());
+                return r.statusCode();
+            } catch (Exception e) { System.err.println("푸시 " + e); return -1; }
+        }
+
+        static String jwt(String aud) throws Exception {
+            String t = B64.encodeToString("{\"typ\":\"JWT\",\"alg\":\"ES256\"}".getBytes()) + "." + B64.encodeToString(Json.write(new TreeMap<>(Map.of("aud", aud, "exp", System.currentTimeMillis() / 1000 + 43_200, "sub", "https://nailseong.github.io/chess/"))).getBytes(StandardCharsets.UTF_8));
+            var g = java.security.Signature.getInstance("SHA256withECDSAinP1363Format"); g.initSign(key); g.update(t.getBytes()); return t + "." + B64.encodeToString(g.sign());
+        }
+
+        static byte[] mac(byte[] k, byte[]... d) throws Exception { var m = javax.crypto.Mac.getInstance("HmacSHA256"); m.init(new javax.crypto.spec.SecretKeySpec(k, "HmacSHA256")); return m.doFinal(cat(d)); }
+
+        /** 받는 기기만 풀 수 있게 잠근다 */
+        static byte[] seal(byte[] text, byte[] ua, byte[] auth, java.security.KeyPair as, byte[] salt) throws Exception {
+            var my = (java.security.interfaces.ECPublicKey) as.getPublic(); byte[] asPub = point(my), one = {1};
+            var w = new java.security.spec.ECPoint(new java.math.BigInteger(1, Arrays.copyOfRange(ua, 1, 33)), new java.math.BigInteger(1, Arrays.copyOfRange(ua, 33, 65)));
+            var ka = javax.crypto.KeyAgreement.getInstance("ECDH"); ka.init(as.getPrivate()); ka.doPhase(java.security.KeyFactory.getInstance("EC").generatePublic(new java.security.spec.ECPublicKeySpec(w, my.getParams())), true);
+            byte[] ikm = mac(mac(auth, ka.generateSecret()), "WebPush: info\0".getBytes(), ua, asPub, one), prk = mac(salt, ikm);
+            byte[] cek = Arrays.copyOf(mac(prk, "Content-Encoding: aes128gcm\0".getBytes(), one), 16), nonce = Arrays.copyOf(mac(prk, "Content-Encoding: nonce\0".getBytes(), one), 12);
+            var c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding"); c.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec(cek, "AES"), new javax.crypto.spec.GCMParameterSpec(128, nonce));
+            return cat(salt, new byte[]{0, 0, 16, 0, 65}, asPub, c.doFinal(cat(text, new byte[]{2})));
+        }
     }
 
     /* ---------- Stockfish 프로세스 하나를 차례로 쓴다. 죽거나 멈추면 다시 띄운다 ---------- */

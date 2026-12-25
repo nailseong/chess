@@ -894,7 +894,7 @@ const enter = w => { // 사람이 바뀌면 그 사람의 기록으로 갈아 �
   me = w; kv.set(WHO, JSON.stringify(w)); kv.set(WHO + '-last', w.name); KEY = BASE + ':' + w.name;
   if (w.owner && !kv.get(KEY) && kv.get(BASE)) kv.set(KEY, kv.get(BASE)); // 로그인이 생기기 전 기록은 주인 것
   S = { done: {}, lvl: 1, col: 'w', game: null, tv: 1 }; try { Object.assign(S, JSON.parse(kv.get(KEY) || '{}')); } catch {}
-  shared = false; miss = 0; if (S.game) S.gat ||= S.at; gs = sig(); ART = ARTS[S.two ? 'two' : 'final']; tint(); $('login').hidden = true; link(); route(); near.then(() => { arcSync(); duPoll(); });
+  shared = false; miss = 0; if (S.game) S.gat ||= S.at; gs = sig(); ART = ARTS[S.two ? 'two' : 'final']; tint(); $('login').hidden = true; link(); route(); near.then(() => { arcSync(); duPoll(); pushFind().catch(() => {}); });
 };
 function logout() { if (!me) return; clearTimeout(sendT); clearTimeout(retry); sendT = 0; again = false; me = null; srv = null; shared = false; DU = null; $('ring').hidden = true; kv.set(WHO, null); gate('다시 로그인해 주세요.'); }
 $('login').onsubmit = async e => {
@@ -903,11 +903,11 @@ $('login').onsubmit = async e => {
   catch { gate('맥미니 서버에 연결할 수 없어요. 맥이 켜져 있고 서버가 돌고 있는지 확인해 주세요.', true); $('ln').value = name; }
   b.disabled = false;
 };
-$('home').addEventListener('click', async e => { if (!e.target.closest('#out') || !me) return; if (sendT) await sync(); try { await post('api/logout', {}, 5000); } catch {} logout(); $('lm').textContent = ''; });
+$('home').addEventListener('click', async e => { if (!e.target.closest('#out') || !me) return; if (pushSub) { await pushPost('off').catch(() => {}); pushSub = null; } if (sendT) await sync(); try { await post('api/logout', {}, 5000); } catch {} logout(); $('lm').textContent = ''; });
 tint();
 const boot = d => { if (d?.done && d.tv) { S = { ...S, ...d, done: { ...S.done, ...d.done } }; gs = sig(); ART = ARTS[S.two ? 'two' : 'final']; tint(); } route(); };
 if (plain) hot?.ready ? hot.ready(boot) : boot(hot?.data);
-else if (me) { link(); near.then(() => { arcSync(); duPoll(); }); location.hash === '#game-play' ? Promise.race([near, wait(2500)]).then(() => boot()) : boot(); }
+else if (me) { link(); near.then(() => { arcSync(); duPoll(); pushFind().catch(() => {}); }); location.hash === '#game-play' ? Promise.race([near, wait(2500)]).then(() => boot()) : boot(); }
 else if (API) gate();
 else fetch('api/health', { cache: 'no-store' }).then(x => x.json()).then(j => j.login ? gate() : boot()).catch(() => boot());
 }

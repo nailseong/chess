@@ -44,3 +44,4 @@ GitHub Pages 화면(`web/`) → Tailscale Funnel → `Chess.java` → Stockfish(
 - **한 판 두기** 상대와 시작 국면을 고르는 연습입니다. 레이팅에 들어가지 않습니다.
 - **둘이 두기** 허용된 사람끼리 각자 기기에서 둡니다. 판과 시계는 서버의 `data/duels.json`이 갖습니다(`/api/duels`).
 - **내 기록** 끝난 판은 `data/users/<이름>.games.json`에 모입니다(`/api/archive`).
+- **알림** 둘이 두기의 신청과 내 차례를 Web Push로 보냅니다. 서명 키와 켠 기기는 서버의 `data/push-key.txt`, `data/push.json`에만 있습니다.

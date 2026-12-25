@@ -71,6 +71,34 @@ function mePage(sub) {
     + `<div><h2>지난 판</h2><div class="gms">${A.slice(0, 8).map(rowOf).join('') || '<p class="none">끝난 판이 여기에 모두 모여요.</p>'}</div>${A.length > 8 ? `<a class="next more" href="#me-games">${A.length}판 모두 보기</a>` : ''}</div>`;
   const v = E.querySelector('.gr'); if (v) v.onpointerdown = v.onpointermove = e => { const b = v.getBoundingClientRect(), i = Math.max(0, Math.min(h.length - 1, Math.round(((e.clientX - b.left) / b.width * 300 - 34) / 258 * (h.length - 1)))), x = 34 + i / Math.max(1, h.length - 1) * 258, z = h[i], o = z[1] < 10 ? BOT[z[1]] : z[1]; v.querySelector('.cur').setAttribute('d', `M${x.toFixed(1)} 12V122`); E.querySelector('.gt').innerHTML = `<strong>${z[0]}</strong> ${o} 상대에게 ${z[2] === 1 ? '이겼어요' : z[2] ? '비겼어요' : '졌어요'}${z[3] ? `, ${day(z[3])}` : ''}`; };
 }
+/* ---------- 푸시 알림: 앱을 닫아 두어도 신청과 내 차례를 받는다 ---------- */
+let pushSub = null, pushMsg = '';
+const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushPost = async (act, s = pushSub) => { const j = s.toJSON(), x = await api('api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }), ms: 20000 }); if (!x.ok) throw Error(x.status); return x.json(); };
+async function pushFind() { // 켜 둔 기기면 서버에 다시 알려 둔다(서버가 잊었거나 사람이 바뀌었을 때)
+  if (plain || !me || !pushCan() || Notification.permission !== 'granted') return; const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { await pushPost('on', s); pushSub = s; }
+}
+async function pushOn() {
+  if (await Notification.requestPermission() !== 'granted') return; const r = await navigator.serviceWorker.ready, x = await api('api/push', { cache: 'no-store', ms: 10000 }); if (!x.ok) throw Error(x.status);
+  const k = Uint8Array.from(atob((await x.json()).key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt()), o = await r.pushManager.getSubscription(); if (o) await o.unsubscribe();
+  const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); await pushPost('on', s); pushSub = s;
+}
+const pushCard = () => {
+  const b = (k, t, c = '') => `<a class="${c}" data-push="${k}">${t}</a>`, box = (p, g = '') => `<div class="card2 du"><b>알림</b><p>${p}${pushMsg ? `<br><strong>${pushMsg}</strong>` : ''}</p>${g ? `<div class="go">${g}</div>` : ''}</div>`;
+  if (!pushCan()) return ios && !alone ? box('홈 화면에 추가한 체스로 열면 알림을 켤 수 있어요.', b('how', '추가하는 방법')) : box('이 브라우저는 알림을 지원하지 않아요.');
+  if (Notification.permission === 'denied') return box('알림이 꺼져 있어요. 휴대폰 설정의 알림에서 체스를 찾아 허용해 주세요.');
+  return pushSub ? box('켜져 있어요. 앱을 닫아 두어도 신청과 내 차례를 알려드려요.', b('test', '시험 알림 보내기') + b('off', '끄기')) : box('앱을 닫아 두어도 신청과 내 차례를 알려드려요.', b('on', '알림 켜기', 'main'));
+};
+async function pushDo(k) {
+  pushMsg = ''; if (k === 'how') return $('app2').onclick();
+  try {
+    if (k === 'on') await pushOn(); if (k === 'off') { await pushPost('off').catch(() => {}); await pushSub.unsubscribe(); pushSub = null; }
+    if (k === 'test') { const { code } = await pushPost('test'); pushMsg = code >= 200 && code < 300 ? '보냈어요. 앱을 닫으면 더 잘 보여요.' : `보내지 못했어요(${code}). 알림을 껐다가 다시 켜 주세요.`; if (code === 404 || code === 410 || code === 0) { await pushSub.unsubscribe(); pushSub = null; } }
+  } catch (e) { pushMsg = e.message === '404' ? '맥미니의 서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 해 주세요.' : '연결하지 못했어요. 다시 눌러 주세요.'; }
+  if (location.hash === '#duel') { $('list').dataset.s = ''; duLobby(); }
+}
+const pushClear = tag => navigator.serviceWorker?.ready.then(r => r.getNotifications({ tag })).then(L => L.forEach(n => n.close())).catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (/^#[a-z0-9-]*$/.test(e.data?.go || '')) location.hash = e.data.go; });
 /* ---------- 둘이 두기: 판과 시계는 맥미니가 갖고, 두 화면이 1초 남짓마다 확인한다 ---------- */
 let DU = null, duT = 0, duErr = '', skew = 0, rang = '';
 const duGet = async (p = '') => { const x = await api('api/duels' + p, { cache: 'no-store', ms: 8000 }); if (x.status === 404 && !p) throw Error('old'); if (!x.ok) throw Error(x.status); return x.json(); };
@@ -87,32 +115,32 @@ async function duPoll() { // 어느 화면에 있든 신청과 내 차례를 알
   duT = setTimeout(duPoll, location.hash === '#duel' ? 2500 : 9000);
 }
 const homeDuel = () => { const e = $('hd2'); if (!e || !me) return; const P = DU?.people || [], c = DU?.games.find(called) || DU?.games.find(myTurn), n = P.length === 1 ? gwa(P[0].name) + ' 두기' : '둘이 두기'; e.innerHTML = `${esc(n)}<small>${c ? (called(c) ? '신청이 왔어요' : '내 차례예요') : DU?.games.some(d => d.st === 'on') ? '두는 중' : P.some(p => p.on) ? '접속 중' : '각자 폰으로'}</small>`; e.classList.toggle('hot', !!c); };
-let duO = { side: 'r', min: 0 };
+let duO = { side: 'r' };
 function duLobby(quiet) {
   const E = $('list'); if (!DU) { E.innerHTML = `<p class="none">${plain ? '이 화면은 미리보기라 둘이 둘 수 없어요.' : duErr || '맥미니에 연결하는 중이에요…'}</p>`; if (!quiet) duPoll(); return; }
   const live = DU.games.filter(d => d.st === 'ask' || d.st === 'on'), busyW = new Set(live.map(foeOf)), o = (k, t, L) => `<div><h2>${t}</h2><div class="opt" data-d="${k}">${L.map(([n, v]) => `<button data-v="${v}" aria-pressed="${duO[k] === v}">${n}</button>`).join('')}</div></div>`;
-  const H = live.map(d => `<div class="card2 du"><b>${esc(foeOf(d))}</b><p>${called(d) ? '한 판 두자고 해요' : d.st === 'ask' ? '답을 기다리는 중이에요' : myTurn(d) ? '내 차례예요' : '상대 차례예요'}. ${d.clk ? `${d.clk / 60000}분` : '시간 제한 없음'}, 나는 ${sideOf(d) > 0 ? '백' : '흑'}</p><div class="go">${called(d) ? `<a class="main" data-yes="${d.id}">받기</a><a data-no="${d.id}">거절</a>` : d.st === 'ask' ? `<a data-no="${d.id}">신청 취소</a>` : `<a class="main" href="#duel-${d.id}">이어 두기</a>`}</div></div>`).join('');
-  const free = DU.people.filter(p => !busyW.has(p.name)), sig = JSON.stringify([H, free, duO, duErr]); if (quiet && E.dataset.s === sig) return; E.dataset.s = sig;
-  E.innerHTML = (duErr ? `<p class="none">${duErr}</p>` : '') + H + (free.length ? o('side', '내 색', [['랜덤', 'r'], ['백', 'w'], ['흑', 'b']]) + o('min', '시간', [['제한 없음', 0], ['5분', 5], ['10분', 10], ['30분', 30]]) + `<div class="go">${free.map(p => `<a class="main big3" data-to="${esc(p.name)}">${esc(p.name)}에게 신청하기<small>${p.on ? '지금 접속 중이에요' : '앱을 열면 알림이 보여요'}</small></a>`).join('')}</div><p class="none">시간 제한이 없으면 며칠에 걸쳐 두어도 돼요. 레이팅에는 들어가지 않아요.</p>` : '');
+  const H = live.map(d => `<div class="card2 du"><b>${esc(foeOf(d))}</b><p>${called(d) ? '한 판 두자고 해요' : d.st === 'ask' ? '답을 기다리는 중이에요' : myTurn(d) ? '내 차례예요' : '상대 차례예요'}. 나는 ${sideOf(d) > 0 ? '백' : '흑'}</p><div class="go">${called(d) ? `<a class="main" data-yes="${d.id}">받기</a><a data-no="${d.id}">거절</a>` : d.st === 'ask' ? `<a data-no="${d.id}">신청 취소</a>` : `<a class="main" href="#duel-${d.id}">이어 두기</a>`}</div></div>`).join('');
+  const free = DU.people.filter(p => !busyW.has(p.name)), sig = JSON.stringify([H, free, duO, duErr, pushCard()]); if (quiet && E.dataset.s === sig) return; E.dataset.s = sig;
+  E.innerHTML = (duErr ? `<p class="none">${duErr}</p>` : '') + H + (free.length ? o('side', '내 색', [['랜덤', 'r'], ['백', 'w'], ['흑', 'b']]) + `<div class="go">${free.map(p => `<a class="main big3" data-to="${esc(p.name)}">${esc(p.name)}에게 신청하기<small>${p.on ? '지금 접속 중이에요' : '신청하면 알려드려요'}</small></a>`).join('')}</div><p class="none">시간 제한이 없어서 며칠에 걸쳐 두어도 돼요. 레이팅에는 들어가지 않아요.</p>` : '') + pushCard();
 }
 $('list').addEventListener('click', async e => {
-  if (location.hash !== '#duel') return; const b = e.target.closest('button,a'); if (!b) return; const k = b.parentElement.dataset.d; if (k) { duO[k] = k === 'min' ? +b.dataset.v : b.dataset.v; return duLobby(); }
+  if (location.hash !== '#duel') return; const b = e.target.closest('button,a'); if (!b) return; const k = b.parentElement.dataset.d; if (k) { duO[k] = b.dataset.v; return duLobby(); } if (b.dataset.push) { buzz(); if (b.ariaBusy) return; b.ariaBusy = true; await pushDo(b.dataset.push); b.ariaBusy = null; return; }
   const { yes, no, to } = b.dataset; if (!yes && !no && !to || b.ariaBusy) return; b.ariaBusy = true; buzz();
-  try { const [ok, d] = to ? await duPost('', { to, side: duO.side, min: duO.min }) : await duPost('/' + (yes || no), { act: yes ? 'yes' : 'no' }); if (yes && ok) return go('duel-' + yes); if (!ok && d.id && to) go('duel'); } catch { duErr = '보내지 못했어요. 다시 눌러 주세요.'; } $('list').dataset.s = ''; duPoll();
+  try { const [ok, d] = to ? await duPost('', { to, side: duO.side }) : await duPost('/' + (yes || no), { act: yes ? 'yes' : 'no' }); if (yes && ok) return go('duel-' + yes); if (!ok && d.id && to) go('duel'); } catch { duErr = '보내지 못했어요. 다시 눌러 주세요.'; } $('list').dataset.s = ''; duPoll();
 });
 const clock = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return ms < 10000 ? (ms / 1000).toFixed(1) : `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 function duel(id) {
-  let d = null, sending = false, late = 0, sure = 0; set(START, 1, { on: false }); let t = tok; acts([]); $('foe').hidden = false; $('foe').innerHTML = '<p>판을 불러오는 중이에요…</p>';
+  let d = null, sending = false, late = 0, sure = 0; set(START, 1, { on: false }); let t = tok; acts([]); pushClear('duel-' + id); $('foe').hidden = false; $('foe').innerHTML = '<p>판을 불러오는 중이에요…</p>';
   const V = [0, 1, 3, 3, 5, 9, 0], lead = s => { const x = G.pos.b.reduce((a, x) => x && Math.abs(x) < 7 ? a + V[Math.abs(x)] * Math.sign(x) : a, 0) * s; return x > 0 ? `<small>+${x}</small>` : ''; };
   const left = s => { const k = s > 0 ? 'w' : 'b', run = d.st === 'on' && d.u.length > 1 && (d.u.length % 2 ? -1 : 1) === s; return d[k + 'ms'] - (run ? Date.now() - skew - d.at : 0); };
   const pl = (n, s, on) => `<div class="pl ${d.st === 'on' && G.pos.t === s ? 'go2' : ''}"><i class="${on ? 'on' : ''}"></i><b>${esc(n)}</b>${lead(s)}${d.clk ? `<time data-s="${s}">${clock(left(s))}</time>` : ''}</div>`;
-  const send = async b => { try { const [ok, x] = await duPost('/' + id, b); if (t === tok) { if (x.id) take(x); late = 0; } return ok; } catch { return null; } };
+  const send = async b => { try { const [ok, x] = await duPost('/' + id, b); if (t === tok) { const l = late; late = 0; if (x.id) { take(x); if (l) draw2(); } } return ok; } catch { return null; } };
   const draw2 = () => {
     const s = sideOf(d), o = foeOf(d), asked = d.ask && d.askBy !== me.name, mineAsk = d.ask && d.askBy === me.name, K = { draw: '무승부', undo: '무르기' };
     $('ttl').textContent = d.st === 'over' || d.st === 'no' ? `${gwa(o)} 둔 판` : `${gwa(o)} 두는 중`; const w = d.r === 'd' ? .5 : (d.r === 'w' ? 1 : -1) === s ? 1 : 0;
     $('ask').textContent = d.st === 'ask' ? (called(d) ? '한 판 둘까요?' : '답을 기다리는 중') : d.st === 'no' ? '취소된 신청이에요' : d.st === 'over' ? ['졌어요', '무승부', '이겼어요!'][w * 2] : G.pos.t === s ? (G.pos.inCheck() ? '체크를 받았어요' : '내 차례예요') : `${o} 차례`;
     $('foe').innerHTML = pl(o, -s, d.seen); $('say').innerHTML = pl(me.name, s, true) + `<p class="dm">${late > 2 ? '연결이 끊겼어요. 다시 잇는 중이에요…' : d.st === 'over' ? (d.why === 'resign' ? (w ? `${o} 쪽에서 기권했어요.` : '기권했어요.') : { mate: '외통으로 끝났어요.', time: '시간이 다 됐어요.', agree: '합의해서 비겼어요.', stalemate: '스테일메이트예요.', material: '외통시킬 기물이 부족해요.', fifty: '50수 규칙이에요.', rep: '같은 국면이 세 번 나왔어요.' }[d.why] || '') : asked ? `${o}: ${K[d.ask]}, 어때요?` : mineAsk ? `${K[d.ask]}를 부탁했어요. 계속 두어도 돼요.` : G.pos.t !== s && d.st === 'on' ? (d.seen ? '' : `${o} 쪽 화면이 닫혀 있어요. 돌아오면 이어져요.`) : ''}</p>`;
-    acts(d.st === 'over' ? [['한 판 더', async () => { const [ok, x] = await duPost('', { to: o, side: s > 0 ? 'b' : 'w', min: d.clk / 60000 }).catch(() => [0, {}]); go(x.id ? 'duel-' + x.id : 'duel'); }], ['총평 보기', () => go('report-' + +d.id), 'main']] : d.st === 'no' ? [['돌아가기', () => go('duel'), 'main']] : d.st === 'ask' ? (called(d) ? [['거절', () => send({ act: 'no' })], ['받기', () => send({ act: 'yes' }), 'main']] : [['신청 취소', () => send({ act: 'no' })]])
+    acts(d.st === 'over' ? [['한 판 더', async () => { const [ok, x] = await duPost('', { to: o, side: s > 0 ? 'b' : 'w' }).catch(() => [0, {}]); go(x.id ? 'duel-' + x.id : 'duel'); }], ['총평 보기', () => go('report-' + +d.id), 'main']] : d.st === 'no' ? [['돌아가기', () => go('duel'), 'main']] : d.st === 'ask' ? (called(d) ? [['거절', () => send({ act: 'no' })], ['받기', () => send({ act: 'yes' }), 'main']] : [['신청 취소', () => send({ act: 'no' })]])
       : asked ? [['거절', () => send({ act: 'deny' })], ['받아들이기', () => send({ act: 'allow' }), 'main']] : sure ? [['계속 두기', () => { sure = 0; draw2(); }], ['기권하기', () => { sure = 0; send({ act: 'resign' }); }, 'main']] : [['기권', () => { sure = 1; draw2(); }], ['무승부 제안', () => send({ act: 'ask', k: 'draw' })], ['무르기 부탁', () => send({ act: 'ask', k: 'undo' })]]);
   };
   const take = x => {
@@ -122,8 +150,8 @@ function duel(id) {
     G.on = d.st === 'on'; busy = false; if (was?.st !== 'over' && d.st === 'over') { const g = duFile(d); if (!first) fx(d.r === (sideOf(d) > 0 ? 'w' : 'b') ? 'yes' : 'no'); if (g) study(g).catch(() => {}); } draw2(); paint();
   };
   const user = async m => { // 먼저 화면에 두고 보낸다. 답이 없으면 같은 수를 다시 보낸다
-    const n = G.ucis.length, u = G.pos.uci(m); sure = 0; push(m); sending = true; draw2(); const end = G.pos.end() || (rep() ? 'rep' : ''); G.on = !end;
-    for (;;) { const ok = await send({ act: 'move', u, n, end }); if (t !== tok) return; if (ok !== null) break; late++; draw2(); await wait(1500); if (t !== tok) return; } sending = false;
+    const n = G.ucis.length, u = G.pos.uci(m), san = G.pos.san(m); sure = 0; push(m); sending = true; draw2(); const end = G.pos.end() || (rep() ? 'rep' : ''); G.on = !end;
+    for (;;) { const ok = await send({ act: 'move', u, n, end, san }); if (t !== tok) return; if (ok !== null) break; late++; draw2(); await wait(1500); if (t !== tok) return; } sending = false;
   };
   const tick = setInterval(() => { if (t !== tok) return clearInterval(tick); if (d?.clk && d.st === 'on') for (const e of document.querySelectorAll('.pl time')) { const l = left(+e.dataset.s); e.textContent = clock(l); e.classList.toggle('low', l < 20000); } }, 200);
   (async () => { while (t === tok) { if (!sending && !document.hidden) try { const x = await duGet('/' + id); if (t !== tok) return; if (!sending) { const l = late; late = 0; take(x); if (l > 2) draw2(); } } catch (e) { if (t !== tok) return; if (e.message === '404') { $('foe').innerHTML = ''; say('없는 판이에요', ''); return; } late++; if (d && late === 3) draw2(); if (!d) $('foe').innerHTML = '<p>맥미니에 연결할 수 없어요. 다시 시도하는 중이에요…</p>'; } await wait(d?.st === 'over' || d?.st === 'no' ? 5000 : 1200); } })();

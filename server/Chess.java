@@ -37,7 +37,7 @@ public class Chess {
         loadTokens();
         // 이 맥 안에서만 열린다. 밖에서는 Tailscale Funnel을 거쳐 들어오고, API는 로그인해야 쓸 수 있다.
         HttpServer s = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT), 0);
-        s.setExecutor(Executors.newFixedThreadPool(8));
+        s.setExecutor(Executors.newFixedThreadPool(16));
         s.createContext("/api/health", x -> handle(x, "GET", Chess::health));
         s.createContext("/api/login", x -> handle(x, "POST", Chess::login));
         s.createContext("/api/logout", x -> handle(x, "POST", Chess::logout));
@@ -45,6 +45,8 @@ public class Chess {
         s.createContext("/api/analyze", x -> handle(x, "POST", Chess::analyze));
         s.createContext("/api/ask", x -> handle(x, "POST", Chess::ask));
         s.createContext("/api/state", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::state));
+        s.createContext("/api/archive", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::archive));
+        s.createContext("/api/duels", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::duels));
         s.createContext("/", x -> handle(x, "GET", Chess::file));
         Runtime.getRuntime().addShutdownHook(new Thread(engine::close));
         s.start();
@@ -161,7 +163,8 @@ public class Chess {
 
     static String user(HttpExchange x) throws Exception {
         String t = bearer(x), n = t == null ? null : tokens.get(sha(t));
-        return n != null && users().contains(n) ? n : null;
+        if (n == null || !users().contains(n)) return null;
+        seen.put(n, System.currentTimeMillis()); return n;
     }
 
     /** 한 번에 하나씩 확인한다. 동시에 여러 번 찔러서 잠금을 피하지 못하게 한다 */
@@ -256,6 +259,132 @@ public class Chess {
         x.getResponseHeaders().set("Cache-Control", "no-store");
         x.sendResponseHeaders(200, b.length);
         x.getResponseBody().write(b);
+    }
+
+    static void write(Path file, String text) throws IOException {   // 쓰다가 꺼져도 앞 내용이 남게, 옆에 쓰고 바꿔 끼운다
+        Files.createDirectories(file.getParent());
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.writeString(tmp, text); Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /* ---------- 지난 판 보관함: 사람마다 파일 하나. 한 판은 id로 구분하고, 총평이 붙은 판을 총평 없는 판이 덮지 않는다 ---------- */
+    static final int BIG = 4 * 1024 * 1024;
+
+    static synchronized void archive(HttpExchange x) throws Exception {
+        Path file = DATA.resolve("users").resolve(java.net.URLEncoder.encode(user(x), StandardCharsets.UTF_8) + ".games.json");
+        Map<String, Object> all = new LinkedHashMap<>(); long top = 0;
+        if (Files.exists(file)) for (Object o : (List<?>) Json.read(Files.readString(file))) { Map<?, ?> g = (Map<?, ?>) o; all.put(String.valueOf(g.get("id")), g); top = Math.max(top, ((Number) g.get("z")).longValue()); }
+        if (x.getRequestMethod().equals("POST")) {
+            byte[] b = x.getRequestBody().readNBytes(BIG + 1);
+            if (b.length > BIG) throw new IllegalArgumentException("too large");
+            long z = Math.max(top + 1, System.currentTimeMillis());
+            for (Object o : (List<?>) ((Map<?, ?>) Json.read(new String(b, StandardCharsets.UTF_8))).get("games")) {
+                Map<String, Object> g = new LinkedHashMap<>(); ((Map<?, ?>) o).forEach((k, v) -> g.put((String) k, v));
+                String id = String.valueOf(g.get("id")); if (!(g.get("id") instanceof Number) || !(g.get("u") instanceof String)) throw new IllegalArgumentException("game");
+                if (all.get(id) instanceof Map<?, ?> old && old.get("a") != null && g.get("a") == null) continue;
+                g.put("z", z); all.put(id, g);
+            }
+            write(file, Json.write(all.values())); send(x, 200, Map.of("z", z)); return;
+        }
+        String q = x.getRequestURI().getQuery(); double from = q != null && q.matches("since=\\d{1,15}") ? Double.parseDouble(q.substring(6)) : 0;
+        x.getResponseHeaders().set("Cache-Control", "no-store");
+        send(x, 200, Map.of("games", all.values().stream().filter(o -> ((Number) ((Map<?, ?>) o).get("z")).doubleValue() > from).toList()));
+    }
+
+    /* ---------- 둘이 두기: 판의 상태와 시계는 서버가 갖는다. 규칙은 두 화면이 각자 확인하고, 서버는 차례와 순서를 지킨다 ----------
+       st: ask(신청) on(두는 중) over(끝) no(거절). u: 둔 수. r: w b d. clk: 한 사람의 시간(ms), 0이면 제한 없음 */
+    static final Map<String, Long> seen = new ConcurrentHashMap<>();
+    static final Pattern UCI = Pattern.compile("[a-h][1-8][a-h][1-8][qrbn]?");
+    static Map<String, Map<String, Object>> duels;
+
+    static Path duelFile() { return DATA.resolve("duels.json"); }
+
+    @SuppressWarnings("unchecked")
+    static void loadDuels() throws IOException {
+        if (duels != null) return;
+        duels = new LinkedHashMap<>();
+        if (Files.exists(duelFile())) for (Object o : (List<?>) Json.read(Files.readString(duelFile()))) { Map<String, Object> d = (Map<String, Object>) o; duels.put((String) d.get("id"), d); }
+    }
+
+    static long lng(Map<?, ?> d, String k) { return d.get(k) instanceof Number n ? n.longValue() : 0; }
+
+    static void saveDuel(Map<String, Object> d) throws IOException {
+        d.put("v", lng(d, "v") + 1); d.put("t", System.currentTimeMillis());
+        while (duels.size() > 200) duels.remove(duels.keySet().iterator().next());   // 끝난 판은 각자의 보관함에 남는다
+        write(duelFile(), Json.write(duels.values()));
+    }
+
+    static void finish(Map<String, Object> d, String r, String why) { d.put("st", "over"); d.put("r", r); d.put("why", why); d.remove("ask"); d.remove("askBy"); }
+
+    static String turn(Map<String, Object> d) { return ((List<?>) d.get("u")).size() % 2 == 0 ? "w" : "b"; }
+
+    /** 지금 차례인 사람의 남은 시간. 첫 수를 두기 전에는 줄지 않는다 */
+    static long left(Map<String, Object> d) { String s = turn(d); return lng(d, s + "ms") - (((List<?>) d.get("u")).size() < 2 ? 0 : System.currentTimeMillis() - lng(d, "at")); }
+
+    static boolean flag(Map<String, Object> d) {
+        if (!"on".equals(d.get("st")) || lng(d, "clk") == 0 || left(d) > 0) return false;
+        String s = turn(d); d.put(s + "ms", 0); finish(d, s.equals("w") ? "b" : "w", "time"); return true;
+    }
+
+    static Map<String, Object> view(Map<String, Object> d, String me) {
+        Map<String, Object> m = new LinkedHashMap<>(d); m.put("now", System.currentTimeMillis());
+        String other = (String) (me.equals(d.get("w")) ? d.get("b") : d.get("w")); m.put("seen", System.currentTimeMillis() - seen.getOrDefault(other, 0L) < 15_000);
+        return m;
+    }
+
+    static synchronized void duels(HttpExchange x) throws Exception {
+        loadDuels(); String me = user(x), id = x.getRequestURI().getPath().replaceFirst("^/api/duels/?", "");
+        x.getResponseHeaders().set("Cache-Control", "no-store");
+        boolean post = x.getRequestMethod().equals("POST"); Map<?, ?> q = post ? body(x) : null;
+        if (id.isEmpty()) {
+            if (!post) {
+                List<Object> mine = new ArrayList<>(), people = new ArrayList<>(); long now = System.currentTimeMillis();
+                for (Map<String, Object> d : duels.values()) if (me.equals(d.get("w")) || me.equals(d.get("b"))) { if (flag(d)) saveDuel(d); if (Set.of("ask", "on").contains(d.get("st")) || now - lng(d, "t") < 7 * 86_400_000L) mine.add(view(d, me)); }
+                for (String n : users()) if (!n.equals(me)) people.add(Map.of("name", n, "on", now - seen.getOrDefault(n, 0L) < 15_000));
+                send(x, 200, Map.of("people", people, "games", mine)); return;
+            }
+            String to = norm((String) q.get("to")), side = String.valueOf(q.get("side"));
+            if (to.equals(me) || !users().contains(to)) throw new IllegalArgumentException("to");
+            for (Map<String, Object> d : duels.values()) if (Set.of("ask", "on").contains(d.get("st")) && Set.of(d.get("w"), d.get("b")).equals(Set.of(me, to))) { send(x, 409, Map.of("error", "이미 두고 있는 판이 있어요.", "id", d.get("id"))); return; }
+            boolean white = side.equals("w") || !side.equals("b") && new java.security.SecureRandom().nextBoolean(); long clk = num(q.get("min"), 0, 0, 180) * 60_000L;
+            Map<String, Object> d = new LinkedHashMap<>();
+            d.put("id", Long.toString(System.currentTimeMillis())); d.put("w", white ? me : to); d.put("b", white ? to : me); d.put("by", me); d.put("st", "ask"); d.put("u", new ArrayList<>());
+            d.put("clk", clk); d.put("inc", num(q.get("inc"), 0, 0, 60) * 1000L); d.put("wms", clk); d.put("bms", clk); d.put("v", 0);
+            duels.put((String) d.get("id"), d); saveDuel(d); send(x, 200, view(d, me)); return;
+        }
+        Map<String, Object> d = duels.get(id);
+        if (d == null || !me.equals(d.get("w")) && !me.equals(d.get("b"))) { send(x, 404, Map.of("error", "없는 판이에요.")); return; }
+        if (flag(d)) saveDuel(d);
+        if (!post) { send(x, 200, view(d, me)); return; }
+        String act = (String) q.get("act"), st = (String) d.get("st"), my = me.equals(d.get("w")) ? "w" : "b", foe = my.equals("w") ? "b" : "w";
+        @SuppressWarnings("unchecked") List<Object> u = (List<Object>) d.get("u");
+        boolean on = st.equals("on"), ok = true;
+        switch (act) {
+            case "yes" -> { if (ok = st.equals("ask") && !me.equals(d.get("by"))) { d.put("st", "on"); d.put("at", System.currentTimeMillis()); } }
+            case "no" -> { if (ok = st.equals("ask")) d.put("st", "no"); }
+            case "move" -> {
+                String mv = (String) q.get("u");
+                if (u.size() == num(q.get("n"), -1, -1, 9999) + 1 && mv.equals(u.get(u.size() - 1))) break;   // 답을 못 받아 다시 보낸 같은 수
+                if (ok = on && turn(d).equals(my) && u.size() == num(q.get("n"), -1, -1, 9999) && UCI.matcher(mv).matches()) {
+                    if (lng(d, "clk") > 0) d.put(my + "ms", left(d) + (u.size() < 2 ? 0 : lng(d, "inc")));
+                    u.add(mv); d.put("at", System.currentTimeMillis()); d.remove("ask"); d.remove("askBy");
+                    String end = String.valueOf(q.get("end"));
+                    if (end.equals("mate")) finish(d, my, "mate"); else if (Set.of("stalemate", "material", "fifty", "rep").contains(end)) finish(d, "d", end);
+                }
+            }
+            case "resign" -> { if (ok = on) finish(d, foe, "resign"); }
+            case "ask" -> { String k = (String) q.get("k"); if (ok = on && Set.of("draw", "undo").contains(k) && (k.equals("draw") || !u.isEmpty())) { d.put("ask", k); d.put("askBy", me); } }
+            case "deny" -> { if (ok = on) { d.remove("ask"); d.remove("askBy"); } }
+            case "allow" -> {
+                if (ok = on && d.get("ask") != null && !me.equals(d.get("askBy"))) {
+                    if (d.get("ask").equals("draw")) finish(d, "d", "agree");
+                    else { int k = turn(d).equals(my) ? 1 : 2; while (k-- > 0 && !u.isEmpty()) u.remove(u.size() - 1); d.remove("ask"); d.remove("askBy"); d.put("at", System.currentTimeMillis()); }
+                }
+            }
+            default -> ok = false;
+        }
+        if (ok) saveDuel(d);
+        send(x, ok ? 200 : 409, view(d, me));
     }
 
     static void ask(HttpExchange x) throws Exception {

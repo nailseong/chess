@@ -49,12 +49,15 @@ const Report = (() => {
     }
     const ch = { leave: [0, 0], miss: [0, 0] }; // 공격받은 차례와 잡을 기회가 온 차례를 몇 번 잘 넘겼나
     for (let i = st; i < U.length; i++) { const p = new Pos(F[i]); if (p.t !== me || p.inCheck()) continue; for (const [k, t] of [['leave', me], ['miss', -me]]) if (hang(p, t).length) { ch[k][0]++; if (drop(i) < 8) ch[k][1]++; } }
+    const ac = { o: [0, 0], m: [0, 0], e: [0, 0] }; // 구간별 정확도. 승률을 덜 깎을수록 100에 가깝다(lichess와 같은 식)
+    for (let i = st; i < U.length; i++) { const p = new Pos(F[i]); if (p.t !== me) continue; const f = Chess.phase(p), k = f <= 9 ? 'e' : p.full <= 10 && f >= 20 ? 'o' : 'm', d = Math.max(0, drop(i)); ac[k][0] += Math.max(0, Math.min(100, 103.1668 * Math.exp(-.04354 * d) - 3.1669)); ac[k][1]++; }
+    for (const k in ac) ac[k][0] = Math.round(ac[k][0]);
     const H = [], home = me > 0 ? ['b1', 'g1', 'c1', 'f1'] : ['b8', 'g8', 'c8', 'f8'], mine = U.map((u, i) => i).filter(i => new Pos(F[i]).t === me), cs = mine.find(i => g.sans[i].startsWith('O')), full = F[0].startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
     if (full && !st) {
       const at = i => new Pos(F[i]), t = mine[13]; if (t != null && (cs == null || cs > t) && at(t).b.some(x => x === -5 * me)) H.push('castle');
       const q = mine[10] != null && at(mine[10]); if (q && home.filter((s, i) => q.b[q.sq(s)] === me * (i < 2 ? 2 : 3)).length > 2) H.push('dev');
     }
-    return { id: g.id, t: Date.now(), side: me, lvl: g.lvl, r: g.r ?? null, n: mine.length, len: U.length, w, m: M, h: H, cs: cs == null ? 0 : new Pos(F[cs]).full, seen, got, ch, tier: tier(g.elo ?? 800) };
+    return { id: g.id, t: Date.now(), side: me, lvl: g.lvl, r: g.r ?? null, n: mine.length, len: U.length, w, m: M, h: H, cs: cs == null ? 0 : new Pos(F[cs]).full, seen, got, ch, ac, tier: tier(g.elo ?? 800) };
   }
   const count = (g, c) => g.m.filter(x => x.c === c && fits(g, x)).length + (g.h.includes(c) ? 1 : 0);
   const pick = (L, no) => { // 최근 판일수록 무겁게, 승률을 많이 깎은 것부터

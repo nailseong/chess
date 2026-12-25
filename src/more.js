@@ -1,0 +1,130 @@
+/* ---------- 상대: 레이팅 숫자 하나로 세기가 정해진다. 값은 bench/strength.js로 서로 붙여서 맞췄다 ---------- */
+const gwa = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 > 0 || /[1367-80]$/.test(w) ? '과' : '와');
+const NICK = ['느긋한 비숍', '성급한 나이트', '수줍은 폰', '졸린 룩', '고집 센 퀸', '새벽의 폰', '산책하는 킹', '꼼꼼한 룩', '배고픈 나이트', '웃는 비숍', '말 없는 퀸', '용감한 폰', '느린 우체부', '골목 고수', '동네 사서', '비 오는 화요일', '초저녁 별', '식은 커피', '낡은 시계', '파란 우산', '긴 복도', '조용한 도서관', '마지막 버스', '겨울 귤'];
+const pickFoe = r => { let z; do z = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; while (!z); const n = NICK.filter(x => x !== S.game?.opp?.n); return { n: n[Math.random() * n.length | 0], r: Math.round(Math.max(250, Math.min(1733, r + z * 90))) }; };
+const playing = () => S.game?.mode === 'match' && !S.game.over;
+function match() {
+  if (playing()) return go('game-play'); const t = tok, E = $('list'), m = S.elo || mine0(), my = Math.round(m.r), o = pickFoe(my), side = Math.random() < .5 ? 1 : -1, aim = Report.focus(S.log || []).c;
+  const card = (n, r, sub, k) => `<div class="vs ${k}"><img src="${ART[(k === 'me' ? side : -side) > 0 ? 'w2' : 'b2']}" alt=""><b>${n}</b><strong>${r}</strong><small>${sub}</small></div>`;
+  E.innerHTML = `<div class="find">${card(me?.name || '나', my, S.elo ? `${m.w}승 ${m.d}무 ${m.l}패` : '첫 대국', 'me')}<div class="vs wait2"><i></i><b>상대를 찾는 중</b><small>레이팅이 비슷한 컴퓨터</small></div></div><p class="none" id="fm"></p>`;
+  wait(900 + Math.random() * 700).then(() => {
+    if (t !== tok) return; const [w, , l] = [1, .5, 0].map(s => Math.round(glicko(m, o.r, s).r) - my); buzz(20); clack('', 0);
+    E.querySelector('.wait2').outerHTML = card(o.n, o.r, '컴퓨터', 'foe'); $('fm').innerHTML = `${side > 0 ? '백' : '흑'}으로 두어요. 이기면 <strong>+${w}</strong>, 지면 <strong>${l}</strong>` + (aim ? `<br>이번 판에 고칠 것: <strong>${Report.CAT[aim][0]}</strong>` : '');
+    wait(2200).then(() => { if (t !== tok) return; S.game = { id: Date.now(), t: Date.now(), mode: 'match', opp: o, fens: [new Pos(START).fen()], sans: [], ucis: [], side }; save(); go('game-play'); });
+  });
+}
+/* ---------- 지난 판 보관함. 이 기기에 먼저 두고 맥미니와 맞춘다 ---------- */
+let ARC = [], arcKey = '', arcBusy = null;
+const arcs = () => { if (arcKey !== KEY + ':arc') { arcKey = KEY + ':arc'; try { ARC = JSON.parse(kv.get(arcKey) || '[]'); } catch { ARC = []; } } return ARC; };
+const arcSave = () => { ARC.sort((a, b) => a.t - b.t); kv.set(arcKey, JSON.stringify(ARC)); };
+function file(g) { // 끝난 판 하나를 보관한다
+  if (!g?.over || !g.id || g.ucis.length < 2 || g.r == null) return; const A = arcs(), old = A.find(x => x.id === g.id); if (old && old.u.split(' ').length === g.ucis.length) return;
+  const e = { id: g.id, t: g.t || Date.now(), m: g.mode || 'free', o: g.opp ? [g.opp.n, g.opp.r] : [LV[g.lvl]?.[0] || '컴퓨터', BOT[g.lvl] || null], s: g.side, r: g.r, u: g.ucis.join(' '), y: g.y || '', q: 1 };
+  if (g.fens[0] !== START) e.f = g.fens[0]; else { const b = bookName(g.ucis); if (b) e.b = b.name; } if (g.elo) e.e = g.elo; if (g.from) e.from = g.from;
+  ARC = [...A.filter(x => x.id !== g.id), e]; arcSave(); arcSync();
+}
+const graded = e => { const x = arcs().find(z => z.id === e.id); if (!x || x.a) return; x.a = { ac: e.ac, ch: e.ch, sg: [e.seen, e.got], hi: Math.max(...e.w) }; x.q = 1; arcSave(); arcSync(); };
+const arcSync = () => arcBusy ||= (async () => {
+  if (!shared || plain) return; const key = arcs() && arcKey, z = ARC.reduce((a, x) => Math.max(a, x.z || 0), 0), x = await api('api/archive?since=' + z, { cache: 'no-store', ms: 15000 }); if (!x.ok || key !== arcKey) return;
+  const M = new Map(ARC.map(x => [x.id, x])); for (const g of (await x.json()).games) { const o = M.get(g.id); if (!o || !o.q || g.a && !o.a) M.set(g.id, g); } if (key !== arcKey) return; ARC = [...M.values()]; arcSave();
+  for (;;) { const L = ARC.filter(x => x.q).slice(0, 40); if (!L.length) break; const r = await (await post('api/archive', { games: L.map(({ q, z, ...g }) => g) }, 15000)).json(); if (key !== arcKey) return; for (const g of L) { delete g.q; g.z = r.z; } arcSave(); }
+  if (location.hash.startsWith('#me')) route();
+})().catch(() => {}).finally(() => { arcBusy = null; });
+const expand = a => { const p = new Pos(a.f || START), g = { id: a.id, t: a.t, mode: a.m, opp: { n: a.o[0], r: a.o[1] }, fens: [p.fen()], sans: [], ucis: a.u.split(' '), side: a.s, r: a.r, y: a.y, from: a.from, over: true }; for (const u of g.ucis) { const m = p.parse(u); g.sans.push(p.san(m)); p.make(m); g.fens.push(p.fen()); } return g; };
+const gameOf = id => S.game?.id === id && S.game.over ? S.game : (x => x && expand(x))(arcs().find(x => x.id === id));
+const replay = id => { const g = gameOf(id); if (!g) return; S.lab = { f: g.fens[0], t: line2tree(g.ucis), p: [], side: g.side, eng: 1, past: id }; save(); go('lab'); };
+/* ---------- 내 기록 ---------- */
+const WHY = { mate: '외통', resign: '기권', quit: '상대 기권', time: '시간 초과', stalemate: '스테일메이트', material: '기물 부족', fifty: '50수 규칙', rep: '같은 국면 세 번', agree: '합의' };
+const AX = [['오프닝', '첫 열 수 정도의 정확도예요.'], ['미들게임', '기물이 많을 때의 정확도예요.'], ['엔드게임', '기물이 얼마 안 남았을 때의 정확도예요.'], ['지키기', '내 기물이 공격받았을 때 잘 넘긴 비율이에요.'], ['기회 잡기', '상대가 흘린 것을 놓치지 않은 비율이에요.'], ['마무리', '승률 80%를 넘긴 판에서 실제로 얻은 점수예요.']];
+function skills(L) { // 분석이 끝난 판만 쓴다. 자료가 모자란 항목은 비워 둔다
+  const T = [...Array(6)].map(() => [0, 0]), add = (i, a, n) => { T[i][0] += a; T[i][1] += n; };
+  for (const { a, r } of L) { if (!a?.ac) continue; ['o', 'm', 'e'].forEach((k, i) => add(i, a.ac[k][0], a.ac[k][1])); add(3, a.ch.leave[1] * 100, a.ch.leave[0]); add(4, (a.ch.miss[1] + a.sg[1]) * 100, a.ch.miss[0] + a.sg[0]); if (a.hi >= 80) add(5, r * 100, 1); }
+  return T.map(([s, n], i) => n >= [10, 10, 10, 4, 4, 2][i] ? Math.round(s / n) : null);
+}
+function radar(now, old) {
+  const P = (i, v) => { const a = -Math.PI / 2 + i * Math.PI / 3; return [150 + Math.cos(a) * v * .95, 128 + Math.sin(a) * v * .95]; }, poly = V => V.map((v, i) => P(i, v ?? 0).map(x => x.toFixed(1)).join()).join(' ');
+  return `<svg class="rd" viewBox="0 0 300 276" role="img" aria-label="${AX.map((x, i) => `${x[0]} ${now[i] ?? '자료 부족'}`).join(', ')}">${[25, 50, 75, 100].map(v => `<polygon class="g" points="${poly(Array(6).fill(v))}"/>`).join('')}${AX.map((_, i) => { const [x, y] = P(i, 100); return `<path class="g" d="M150 128L${x.toFixed(1)} ${y.toFixed(1)}"/>`; }).join('')}${old ? `<polygon class="o" points="${poly(old)}"/>` : ''}<polygon class="n" points="${poly(now)}"/>${now.map((v, i) => v == null ? '' : (([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`)(P(i, v))).join('')}${AX.map((x, i) => { const [a, b] = P(i, 119); return `<text x="${a.toFixed(1)}" y="${(b + (i === 0 ? 2 : i === 3 ? 6 : 0)).toFixed(1)}">${x[0]}</text><text class="v" x="${a.toFixed(1)}" y="${(b + (i === 0 ? 2 : i === 3 ? 6 : 0) + 14).toFixed(1)}">${now[i] ?? '-'}</text>`; }).join('')}</svg>`;
+}
+function graph(H) {
+  const R = H.map(x => x[0]), lo = Math.floor((Math.min(...R) - 20) / 100) * 100, hi = Math.ceil((Math.max(...R) + 20) / 100) * 100, n = Math.max(1, R.length - 1), X = i => 34 + i / n * 258, Y = v => 122 - (v - lo) / (hi - lo) * 110, st = Math.max(100, Math.ceil((hi - lo) / 400) * 100), L = []; for (let v = lo; v <= hi; v += st) L.push(v);
+  return `<svg class="gr" viewBox="0 0 300 132" role="img" aria-label="레이팅 그래프">${L.map(v => `<path class="g" d="M34 ${Y(v).toFixed(1)}H292"/><text x="28" y="${(Y(v) + 4).toFixed(1)}">${v}</text>`).join('')}<polyline points="${R.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}"/><path class="cur" d=""/><circle cx="${X(R.length - 1).toFixed(1)}" cy="${Y(R.at(-1)).toFixed(1)}" r="4.500"/></svg><p class="gt">최근 ${R.length}판. 그래프를 누르면 그때 레이팅이 보여요.</p>`;
+}
+const day = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const rowOf = x => { const c = x.r === 1 ? 'w' : x.r === 0 ? 'l' : 'd', e = x.e; return `<a class="gm" href="#report-${x.id}"><i class="${c}">${{ w: '승', l: '패', d: '무' }[c]}</i><b>${esc(x.o[0])}${x.o[1] ? ` <small>${x.o[1]}</small>` : ''}</b><span>${x.b || '오프닝 이름 없음'}${x.y ? ', ' + (WHY[x.y] || '') : ''}, ${Math.ceil(x.u.split(' ').length / 2)}수</span><em>${e ? `<b class="${e[1] >= e[0] ? 'up' : 'dn'}">${e[1] >= e[0] ? '+' : ''}${e[1] - e[0]}</b>` : x.m === 'pvp' ? '둘이 두기' : '연습'}<small>${day(x.t)}</small></em></a>`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let meF = 'all';
+function mePage(sub) {
+  const A = [...arcs()].reverse(), E = $('list'), m = S.elo;
+  if (sub === 'games') {
+    const F = { all: ['전체', () => 1], match: ['대국 찾기', x => x.m === 'match'], pvp: ['둘이 두기', x => x.m === 'pvp'], free: ['연습', x => x.m === 'free'], lost: ['진 판', x => x.r === 0] }, L = A.filter(F[meF][1]);
+    E.innerHTML = `<div class="opt" id="gf">${Object.entries(F).map(([k, [n]]) => `<button data-f="${k}" aria-pressed="${k === meF}">${n}</button>`).join('')}</div><div class="gms">${L.slice(0, 300).map(rowOf).join('') || '<p class="none">아직 없어요.</p>'}</div>`;
+    $('gf').onclick = e => { const b = e.target.closest('button'); if (b) { meF = b.dataset.f; mePage('games'); } }; return;
+  }
+  const wdl = (n, w, d, l) => { const t = w + d + l; return `<div class="wdl"><b>${n}</b><span>${w}승 ${d}무 ${l}패</span><s>${[['w', w], ['d', d], ['l', l]].map(([k, v]) => v ? `<i class="${k}" style="flex:${v}"></i>` : '').join('')}</s><em>${t ? Math.round((w + d / 2) / t * 100) : 0}%</em></div>`; };
+  const of = L => [1, .5, 0].map(r => L.filter(x => x.r === r).length), people = [...new Set(A.filter(x => x.m === 'pvp').map(x => x.o[0]))], done = A.filter(x => x.a?.ac), now = skills(done.slice(0, 20)), old = done.length >= 10 ? skills(done.slice(Math.min(20, done.length >> 1), 40)) : null, lows = now.map((v, i) => [v, i]).filter(x => x[0] != null).sort((a, b) => a[0] - b[0]);
+  const op = {}; for (const x of A) if (x.b) { const k = x.b + '|' + x.s; (op[k] ||= []).push(x); } const ops = Object.entries(op).sort((a, b) => b[1].length - a[1].length).slice(0, 5);
+  let run = 0; const h = m?.h || []; for (let i = h.length - 1; i >= 0 && h[i][2] === h.at(-1)[2]; i--) run++;
+  E.innerHTML = `<div class="card2"><div class="big2"><b>${m ? Math.round(m.r) : '?'}</b><span>내 레이팅${m ? `<br>최고 ${Math.max(...h.map(x => x[0]), Math.round(m.r))}${run > 1 && h.at(-1)[2] === 1 ? `, ${run}연승 중` : ''}` : ''}</span></div>${h.length > 1 ? graph(h) : '<p class="none">대국 찾기로 두 판을 두면 그래프가 그려져요.</p>'}</div>`
+    + `<div class="card2"><h2>전적</h2>${wdl('대국 찾기', m?.w || 0, m?.d || 0, m?.l || 0)}${people.map(p => wdl(esc(gwa(p)) + ' 두기', ...of(A.filter(x => x.m === 'pvp' && x.o[0] === p)))).join('')}${A.some(x => x.m === 'free') ? wdl('연습', ...of(A.filter(x => x.m === 'free'))) : ''}</div>`
+    + `<div class="card2"><h2>실력</h2>${done.length >= 3 ? radar(now, old) + `<p class="gt">최근 ${Math.min(20, done.length)}판 기준${old ? ', 점선은 그 전' : ''}</p>` + (lows.length > 2 ? `<p>가장 약한 곳은 <strong>${AX[lows[0][1]][0]}</strong>, 가장 강한 곳은 <strong>${AX[lows.at(-1)[1]][0]}</strong>${/[임기리]$/.test(AX[lows.at(-1)[1]][0]) && !/임$/.test(AX[lows.at(-1)[1]][0]) ? '예요' : '이에요'}. ${AX[lows[0][1]][1]}</p>` : '') : `<p class="none">총평이 나온 판이 3판 쌓이면 보여요. 지금 ${done.length}판이에요.</p>`}</div>`
+    + (ops.length ? `<div class="card2"><h2>자주 둔 오프닝</h2>${ops.map(([k, L]) => { const [n, s] = k.split('|'); return wdl(`${n} <small>${s > 0 ? '백' : '흑'}</small>`, ...of(L)); }).join('')}</div>` : '')
+    + `<div><h2>지난 판</h2><div class="gms">${A.slice(0, 8).map(rowOf).join('') || '<p class="none">끝난 판이 여기에 모두 모여요.</p>'}</div>${A.length > 8 ? `<a class="next more" href="#me-games">${A.length}판 모두 보기</a>` : ''}</div>`;
+  const v = E.querySelector('.gr'); if (v) v.onpointerdown = v.onpointermove = e => { const b = v.getBoundingClientRect(), i = Math.max(0, Math.min(h.length - 1, Math.round(((e.clientX - b.left) / b.width * 300 - 34) / 258 * (h.length - 1)))), x = 34 + i / Math.max(1, h.length - 1) * 258, z = h[i], o = z[1] < 10 ? BOT[z[1]] : z[1]; v.querySelector('.cur').setAttribute('d', `M${x.toFixed(1)} 12V122`); E.querySelector('.gt').innerHTML = `<strong>${z[0]}</strong> ${o} 상대에게 ${z[2] === 1 ? '이겼어요' : z[2] ? '비겼어요' : '졌어요'}${z[3] ? `, ${day(z[3])}` : ''}`; };
+}
+/* ---------- 둘이 두기: 판과 시계는 맥미니가 갖고, 두 화면이 1초 남짓마다 확인한다 ---------- */
+let DU = null, duT = 0, duErr = '', skew = 0, rang = '';
+const duGet = async (p = '') => { const x = await api('api/duels' + p, { cache: 'no-store', ms: 8000 }); if (x.status === 404 && !p) throw Error('old'); if (!x.ok) throw Error(x.status); return x.json(); };
+const duPost = async (p, b) => { const x = await api('api/duels' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), ms: 10000 }); return [x.ok, await x.json(), x.status]; };
+const foeOf = d => d.w === me?.name ? d.b : d.w, sideOf = d => d.w === me?.name ? 1 : -1, myTurn = d => d.st === 'on' && (d.u.length % 2 ? -1 : 1) === sideOf(d), called = d => d.st === 'ask' && d.by !== me?.name;
+const duFile = d => { if (d.st !== 'over' || d.u.length < 2) return; const s = sideOf(d), g = expand({ id: +d.id, t: +d.id, m: 'pvp', o: [foeOf(d), null], s, u: d.u.join(' '), r: d.r === 'd' ? .5 : (d.r === 'w' ? 1 : -1) === s ? 1 : 0, y: d.why === 'resign' && (d.r === 'w' ? 1 : -1) === s ? 'quit' : d.why }); file(g); return g; };
+async function duPoll() { // 어느 화면에 있든 신청과 내 차례를 알려 준다
+  clearTimeout(duT); if (plain || !me || !$('login').hidden) return; const on = /^#duel-/.test(location.hash);
+  if (!document.hidden && !on) {
+    try { DU = await duGet(); duErr = ''; } catch (e) { duErr = e.message === 'old' ? '맥미니의 서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 와 주세요.' : '맥미니에 연결할 수 없어요.'; }
+    if (DU && me) { DU.games.forEach(duFile); const c = DU.games.find(called) || DU.games.find(myTurn), k = c ? c.id + c.st + c.u.length : ''; $('ring').hidden = !c || !$('home').hidden || location.hash === '#duel'; if (c) { $('ring').textContent = called(c) ? `${foeOf(c)}: 한 판 두자고 해요` : `${gwa(foeOf(c))} 두는 판, 내 차례예요`; $('ring').href = '#duel-' + c.id; if (k !== rang) { clack('', 0); buzz(30); } } rang = k; try { c ? navigator.setAppBadge?.(1) : navigator.clearAppBadge?.(); } catch {} }
+    if (!$('home').hidden) homeDuel(); if (location.hash === '#duel') duLobby(true);
+  }
+  duT = setTimeout(duPoll, location.hash === '#duel' ? 2500 : 9000);
+}
+const homeDuel = () => { const e = $('hd2'); if (!e || !me) return; const P = DU?.people || [], c = DU?.games.find(called) || DU?.games.find(myTurn), n = P.length === 1 ? gwa(P[0].name) + ' 두기' : '둘이 두기'; e.innerHTML = `${esc(n)}<small>${c ? (called(c) ? '신청이 왔어요' : '내 차례예요') : DU?.games.some(d => d.st === 'on') ? '두는 중' : P.some(p => p.on) ? '접속 중' : '각자 폰으로'}</small>`; e.classList.toggle('hot', !!c); };
+let duO = { side: 'r', min: 0 };
+function duLobby(quiet) {
+  const E = $('list'); if (!DU) { E.innerHTML = `<p class="none">${plain ? '이 화면은 미리보기라 둘이 둘 수 없어요.' : duErr || '맥미니에 연결하는 중이에요…'}</p>`; if (!quiet) duPoll(); return; }
+  const live = DU.games.filter(d => d.st === 'ask' || d.st === 'on'), busyW = new Set(live.map(foeOf)), o = (k, t, L) => `<div><h2>${t}</h2><div class="opt" data-d="${k}">${L.map(([n, v]) => `<button data-v="${v}" aria-pressed="${duO[k] === v}">${n}</button>`).join('')}</div></div>`;
+  const H = live.map(d => `<div class="card2 du"><b>${esc(foeOf(d))}</b><p>${called(d) ? '한 판 두자고 해요' : d.st === 'ask' ? '답을 기다리는 중이에요' : myTurn(d) ? '내 차례예요' : '상대 차례예요'}. ${d.clk ? `${d.clk / 60000}분` : '시간 제한 없음'}, 나는 ${sideOf(d) > 0 ? '백' : '흑'}</p><div class="go">${called(d) ? `<a class="main" data-yes="${d.id}">받기</a><a data-no="${d.id}">거절</a>` : d.st === 'ask' ? `<a data-no="${d.id}">신청 취소</a>` : `<a class="main" href="#duel-${d.id}">이어 두기</a>`}</div></div>`).join('');
+  const free = DU.people.filter(p => !busyW.has(p.name)), sig = JSON.stringify([H, free, duO, duErr]); if (quiet && E.dataset.s === sig) return; E.dataset.s = sig;
+  E.innerHTML = (duErr ? `<p class="none">${duErr}</p>` : '') + H + (free.length ? o('side', '내 색', [['랜덤', 'r'], ['백', 'w'], ['흑', 'b']]) + o('min', '시간', [['제한 없음', 0], ['5분', 5], ['10분', 10], ['30분', 30]]) + `<div class="go">${free.map(p => `<a class="main big3" data-to="${esc(p.name)}">${esc(p.name)}에게 신청하기<small>${p.on ? '지금 접속 중이에요' : '앱을 열면 알림이 보여요'}</small></a>`).join('')}</div><p class="none">시간 제한이 없으면 며칠에 걸쳐 두어도 돼요. 레이팅에는 들어가지 않아요.</p>` : '');
+}
+$('list').addEventListener('click', async e => {
+  if (location.hash !== '#duel') return; const b = e.target.closest('button,a'); if (!b) return; const k = b.parentElement.dataset.d; if (k) { duO[k] = k === 'min' ? +b.dataset.v : b.dataset.v; return duLobby(); }
+  const { yes, no, to } = b.dataset; if (!yes && !no && !to || b.ariaBusy) return; b.ariaBusy = true; buzz();
+  try { const [ok, d] = to ? await duPost('', { to, side: duO.side, min: duO.min }) : await duPost('/' + (yes || no), { act: yes ? 'yes' : 'no' }); if (yes && ok) return go('duel-' + yes); if (!ok && d.id && to) go('duel'); } catch { duErr = '보내지 못했어요. 다시 눌러 주세요.'; } $('list').dataset.s = ''; duPoll();
+});
+const clock = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return ms < 10000 ? (ms / 1000).toFixed(1) : `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
+function duel(id) {
+  let d = null, sending = false, late = 0, sure = 0; set(START, 1, { on: false }); let t = tok; acts([]); $('foe').hidden = false; $('foe').innerHTML = '<p>판을 불러오는 중이에요…</p>';
+  const V = [0, 1, 3, 3, 5, 9, 0], lead = s => { const x = G.pos.b.reduce((a, x) => x && Math.abs(x) < 7 ? a + V[Math.abs(x)] * Math.sign(x) : a, 0) * s; return x > 0 ? `<small>+${x}</small>` : ''; };
+  const left = s => { const k = s > 0 ? 'w' : 'b', run = d.st === 'on' && d.u.length > 1 && (d.u.length % 2 ? -1 : 1) === s; return d[k + 'ms'] - (run ? Date.now() - skew - d.at : 0); };
+  const pl = (n, s, on) => `<div class="pl ${d.st === 'on' && G.pos.t === s ? 'go2' : ''}"><i class="${on ? 'on' : ''}"></i><b>${esc(n)}</b>${lead(s)}${d.clk ? `<time data-s="${s}">${clock(left(s))}</time>` : ''}</div>`;
+  const send = async b => { try { const [ok, x] = await duPost('/' + id, b); if (t === tok) { if (x.id) take(x); late = 0; } return ok; } catch { return null; } };
+  const draw2 = () => {
+    const s = sideOf(d), o = foeOf(d), asked = d.ask && d.askBy !== me.name, mineAsk = d.ask && d.askBy === me.name, K = { draw: '무승부', undo: '무르기' };
+    $('ttl').textContent = d.st === 'over' || d.st === 'no' ? `${gwa(o)} 둔 판` : `${gwa(o)} 두는 중`; const w = d.r === 'd' ? .5 : (d.r === 'w' ? 1 : -1) === s ? 1 : 0;
+    $('ask').textContent = d.st === 'ask' ? (called(d) ? '한 판 둘까요?' : '답을 기다리는 중') : d.st === 'no' ? '취소된 신청이에요' : d.st === 'over' ? ['졌어요', '무승부', '이겼어요!'][w * 2] : G.pos.t === s ? (G.pos.inCheck() ? '체크를 받았어요' : '내 차례예요') : `${o} 차례`;
+    $('foe').innerHTML = pl(o, -s, d.seen); $('say').innerHTML = pl(me.name, s, true) + `<p class="dm">${late > 2 ? '연결이 끊겼어요. 다시 잇는 중이에요…' : d.st === 'over' ? (d.why === 'resign' ? (w ? `${o} 쪽에서 기권했어요.` : '기권했어요.') : { mate: '외통으로 끝났어요.', time: '시간이 다 됐어요.', agree: '합의해서 비겼어요.', stalemate: '스테일메이트예요.', material: '외통시킬 기물이 부족해요.', fifty: '50수 규칙이에요.', rep: '같은 국면이 세 번 나왔어요.' }[d.why] || '') : asked ? `${o}: ${K[d.ask]}, 어때요?` : mineAsk ? `${K[d.ask]}를 부탁했어요. 계속 두어도 돼요.` : G.pos.t !== s && d.st === 'on' ? (d.seen ? '' : `${o} 쪽 화면이 닫혀 있어요. 돌아오면 이어져요.`) : ''}</p>`;
+    acts(d.st === 'over' ? [['한 판 더', async () => { const [ok, x] = await duPost('', { to: o, side: s > 0 ? 'b' : 'w', min: d.clk / 60000 }).catch(() => [0, {}]); go(x.id ? 'duel-' + x.id : 'duel'); }], ['총평 보기', () => go('report-' + +d.id), 'main']] : d.st === 'no' ? [['돌아가기', () => go('duel'), 'main']] : d.st === 'ask' ? (called(d) ? [['거절', () => send({ act: 'no' })], ['받기', () => send({ act: 'yes' }), 'main']] : [['신청 취소', () => send({ act: 'no' })]])
+      : asked ? [['거절', () => send({ act: 'deny' })], ['받아들이기', () => send({ act: 'allow' }), 'main']] : sure ? [['계속 두기', () => { sure = 0; draw2(); }], ['기권하기', () => { sure = 0; send({ act: 'resign' }); }, 'main']] : [['기권', () => { sure = 1; draw2(); }], ['무승부 제안', () => send({ act: 'ask', k: 'draw' })], ['무르기 부탁', () => send({ act: 'ask', k: 'undo' })]]);
+  };
+  const take = x => {
+    skew = Date.now() - x.now; const first = !d, was = d; if (d && x.v < d.v) return; const same = d && x.v === d.v && x.seen === d.seen && G.ucis.length === x.u.length; d = x; if (same) return;
+    if (first) { set(START, sideOf(d), { on: false }); t = tok; for (const u of d.u) { const m = G.pos.parse(u); G.sans.push(G.pos.san(m)); G.ucis.push(u); G.pos.make(m); G.fens.push(G.pos.fen()); } const l = d.u.at(-1); if (l) marks = { last: [G.pos.sq(l.slice(0, 2)), G.pos.sq(l.slice(2, 4))] }; draw(); G.user = user; }
+    else { let c = 0; while (c < d.u.length && d.u[c] === G.ucis[c]) c++; while (G.ucis.length > c) pop(); for (const u of d.u.slice(c)) { const m = G.pos.parse(u); if (!m) { $('foe').innerHTML = '<p>판이 어긋났어요. 앱을 새로고침해 주세요.</p>'; return; } push(m); } }
+    G.on = d.st === 'on'; busy = false; if (was?.st !== 'over' && d.st === 'over') { const g = duFile(d); if (!first) fx(d.r === (sideOf(d) > 0 ? 'w' : 'b') ? 'yes' : 'no'); if (g) study(g).catch(() => {}); } draw2(); paint();
+  };
+  const user = async m => { // 먼저 화면에 두고 보낸다. 답이 없으면 같은 수를 다시 보낸다
+    const n = G.ucis.length, u = G.pos.uci(m); sure = 0; push(m); sending = true; draw2(); const end = G.pos.end() || (rep() ? 'rep' : ''); G.on = !end;
+    for (;;) { const ok = await send({ act: 'move', u, n, end }); if (t !== tok) return; if (ok !== null) break; late++; draw2(); await wait(1500); if (t !== tok) return; } sending = false;
+  };
+  const tick = setInterval(() => { if (t !== tok) return clearInterval(tick); if (d?.clk && d.st === 'on') for (const e of document.querySelectorAll('.pl time')) { const l = left(+e.dataset.s); e.textContent = clock(l); e.classList.toggle('low', l < 20000); } }, 200);
+  (async () => { while (t === tok) { if (!sending && !document.hidden) try { const x = await duGet('/' + id); if (t !== tok) return; if (!sending) { const l = late; late = 0; take(x); if (l > 2) draw2(); } } catch (e) { if (t !== tok) return; if (e.message === '404') { $('foe').innerHTML = ''; say('없는 판이에요', ''); return; } late++; if (d && late === 3) draw2(); if (!d) $('foe').innerHTML = '<p>맥미니에 연결할 수 없어요. 다시 시도하는 중이에요…</p>'; } await wait(d?.st === 'over' || d?.st === 'no' ? 5000 : 1200); } })();
+}

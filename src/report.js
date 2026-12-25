@@ -14,9 +14,9 @@ const Report = (() => {
     plan: ['방향이 아쉬운 수', '기물을 바로 내준 건 아니지만 승률이 크게 떨어졌어요.', '', ''],
   };
   function kind(f, u, r) { // 이 실수가 어떤 종류인지
-    const p = new Pos(f), me = p.t, m = p.parse(u), ln = r.lk.ln, a = ln[1], o = Coach.outcome(ln.slice(0, 6), me).gain, best = r.best.o?.gain || 0;
+    const p = new Pos(f), me = p.t, m = p.parse(u), ln = r.lk.ln, a = ln[1], o = Coach.outcome(ln.slice(0, 6), me).gain;
     if (r.lk.cp < -9000) return 'king'; if (r.best.cp > 9000) return 'miss';
-    if (o > -2 || best > Math.max(1, -o)) return best >= 2 ? 'miss' : o <= -1 && a?.cap && a.uci.slice(2, 4) === u.slice(2, 4) ? (ln[0].cap ? 'trade' : 'step') : 'plan';
+    if (/^기회를/.test(r.why)) return 'miss'; if (o > -2 && !/잡을 수 있어요/.test(r.why)) return 'plan'; // 화면에 보이는 설명과 분류를 맞춘다
     if (!a?.cap) return 'fork'; const s = p.sq(a.uci.slice(2, 4));
     if (s === to(m)) return ln[0].cap ? 'trade' : 'step';
     const x = Math.abs(p.b[s]), by = Math.abs(p.b[p.sq(a.uci.slice(0, 2))]); if (!x || x > 6) return 'fork';
@@ -32,8 +32,7 @@ const Report = (() => {
     const L = []; for (let i = st; i < U.length; i++) { const mine = new Pos(F[i]).t === me; if (mine && drop(i) >= 8) L.push(i); if (!mine && drop(i) <= -10 && i + 1 < U.length) { seen++; if (drop(i + 1) < 5) { got++; best = Math.max(best, -drop(i)); } } }
     for (const [n, i] of L.entries()) {
       tell(.8 + n / L.length * .2); const r = await Coach.rate(an, F[i], U[i], 300); if (!r || r.k < 3) continue; const p = new Pos(F[i]);
-      let c = kind(F[i], U[i], r); if (c === 'miss' && !/기회|잡을 수 있었|외통/.test(r.why)) c = 'plan'; // 설명으로 보여줄 수 없는 기회는 세지 않는다
-      M.push({ i, c, d: Math.round(Math.min(60, r.before - r.after)), n: p.full, san: g.sans[i], f: F[i], u: U[i], b: r.best.uci, w: [Math.round(r.before), Math.round(r.after)], y: r.why });
+      M.push({ i, c: kind(F[i], U[i], r), d: Math.round(Math.min(60, r.before - r.after)), n: p.full, san: g.sans[i], f: F[i], u: U[i], b: r.best.uci, w: [Math.round(r.before), Math.round(r.after)], y: r.why });
     }
     const H = [], home = me > 0 ? ['b1', 'g1', 'c1', 'f1'] : ['b8', 'g8', 'c8', 'f8'], mine = U.map((u, i) => i).filter(i => new Pos(F[i]).t === me), cs = mine.find(i => g.sans[i].startsWith('O')), full = F[0].startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
     if (full && !st) {

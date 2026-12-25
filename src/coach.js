@@ -51,7 +51,7 @@ const Coach = (() => {
       p.make(m); const re = p.legal().some(x => to(x) === to(m)), chk = p.inCheck(); p.undo();
       const head = `${A}${p.name(from(m))} ${iga(KO[a])} ${yet}${B}${sq} ${eul(KO[c])} 잡을 수 ${at}(${ln[0].san}).${chk ? ` 동시에 킹도 공격받아서(체크) ${mine ? '상대' : '나'}는 킹부터 지켜야 ${past ? '했어요' : '해요'}.` : ''}`;
       if (!re) return head + (past ? ` 되잡히지 않으니 ${eul(KO[c])} 공짜로 ${mine ? '얻는' : '가져가는'} 수였어요.` : ' 되잡을 수도 없어서 그냥 잃는 거예요.'.replace('잃는', mine ? '얻는' : '잃는'));
-      if (V[c] > V[a] && a < 6) return head + ` 되잡아도 ${P(c)}과 ${P(a)}의 교환이라 ${who2} 손해예요.`;
+      if (V[c] > V[a] && a < 6) return head + ` 되잡아도 ${P(c)}${bat(KO[c]) ? "과" : "와"} ${P(a)}의 교환이라 ${who2} 손해예요.`;
       if (o.gain >= V[c]) { const x = ln[1]; return head + (x && x.uci.slice(2, 4) === sq ? ` 되잡으면 이어지는 수순에서 ${who2} ${o.gain}점을 손해 봐요.` : past ? '' : ` 되잡으면 더 손해예요.`); }
       return head + ` 이어지는 수순까지 보면 ${who2} ${o.gain}점 손해예요.`;
     }

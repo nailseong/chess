@@ -27,6 +27,19 @@ const Report = (() => {
     if (c === 'leave' || c === 'step' || c === 'trade') { const [z, a, b] = ln, q = new Pos(f); q.make(q.parse(z.uci)); const by = a ? Math.abs(q.b[q.sq(a.uci.slice(0, 2))]) : 0, now = a?.cap ? V[a.cap] - (b?.cap && b.uci.slice(2, 4) === a.uci.slice(2, 4) ? V[by] : 0) - (z.cap ? V[z.cap] : 0) : 0; return Math.max(lost, now) >= 2 ? 1 : 2; }
     if (c === 'guard') return 2; return c === 'fork' && lost >= 2 ? 2 : 3;
   }
+  /* 내 수와 더 좋은 수의 뒤 수순(아홉 수까지). 총평에서 득실을 세는 데 쓴다 */
+  const lines = r => ({ l: r.lk.ln.slice(0, 9).map(x => x.uci), k: r.best.ln.slice(0, 9).map(x => x.uci) });
+  function tally(f, L) { // 이어지는 잡고 잡히기를 하나씩 센다. 사이에 체크 같은 조용한 수가 끼어도, 아직 되잡을 게 남아 있으면 끝까지 센다
+    const p = new Pos(f), me = p.t, S = []; let sum = 0, last = -1;
+    const left = t => { if (last < 0) return false; const q = new Pos(p.fen()); q.t = t; q.ep = 0; return !q.inCheck(-t) && Math.sign(q.b[last]) === -t && q.legal().some(m => to(m) === last && (!q.attacked(last, -t) || V[Math.abs(q.b[from(m)])] < V[Math.abs(q.b[last])])); };
+    let ok = true;
+    for (const [i, u] of L.entries()) {
+      const m = p.parse(u); if (!m) break; const cap = Math.abs(p.b[to(m)]) % 7 || (Math.abs(p.b[from(m)]) === 1 && u[0] !== u[2] ? 1 : 0), v = (V[cap] || 0) + (u[4] ? V[' pnbrqk'.indexOf(u[4])] - 1 : 0);
+      if (i && !v && !left(p.t) && !left(-p.t)) break; const s = p.t === me ? v : -v; sum += s; S.push([p.san(m), s, p.t === me]); p.make(m); if (v) last = to(m); if (i === L.length - 1) ok = !left(p.t);
+    }
+    while (S.length > 1 && !S.at(-1)[1]) S.pop();
+    return { S, sum, ok, end: p.end() === 'mate' };
+  }
   function kind(f, u, r) { // 이 실수가 어떤 종류인지
     const p = new Pos(f), me = p.t, m = p.parse(u), ln = r.lk.ln, a = ln[1], o = Coach.outcome(ln.slice(0, 6), me).gain;
     if (r.lk.cp < -9000) return 'king'; if (r.best.cp > 9000) return 'miss';
@@ -46,7 +59,7 @@ const Report = (() => {
     const L = []; for (let i = st; i < U.length; i++) { const mine = new Pos(F[i]).t === me; if (mine && drop(i) >= 8) L.push(i); if (!mine && drop(i) <= -10 && i + 1 < U.length) { seen++; if (drop(i + 1) < 5) { got++; best = Math.max(best, -drop(i)); } } }
     for (const [n, i] of L.entries()) {
       tell(.8 + n / L.length * .2); const r = await Coach.rate(an, F[i], U[i], 300); if (!r || r.k < 3) continue; const p = new Pos(F[i]);
-      const c = kind(F[i], U[i], r); M.push({ i, c, e: hard(c, F[i], r), a: r.lk.ln[1]?.uci || '', d: Math.round(Math.min(60, r.before - r.after)), n: p.full, san: g.sans[i], f: F[i], u: U[i], b: r.best.uci, w: [Math.round(r.before), Math.round(r.after)], y: r.why });
+      const c = kind(F[i], U[i], r); M.push({ i, c, e: hard(c, F[i], r), a: r.lk.ln[1]?.uci || '', d: Math.round(Math.min(60, r.before - r.after)), n: p.full, san: g.sans[i], f: F[i], u: U[i], b: r.best.uci, w: [Math.round(r.before), Math.round(r.after)], y: r.why, ...lines(r) });
     }
     const ch = { leave: [0, 0], miss: [0, 0] }; // 공격받은 차례와 잡을 기회가 온 차례를 몇 번 잘 넘겼나
     for (let i = st; i < U.length; i++) { const p = new Pos(F[i]); if (p.t !== me || p.inCheck()) continue; for (const [k, t] of [['leave', me], ['miss', -me]]) if (hang(p, t).length) { ch[k][0]++; if (drop(i) < 8) ch[k][1]++; } }
@@ -75,5 +88,5 @@ const Report = (() => {
     return hi >= 75 ? '앞서던 판을 놓쳤어요' : my?.d >= 25 ? '한 수에 기울었어요' : '조금씩 밀려서 졌어요';
   }
   const good = g => g.cs && g.cs <= 9 ? `${g.cs}수 만에 캐슬링해서 킹을 일찍 숨겼어요.` : g.n >= 15 && !g.m.length ? '승률을 크게 깎은 수가 하나도 없었어요.' : g.n >= 10 && !g.m.some(x => x.n <= 10) ? '첫 열 수를 큰 실수 없이 뒀어요.' : g.seen > 1 && g.got === g.seen ? '상대 실수를 하나도 놓치지 않았어요.' : '';
-  return { CAT, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, story, good };
+  return { CAT, lines, tally, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, story, good };
 })();

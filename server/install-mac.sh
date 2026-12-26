@@ -1,6 +1,7 @@
 #!/bin/bash
 # 맥에 체스 서버를 설치해 늘 켜져 있게 한다. 다시 실행하면 최신 코드로 갱신한다. 기록은 지우지 않는다.
 #   server/install-mac.sh            설치
+#   server/install-mac.sh google     구글 로그인 켜기 (클라이언트 ID와 보안 비밀번호를 물어본다)
 #   server/install-mac.sh password   같이 쓰는 비밀번호 바꾸기 (로그인한 기기가 모두 풀린다)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -46,6 +47,8 @@ fi
 if [ "${1:-}" = password ] || [ ! -s "$APP/data/password.txt" ] || [ ! -s "$APP/data/users.txt" ]; then
   DATA="$APP/data" "$JH/bin/java" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 server/Chess.java password
 fi
+
+if [ "${1:-}" = google ]; then DATA="$APP/data" "$JH/bin/java" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 server/Chess.java google; exit 0; fi
 
 echo "1/3 설치 (Java $V, $FISH)"
 [ -f "$APP/Chess.java" ] && cp "$APP/Chess.java" "$APP/Chess.old"

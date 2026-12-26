@@ -16,7 +16,7 @@ git clone https://github.com/nailseong/chess ~/Documents/chess   # 처음 한 �
 - 끄기: `launchctl bootout gui/$(id -u)/games.chess.server` 와 `launchctl bootout gui/$(id -u)/games.chess.update`
 - 밖에서 그만 열기: `tailscale funnel --https=8443 off`
 
-처음에는 같이 쓰는 비밀번호로 들어오고, 화면에서 각자 비밀번호를 정합니다. 잊으면 `data/pw/`의 그 사람 파일을 지우고 처음 비밀번호로 다시 들어옵니다. 둘이 두기는 `data/duel.txt`에 적은 이름끼리만 되고, 파일이 없으면 `users.txt`의 첫 두 사람입니다.
+처음에는 같이 쓰는 비밀번호로 들어오고, 화면에서 각자 비밀번호를 정합니다. 잊으면 `data/pw/`의 그 사람 파일을 지우고 처음 비밀번호로 다시 들어옵니다. 구글 로그인은 `server/install-mac.sh google`로 켭니다. 구글로 들어온 사람은 각자 기기에서 계산하고, 맥에는 기록만 둡니다.
 
 필요한 것: JDK 17 이상, Stockfish, Ollama와 `gemma4:e4b`. 뒤의 둘은 `setup.sh`가 이미 설치했습니다.
 
@@ -42,9 +42,9 @@ GitHub Pages 화면(`web/`) → Tailscale Funnel → `Chess.java` → Stockfish(
 
 - **대국 찾기** 레이팅이 비슷한 컴퓨터와 도움 없이 둡니다. 레이팅은 여기서만 바뀝니다. 세기는 `src/power.js`, 측정은 `bench/strength.js`.
 - **연습 게임** 상대와 시작 국면을 고르는 연습입니다. 레이팅에 들어가지 않습니다.
-- **둘이 두기** 허용된 사람끼리 각자 기기에서 둡니다. 판과 시계는 서버의 `data/duels.json`이 갖습니다(`/api/duels`).
+- **친구랑 두기** 초대 링크를 연 사람과 각자 기기에서 둡니다. 판은 서버의 `data/duels.json`이 갖습니다(`/api/duels`).
 - **내 기록** 끝난 판은 `data/users/<이름>.games.json`에 모입니다(`/api/archive`).
-- **알림** 둘이 두기의 신청과 내 차례를 Web Push로 보냅니다. 서명 키와 켠 기기는 서버의 `data/push-key.txt`, `data/push.json`에만 있습니다.
+- **알림** 친구랑 두기의 신청과 내 차례를 Web Push로 보냅니다. 서명 키와 켠 기기는 서버의 `data/push-key.txt`, `data/push.json`에만 있습니다.
 - 정석 목록은 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)(CC0)를 `bench/book.js`로 줄인 것입니다.
 
 전술 예제는 [Lichess 퍼즐 모음](https://database.lichess.org/#puzzles)(CC0)에서 골랐습니다. `bench/drills.js`가 유형에 맞는 문제인지 판에서 확인하고, `bench/repertoire.js`가 내 오프닝 수순을 Stockfish로 확인합니다.

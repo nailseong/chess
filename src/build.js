@@ -1,9 +1,4 @@
 const fs=require('fs');const C=require(__dirname+'/engine.js');const L=require('./lessons.js');
-const raw=JSON.parse(fs.readFileSync(__dirname+'/data/pocket_raw.json'));
-function pick(n,k){const a=raw.filter(o=>o.n===n).sort((x,y)=>y.sc-x.sc),out=[],key={},sizes={};
- for(const o of a){if(out.length>=k)break;const c=o.s[0]>='a'?(o.s.includes('=')?'='+o.s.split('=')[1][0]:'P'):o.s[0],lim=Math.ceil(k/(n===1?3.2:4.2));if((key[c]||0)>=lim)continue;const mat=o.f.replace(/[^A-Z]/g,'').split('').sort().join('');if((sizes[mat]||0)>=2)continue;key[c]=(key[c]||0)+1;sizes[mat]=(sizes[mat]||0)+1;out.push(o)}
- console.log(n,out.length,key);return out.sort((x,y)=>x.pcs+x.legal*.15+x.sc*.4-(y.pcs+y.legal*.15+y.sc*.4)).map(o=>({f:o.f,n}))}
-const pocket=[...pick(1,12),...pick(2,30),...pick(3,18)];
 let T=[0,1,2].flatMap(i=>JSON.parse(fs.readFileSync(__dirname+'/data/tac_'+i+'.json')));
 const V=[0,1,3,3,5,9,50];
 const themed=[];for(const z of T){if(!z.pre)continue;const p=new C.Pos(z.f),s=p.t,m=p.parse(z.m[0]);if(!m)continue;
@@ -20,7 +15,7 @@ const tactics=themed.map(({cp,...z})=>z).filter(z=>new C.Pos(z.f).legal().length
 const NT=require('./notes.js');for(const x of [...L.openings,...L.endgames]){if(!NT[x.id]||NT[x.id].length!==4)throw x.id;x.note=NT[x.id]}
 const B=require(__dirname+'/basics.js');
 const RP=require('./repertoire.js');
-const D={pocket,openings:L.openings,groups:RP.groups,lines:RP.lines.map(({my,...o})=>({...o,my})),drills:JSON.parse(fs.readFileSync(__dirname+'/data/drills.json','utf8')),endgames:L.endgames,tactics,basics:B,theme:B.theme};
+const D={openings:L.openings,groups:RP.groups,lines:RP.lines.map(({my,...o})=>({...o,my})),drills:JSON.parse(fs.readFileSync(__dirname+'/data/drills.json','utf8')),endgames:L.endgames,tactics,basics:B,theme:B.theme};
 const js='const ARTS = '+fs.readFileSync(__dirname+'/data/art.json','utf8').replace(/,/g,(m,i,t)=>t[i+1]==='"'?',\n':m)+';\nconst D = {\n'+Object.entries(D).map(([k,a])=>Array.isArray(a)?`${k}: [\n${a.map(x=>JSON.stringify(x)).join(',\n')}\n]`:`${k}: ${JSON.stringify(a)}`).join(',\n')+'\n};';
 const h=fs.readFileSync(__dirname+'/app.html','utf8').replace('/*ENGINE*/',()=>fs.readFileSync(__dirname+'/engine.js','utf8')).replace('/*POWER*/',()=>fs.readFileSync(__dirname+'/power.js','utf8')).replace('/*STUDY*/',()=>fs.readFileSync(__dirname+'/study.js','utf8')).replace('/*MORE*/',()=>fs.readFileSync(__dirname+'/more.js','utf8').replace('/*BOOK*/',()=>fs.readFileSync(__dirname+'/data/book.txt','utf8'))).replace('/*COACH*/',()=>fs.readFileSync(__dirname+'/coach.js','utf8')+'\n'+fs.readFileSync(__dirname+'/report.js','utf8')).replace('/*DATA*/',()=>js);
 fs.writeFileSync(__dirname+'/../web/index.html',h.replace('<!--PWA-->','<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">'));console.log(h.length);

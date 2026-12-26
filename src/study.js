@@ -37,7 +37,8 @@ const nextDrill = k => { const L = D.drills[k], f = L.find(z => !S.done['x' + z.
 function drillList() {
   const c = Report.focus(S.log || []).c, k = DFIT[c];
   $('list').innerHTML = (k ? `<a class="aim" href="#drill-${k}"><small>요즘 판에서 자주 나온 실수: ${Report.CAT[c][0]}</small><b>${DK[k][1]} 풀기</b><span>${DK[k][2]}</span></a>` : '') + `<div class="mix"><a href="#drill-mix">유형 모르고 섞어 풀기</a></div>`
-    + DT.map(([n, L]) => `<div><h2>${n}</h2><div class="rows">${L.map(x => { const a = dDone(x[0]), b = D.drills[x[0]].length; return `<a href="#drill-${x[0]}" class="${a === b ? 'ok' : ''}"><h3>${x[1]}</h3><p>${x[2]}</p><em>${a}/${b}</em></a>`; }).join('')}</div></div>`).join('');
+    + DT.map(([n, L]) => `<div><h2>${n}</h2><div class="rows">${L.map(x => { const a = dDone(x[0]), b = D.drills[x[0]].length; return `<a href="#drill-${x[0]}" class="${a === b ? 'ok' : ''}"><h3>${x[1]}</h3><p>${x[2]}</p><em>${a}/${b}</em></a>`; }).join('')}</div></div>`).join('')
+    + `<div><h2>익숙해지면</h2><div class="rows"><a href="#tactics"><h3>어려운 문제</h3><p>체크도 잡기도 아닌 수까지 나와요</p><em>${num('t', D.tactics.length)}/${D.tactics.length}</em></a></div></div>`;
 }
 async function drill(b) {
   const mix = b === 'mix', ks = Object.keys(DK); if (!mix && !DK[b]) return go('drill');

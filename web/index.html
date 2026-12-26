@@ -92,7 +92,7 @@ main{max-width:760px;margin:auto;padding:0 16px;min-height:calc(100svh - env(saf
 .cp{display:flex;align-items:center;min-width:0;overflow:hidden}.cp img{width:30px;height:32px;object-fit:contain;margin:-6px -9px -2px;flex:none}.cp img:first-child{margin-left:-5px}.cp img:last-child{margin-right:-5px}.cp .g2{margin-left:-4px}.cp+small{margin-left:4px}.pl b{white-space:nowrap}.pl time.low{color:#ff8a7c}
 .tcs{display:grid;gap:10px;justify-items:center}.tcs .opt{justify-content:center}.tcs p{font-size:14px;color:var(--dim);text-align:center;word-break:keep-all;margin:0}
 @media(max-height:740px){.play:not(.mt) #mvs{display:none}.mt #say .dm{display:none}.play.mt #say{min-height:44px}}
-@media(min-width:1160px){.play #mvs{position:absolute;left:calc(50% + 300px);top:60px;bottom:90px;width:270px;height:auto;flex-wrap:wrap;align-content:start;background:var(--card);border-radius:18px;padding:10px}.play #mvs #ml{order:-1;flex:0 0 100%;height:calc(100% - 50px);display:block;overflow:hidden auto}.play #ml div{display:grid;grid-template-columns:34px 1fr 1fr;padding:1px 0}.play #ml button,.play #ml span{text-align:left}.play #ml u{display:inline}.play #mvs .ar{flex:1}}
+.side #mvs{position:absolute;left:calc(50% + var(--half) + 24px);top:60px;bottom:90px;width:var(--mw);height:auto;flex-wrap:wrap;align-content:start;background:var(--card);border-radius:18px;padding:10px}.side #mvs #ml{order:-1;flex:0 0 100%;height:calc(100% - 50px);display:block;overflow:hidden auto}.side #ml div{display:grid;grid-template-columns:34px 1fr 1fr;padding:1px 0}.side #ml button,.side #ml span{text-align:left}.side #ml u{display:inline}.side #mvs .ar{flex:1}
 /* 오프닝 목록: 이름 옆에 지표 세 칸 */
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:99px;padding:4px}.tabs button{min-height:48px;border-radius:99px;font:400 20px Jua,sans-serif;color:var(--dim)}.tabs [aria-selected=true]{background:var(--white);color:var(--wink)}
 .ot{display:grid;grid-template-columns:minmax(0,1fr) 50px 50px 46px;background:var(--card);border-radius:20px;padding:4px 14px}.ot>*{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center}.ot>a{padding:12px 0;border-top:1px solid #ffffff14}.ot h3{font:600 17px/1.35 "IBM Plex Sans KR",sans-serif;word-break:keep-all}.ot p{font-size:14px;color:var(--dim)}.ot .ok h3::before{content:"✓ ";color:var(--gold)}.ot b{font-size:15px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}.ot b.hi{color:#a9d18e}.ot b.top{color:var(--gold)}.ot b.lo{color:var(--dim);font-weight:500}.oh span,.oh button{font-size:13px;color:var(--dim);text-align:center;min-height:44px;display:grid;place-items:center;font-weight:500}.oh span:first-child{justify-items:start}.oh [aria-pressed=true]{color:var(--gold);font-weight:700}.oh [aria-pressed=true]::after{content:"▾";line-height:.5}
@@ -126,6 +126,7 @@ main{max-width:760px;margin:auto;padding:0 16px;min-height:calc(100svh - env(saf
 .ti{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:14px}.ti div{display:grid;justify-items:center;gap:1px}.tm p{margin:12px 0 0}.tm .ti{margin-top:4px}.tm .ti b{font-size:22px}.ti b{font:400 27px/1.1 Jua,sans-serif;font-variant-numeric:tabular-nums}.ti span{font-size:13.5px;color:var(--dim)}
 .tr{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;gap:6px;margin:4px 0 8px}.tr div{display:grid;justify-items:center;gap:3px}.tr em{font-style:normal;font-size:13px;font-weight:700;color:var(--dim)}.tr i{width:100%;max-width:34px;border-radius:7px;background:#ffffff33}.tr i.z{background:#8fbf73}.tr .on i:not(.z){background:var(--gold)}.tr .on em{color:var(--gold)}.tr span{font-size:12.5px;color:var(--dim);white-space:nowrap}.fix .nr{font-size:15px;color:var(--dim);text-align:center}.re{color:var(--gold);font-weight:700;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;padding:8px 0}
 .ls{display:grid;gap:14px}.ls:empty{display:none}#bkr:empty{display:none}.ln2{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:baseline}.ln2>b{font-size:14px;color:var(--dim);font-weight:500}.ln2 p{margin:0!important}.ln2 strong{color:var(--gold)}.ch{display:flex;flex-wrap:wrap;gap:8px}.ch a{min-height:44px;display:grid;place-items:center;padding:4px 14px;border-radius:99px;background:#ffffff14;font-size:15px;font-weight:600}.go .tx2{background:none;color:var(--dim);font-weight:500}.cv polygon{fill:var(--gold);opacity:.16}.cv polyline{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round}.cv .mid{stroke:var(--dim);stroke-width:1;stroke-dasharray:3 4;opacity:.6}.cv circle{fill:var(--hot);stroke:var(--card);stroke-width:2}.cx{display:flex;justify-content:space-between;font-size:13px}.fix{box-shadow:inset 0 0 0 2px var(--gold)}#list .fix h2{font-size:26px;color:var(--gold)}.how b{display:block;font-size:14px;color:var(--dim);font-weight:500}.how{font-weight:600}.go{display:grid;gap:8px}.go a,.next{display:grid;place-items:center;min-height:48px;padding:8px 14px;border-radius:99px;background:var(--white);color:var(--wink);font-weight:700;text-align:center}.go .main{background:var(--gold)}.tag{color:var(--gold);font-weight:600}.later{color:var(--dim);font-size:15px}#list .dc:empty{min-height:420px}#list .dc small{color:var(--dim);font-size:14px}#list .dc h2{font-size:24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}#list .dc h2 span{font-variant-numeric:tabular-nums}.bd2{display:grid;justify-items:center}#list .dc .mini{position:relative;margin:4px 0 12px}#list .dc .nr{text-align:center;margin:10px 0 0}.rks{display:grid;gap:8px}.rk{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:#ffffff10}.rk>b{font-size:14px;font-weight:600;white-space:nowrap}.rk>b::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#8d7dab}.rk.a3>b::before{background:#3f8f5b}.rk div{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:15px}.rk span{color:var(--dim);white-space:nowrap}.rk .me3{color:var(--ink)}.rk i{font-style:normal;font-size:13px;font-weight:700}.rk em{font-style:normal;font-weight:700;white-space:nowrap}#list .dc svg{position:absolute;inset:0;width:100%;height:100%}#list .dc svg path{fill:none;stroke-width:.17;stroke-linecap:round}#list .dc .a1 path{stroke:#6d5f86}#list .dc .a1 polygon{fill:#6d5f86}#list .dc .a2 path{stroke:#d9483b}#list .dc .a2 polygon{fill:#d9483b}#list .dc .a3 path{stroke:#3f8f5b}#list .dc .a3 polygon{fill:#3f8f5b}#list .dc svg g{opacity:.88}.key{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:14px;color:var(--dim)}.key span::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}.key .a1::before{background:#8d7dab}.key .a2::before{background:#d9483b}.key .a3::before{background:#3f8f5b}#list .rp strong{color:var(--gold)}.goal{padding:0 6px;word-break:keep-all}.goal strong{color:var(--gold)}.bad{padding:14px 18px;margin-bottom:8px}.bad p{color:var(--dim);font-size:15px;margin:2px 0 0}.bad div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.bad div a{min-height:44px;display:grid;place-items:center;padding:4px 14px;border-radius:99px;background:#ffffff14;font-size:15px;font-weight:600}.ok{padding:4px 6px;word-break:keep-all}.none{color:var(--dim);text-align:center;padding:40px 0}.wait{text-align:center;padding:36px 18px}.wait div{height:8px;border-radius:9px;background:#ffffff1c;margin-top:18px;overflow:hidden}.wait i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.nums .rt{box-shadow:inset 0 0 0 2px #e28a4a}.lg{display:flex;gap:16px;justify-content:center;font-size:14px;color:var(--dim)}.lg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;background:var(--gold);vertical-align:-1px}.lg .rt{background:none;box-shadow:inset 0 0 0 2px #e28a4a}
 .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}.nums a{display:grid;place-items:center;height:56px;border-radius:16px;background:var(--card);font:400 20px Jua,sans-serif}.nums a.ok{background:var(--gold);color:var(--wink)}
 .lead,.gd{font-size:15px;color:var(--dim);word-break:keep-all}.lead{margin:0}.gd{margin:0 0 10px}#list h2 small{font:500 14px "IBM Plex Sans KR",sans-serif;color:var(--gold);margin-left:10px}.pk2{margin-bottom:10px}.mix{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.mix a small{font-size:13px;font-weight:500}.mix a{display:grid;place-items:center;min-height:52px;border-radius:99px;background:var(--gold);color:var(--wink);font-weight:700;text-align:center;padding:6px 12px}#list summary{font:400 21px Jua,sans-serif;padding:8px 0;cursor:pointer}#list details .rows{margin-top:8px}.rows{display:grid;gap:8px}.rows a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;background:var(--card);border-radius:18px;padding:13px 16px}.rows h3{font-size:19px}.rows p{grid-column:1;font-size:15px;color:var(--dim);word-break:keep-all}.rows em{grid-area:1/2/3/3;font-style:normal;font-weight:700;font-size:14px;border-radius:99px;padding:4px 10px}.rows a.ok em{background:var(--gold);color:var(--wink)}
 .opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{min-height:48px;padding:8px 18px;border-radius:99px;background:var(--card);font-weight:500}.opt button[aria-pressed=true]{background:var(--white);color:var(--wink);font-weight:700}
@@ -1259,6 +1260,7 @@ const inkCol = k => { const c = k.c || (k.s === k.t ? 'r' : 'y'); return PEN[k.c
 bd.addEventListener('contextmenu', e => e.preventDefault());
 bd.addEventListener('pointerdown', e => {
   if (G.vp) { eat = 1; return live(); }
+  if (G.back) { eat = 1; return G.back(); }
   if (G.pen || e.button === 2 || e.button === 0 && e.ctrlKey && navigator.platform.startsWith('Mac')) { const s = +e.target.closest('label')?.dataset.s; if (s) { const right = !G.pen; ink = { s, t: s, c: G.pen || (e.altKey ? 'b' : e.shiftKey ? 'g' : ''), ctrl: right && e.ctrlKey && e.button === 2 }; eat = 1; } return; }
   if (e.button === 0 && G.ink?.length) { G.ink = []; paint(); }
   eat = 0; const b = e.target.closest('label'); if (!b || e.button) return; const s = +b.dataset.s;
@@ -1305,9 +1307,12 @@ function goPly(i) {
   if (!G.vp) G.keep = marks; G.vi = i; G.vp = new Pos(G.fens[i]); const u = G.ucis[i - 1], sq = x => G.pos.sq(x); marks = u ? { last: [sq(u.slice(0, 2)), sq(u.slice(2, 4))] } : {}; sel = 0;
   draw(i === was + 1 ? new Pos(G.fens[i - 1]).parse(u) : undefined); if (i > was) clack(G.sans[i - 1].includes('x') ? 'x' : '', 0);
 }
+/* 기보를 판 옆에 둘 자리가 있으면 옆에 표로, 없으면 판 아래 한 줄로. 판 크기가 창 높이에 따라 달라져서 잴 때마다 다시 정한다 */
+const beside = () => { const w = $('case').offsetWidth; if (!w) return; const half = Math.max(280, Math.ceil(w / 2)), room = Math.floor(document.documentElement.clientWidth / 2 - half - 40); $('work').style.setProperty('--half', half + 'px'); $('work').style.setProperty('--mw', Math.min(270, room) + 'px'); $('work').classList.toggle('side', room >= 214 && $('app').classList.contains('play')); };
+new ResizeObserver(beside).observe($('case')); addEventListener('resize', beside);
 const took = ds => ds >= 600 ? `${ds / 600 | 0}분 ${Math.round(ds % 600 / 10)}초` : ds >= 100 ? `${Math.round(ds / 10)}초` : `${(ds / 10).toFixed(1)}초`;
 function strip() {
-  const E = $('mvs'), n = G.ucis.length, on = G.vi ?? n, k = `${n}/${on}/${G.sans.at(-1)}/${G.on}`; E.hidden = !n; if (E.dataset.k === k || !n) return; E.dataset.k = k;
+  beside(); const E = $('mvs'), n = G.ucis.length, on = G.vi ?? n, k = `${n}/${on}/${G.sans.at(-1)}/${G.on}`; E.hidden = !n; if (E.dataset.k === k || !n) return; E.dataset.k = k;
   const f = new Pos(G.fens[0]); let no = f.full, h = '', b = f.t < 0; const btn = i => `<button type="button" data-i="${i + 1}" class="${i + 1 === on ? 'on' : ''}">${G.sans[i]}${G.sp?.[i] ? `<u>${took(G.sp[i])}</u>` : ''}</button>`;
   for (let i = 0; i < n;) { h += `<div><i>${no++}.</i>${b ? '<span>...</span>' : btn(i++)}${i < n ? btn(i++) : ''}</div>`; b = false; }
   E.innerHTML = `<button type="button" class="ar" data-d="-1" aria-label="이전 수" ${on ? '' : 'disabled'}>‹</button><div id="ml">${h}</div>${G.vp ? '<button type="button" class="nw" data-d="9999">현재</button>' : ''}<button type="button" class="ar" data-d="1" aria-label="다음 수" ${G.vp ? '' : 'disabled'}>›</button>`;
@@ -1335,6 +1340,30 @@ const rep = () => { const k = G.fens.at(-1).split(' ').slice(0, 4).join(' '); re
 async function wrong(m, a, b) { // 틀린 수를 잠깐 보여 주고 되돌린다
   const t = tok; busy = true; G.miss = 1; push(m); await wait(260); if (t !== tok) return; fx('no'); say(a, b); await wait(620); if (t !== tok) return; pop(); busy = false;
 }
+/* 문제에서 다른 수를 뒀을 때: 엔진으로 상대의 가장 강한 응수를 찾아 판에서 보여 주고, 왜 답이 아닌지 말한다. 다시 두기를 누르거나 판을 누를 때까지 기다린다
+   goal: mate | win | safe, th: 막아야 할 위협, back: 응수를 못 찾았을 때 쓸 응수, onMiss: 정말 틀렸을 때, show: 정답 보기, menu: 되돌린 뒤 버튼과 글 */
+async function whyNot(m, { goal, th, reply, onMiss, show, menu, tip }) {
+  const t = tok, f = G.pos.fen(), u = G.pos.uci(m); busy = true; push(m); const af = G.pos.fen(), was = G.pos.end(); say('확인하는 중이에요');
+  const L = was ? null : await Promise.race([Coach.look(an, f, u, 600), wait(9000)]).catch(() => null); if (t !== tok) return;
+  const cp = L ? L.cp : null, R = (L ? L.ln.slice(1).map(x => x.uci) : reply ? [reply] : []), a = R[0] && G.pos.parse(R[0]), s = a ? G.pos.san(a) : '', cap = a ? Math.abs(G.pos.b[to(a)]) : 0, king = a && Math.abs(G.pos.b[from(a)]) === 6, chk = G.pos.inCheck(), P = x => Coach.ro(x);
+  const far = cp < -9000 && cp > -9996, T = a ? Coach.tale(af, R, L ? far ? 2000 : -cp : 0) : '', hit = goal === 'safe' && R[0] === th, o = R.length > 1 ? Coach.outcome(Coach.line(af, R.slice(0, 8)), G.pos.t) : null, lose = o && o.gain >= 1 && cp < -60 ? o.gain : 0; let h = '더 좋은 수가 있어요', x;
+  const near = cp !== null && (goal === 'safe' ? cp > -60 && !hit : cp >= 200);
+  if (was) x = '이 수를 두면 무승부가 돼요.';
+  else if (!a) { h = '답이 아니에요'; x = tip; }
+  else if (cp !== null && cp <= -9996 || s.includes('#')) { h = '위험해요'; x = T || `상대가 ${P(s)} 체크메이트해요.`; }
+  else if (hit) { h = '위험해요'; x = '상대의 위협을 막지 못했어요. ' + (T || `상대가 ${P(s)} 공격해요.`); }
+  else if (goal === 'mate') {
+    h = near ? '이기는 수지만 체크메이트는 아니에요' : '체크메이트가 아니에요';
+    x = !chk ? `체크가 아니라서 상대가 ${P(s)} 대응할 수 있어요.` : cap ? `상대가 ${P(s)} 체크한 기물을 잡을 수 있어요.`.replace('체크한 기물을', G.pos.name(to(a)) === u.slice(2, 4) ? '체크한 기물을' : `${G.pos.name(to(a))} ${KO1[cap]}`) : king ? `킹이 ${P(G.pos.name(to(a)))} 피할 수 있어요.` : `상대가 ${P(s)} 체크를 막을 수 있어요.`; if (s === 'O-O' || s === 'O-O-O') x = '상대가 캐슬링으로 피할 수 있어요.';
+  }
+  else if (near) { h = goal === 'safe' ? '막기는 했어요' : '좋은 수지만 답은 아니에요'; x = (goal === 'safe' ? '크게 나쁘지 않지만, 더 유리한 수가 있어요. ' : '지금도 유리하지만, 더 큰 이득을 얻는 수가 있어요. ') + (T || `상대의 최선은 ${s}예요.`.replace(/(\S+)예요\.$/, (_, v) => v + (Coach.eul(v).endsWith('을') ? '이에요.' : '예요.'))); }
+  else x = T || `상대가 ${P(s)} 받아요. ${Coach.phrase(G.pos, a)} ${lose ? `이어지는 교환에서 내가 ${lose}점을 잃어요.` : cp !== null && cp < -120 ? '그 뒤로는 내가 불리해요.' : '그러면 이득이 남지 않아요.'}`;
+  if (!near) onMiss?.(); fx('no'); const base = G.ucis.length; if (a) push(a); let k = 1; busy = false; G.on = false; const on = $('ask').textContent; $('ask').textContent = h;
+  const back = () => { G.back = null; while (G.ucis.length >= base) pop(); G.on = true; $('ask').textContent = on; menu(); };
+  const btn = () => acts([show ? ['정답 보기', () => { onMiss?.(); back(); show(); }] : null, k < Math.min(R.length, 5) && !G.pos.end() ? ['이어지는 수', () => { push(G.pos.parse(R[k++])); say('', x + `<br><small class="dm">이어지는 수: ${G.sans.slice(base).join(' ')}</small>`); btn(); }] : null, ['다시 두기', back, 'main']]);
+  G.back = back; say('', x); btn();
+}
+const KO1 = ['', '폰을', '나이트를', '비숍을', '룩을', '퀸을', '킹을'];
 const about = (n, t) => { const T = ['유래', '특징', '왜 두나요', '기억할 점']; note.n = n || null; note.t = t || ''; $('bg').innerHTML = n ? n.map((x, i) => x && `<div class="${i === 3 ? 'mem' : ''}"><dt>${T[i]}</dt><dd>${x}</dd></div>`).join('') : ''; };
 const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
 
@@ -1342,23 +1371,23 @@ const nextOf = (k, n, i) => { for (let d = 1; d < n; d++) { const j = (i + d) % 
 
 /* ---------- 미들게임 전술 ---------- */
 const THEME = { mate: ['체크메이트', '체크메이트로 끝냈어요.'], fork: ['포크', '한 기물로 둘을 동시에 공격했어요.'], sac: ['희생', '기물을 희생해서 더 큰 이득을 얻었어요.'], quiet: ['콰이어트 무브', '체크도 잡기도 아닌 수가 가장 강했어요.'], win: ['기물 이득', '기물 이득을 봤어요.'] };
+const altSay = y => `이 수도 정답이에요. 원래 답은 ${y}${Coach.eul(y).endsWith('을') ? '이었어요' : '였어요'}.`;
 async function tactic(i) {
   const z = D.tactics[i], side = z.f.split(' ')[1] === 'w' ? 1 : -1;
   let k = 0; const total = (z.m.length + 1) / 2, who = side > 0 ? '백' : '흑';
   set(z.pre || z.f, side, { hint: 0,
     async user(m) {
       const p = G.pos, t = tok, u = p.uci(m); p.make(m); const mate = p.end() === 'mate'; p.undo();
-      if (u !== z.m[k] && !mate) return wrong(m, '더 강한 수가 있어요', '체크, 잡기, 공격 순서로 다시 확인하세요.');
-      push(m); k++; G.hint = 0;
-      if (mate || k >= z.m.length) {
-        G.on = false; fx('yes'); done('t' + i); const [a, b] = THEME[z.th]; about(D.theme[z.th], a); G.q = 1; say(a, b); $('ask').textContent = '정답입니다'; tally();
+      const alt = z.a?.[k]?.includes(u); if (u !== z.m[k] && !mate && !alt) return whyNot(m, { goal: z.th === 'mate' ? 'mate' : 'win', tip: '체크, 잡기, 공격 순서로 다시 확인하세요.', menu, show: () => arrow(G.pos.parse(z.m[k])) });
+      const best = alt ? p.san(p.parse(z.m[k])) : ''; push(m); k++; G.hint = 0;
+      if (mate || alt || k >= z.m.length) {
+        G.on = false; fx('yes'); done('t' + i); const [a, b] = THEME[z.th]; about(D.theme[z.th], a); G.q = 1; say(a, alt ? altSay(best) : b); $('ask').textContent = '정답입니다'; tally();
         return acts([G.pos.end() ? null : ['여기서 이어 두기', () => cont()], ['다시 풀기', () => tactic(i)], ['다음 퍼즐', () => go('tactics-' + (nextOf('t', D.tactics.length, i) + 1)), 'main']]);
       }
       busy = true; say('맞아요', '아직 끝나지 않았어요. 이어서 두세요.'); await wait(450); if (t !== tok) return; push(G.pos.parse(z.m[k++])); busy = false;
     } });
   $('ask').textContent = `${who}으로 최선의 수 찾기`;
-  say('최선의 수를 찾으세요', total > 1 ? `${total}수 퍼즐이에요.` : '1수 퍼즐이에요.');
-  acts([['힌트', () => { if (busy || !G.on) return; const m = G.pos.parse(z.m[k]); if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); say('힌트', '표시한 기물로 두세요.'); } }], ['처음부터', () => tactic(i)]]);
+  const menu = () => { say('최선의 수를 찾으세요', total > 1 ? `${total}수 퍼즐이에요.` : '1수 퍼즐이에요.'); acts([['힌트', () => { if (busy || !G.on) return; const m = G.pos.parse(z.m[k]); if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); say('힌트', '표시한 기물로 두세요.'); } }], ['처음부터', () => tactic(i)]]); }; menu();
   if (z.pre) { const t = tok; busy = true; await wait(500); if (t !== tok) return; push(G.pos.parse(z.last)); busy = false; }
 }
 
@@ -1869,7 +1898,7 @@ function route() {
   if (!$('login').hidden || !$('pwf').hidden || !$('nkf').hidden || !$('hi').hidden) return;
   if (location.hash.startsWith('#join')) { const c = codeOf(location.hash); if (!c || !me?.duel) return go(''); history.replaceState(null, '', '#duel'); route(); return joinOpen(c); }
   const h = location.hash.slice(1), [a, b] = h.split('-'), tr = TR.find(t => t[0] === a), i = Math.max(0, Math.min((tr ? tr[5]().length : 1) - 1, (+b || 1) - 1));
-  const home = !tr && !['game', 'asked', 'lab', 'report', 'scene', 'match', 'me', 'duel', 'past'].includes(a), list = tr ? !b : ['asked', 'report', 'match', 'me'].includes(a) || a === 'game' && b !== 'play' || a === 'duel' && !b;
+  const home = !tr && !['game', 'asked', 'lab', 'report', 'scene', 'match', 'me', 'duel', 'past'].includes(a), list = tr ? !b || a === 'drill' && b !== 'mix' && !h.split('-')[2] : ['asked', 'report', 'match', 'me'].includes(a) || a === 'game' && b !== 'play' || a === 'duel' && !b;
   tok++; cur = tr || null; $('app').classList.toggle('home', home);
   $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('prof').hidden = h !== 'me-set'; $('work').hidden = list || home; $('ph').hidden = h !== 'game-play'; $('ring').hidden = true; delete $('list').dataset.s; $('cnt').textContent = ''; $('ask').textContent = ''; about(); sheet(false); talk(false); $('wb').hidden = $('foe').hidden = $('mvs').hidden = true; $('mvs').dataset.k = ''; $('app').classList.remove('mt'); $('app').classList.toggle('play', h === 'game-play' || a === 'lab' || a === 'duel' && !!b); $('say').onclick = $('foe').onclick = null; $('say').innerHTML = $('foe').innerHTML = ''; // 앞 화면의 글이 남지 않게
   $('ttl').textContent = tr ? (list || a === 'drill' || a === 'opening' && !+b ? '' : tr[0] === 'basic' || tr[0] === 'opening' || tr[0] === 'endgame' ? (tr[0] === 'opening' ? D.openings[Math.min(D.openings.length, Math.max(1, +b)) - 1] : tr[5]()[i]).name : `${tr[2]} ${i + 1}`) : '';
@@ -1881,7 +1910,7 @@ function route() {
   if (a === 'lab') return lab();
   $('list').onclick = null; if (a === 'scene') return scene(b, h.split('-')[2]); if (a === 'report') return report(+b); if (a === 'match') return match(); if (a === 'me') return mePage(b); if (a === 'past') return replay(+b, +h.split('-')[2] || 0); if (a === 'duel') return b ? duel(b) : duLobby();
   tally();
-  if (a === 'drill') return b ? drill(b) : drillList();
+  if (a === 'drill') return !b ? drillList() : list ? stages(b) : drill(b, +h.split('-')[2] || 0);
   if (a === 'endgame' && !b) return endList();
   if (a === 'opening') return !b ? openList() : +b ? opening(Math.min(D.openings.length, Math.max(1, +b)) - 1) : openRoute(b);
   if (!list) return tr ? { basic, tactics: tactic, endgame }[a](i) : game();
@@ -1914,7 +1943,7 @@ $('list').addEventListener('click', e => {
   }
   const k = b.parentElement.dataset.k, v = b.dataset.v; if (k === 'lvl') S.lvl = +v; if (k === 'col') S.col = v; if (k === 'from') from0 = +v; if (k === 'help') S[v] = helps(v) ? 0 : 1; save(); setup();
 });
-$('back').onclick = () => { buzz(); const h = location.hash.slice(1); go(h.startsWith('scene') ? scFrom || 'report' : h === 'asked' ? 'game' : h.startsWith('report') ? (repFrom || '') : h === 'lab' && S.lab?.past ? 'report-' + S.lab.past : h === 'lab' ? (S.lab?.t?.k.length && S.game ? 'game-play' : 'game') : h === 'game-play' ? '' : h === 'tactics' ? 'drill' : h === 'me-set' ? '' : h === 'me-people' ? 'me-set' : h.includes('-') ? h.split('-')[0] : ''); };
+$('back').onclick = () => { buzz(); const h = location.hash.slice(1); go(h.startsWith('scene') ? scFrom || 'report' : h === 'asked' ? 'game' : h.startsWith('report') ? (repFrom || '') : h === 'lab' && S.lab?.past ? 'report-' + S.lab.past : h === 'lab' ? (S.lab?.t?.k.length && S.game ? 'game-play' : 'game') : h === 'game-play' ? '' : h === 'tactics' ? 'drill' : h === 'me-set' ? '' : h === 'me-people' ? 'me-set' : /^drill-\w+-/.test(h) ? h.slice(0, h.lastIndexOf('-')) : h.includes('-') ? h.split('-')[0] : ''); };
 for (const o of D.openings) { const p = new Pos(START); o.uci = o.line.split(' ').map(s => { const m = p.parse(s), u = p.uci(m); p.make(m); return u; }); }
 let repFrom = ''; addEventListener('hashchange', e => { const o = new URL(e.oldURL).hash.slice(1); if (location.hash.startsWith('#report') && !/^(report|scene|lab|past)/.test(o)) repFrom = /^me/.test(o) ? o : ''; if (location.hash.startsWith('#past')) return route(); route(); });
 /* ---------- 상대: 레이팅 숫자 하나로 세기가 정해진다. 값은 bench/strength.js로 서로 붙여서 맞췄다 ---------- */
@@ -2193,14 +2222,21 @@ let lastMix = '';
 const pickMix = () => { const W = weakness(), E = Object.entries(W).map(([k, x]) => [k, k === lastMix ? x.w * .4 : x.w]); let r = Math.random() * E.reduce((a, x) => a + x[1], 0); const k = (E.find(x => (r -= x[1]) < 0) || E[0])[0]; lastMix = k; return [k, W[k].why]; };
 /* 유형마다 [푼 횟수, 막힌 횟수]. 최근 것이 더 크게 남도록 스무 번이 넘으면 줄인다 */
 const mark = (k, bad) => { const d = S.dm ||= {}, [a, m] = d[k] || [0, 0]; d[k] = a >= 20 ? [a * .75 + 1, m * .75 + bad] : [a + 1, m + bad]; save(); };
-async function drill(b) {
+/* 유형 하나의 문제 목록. 한 번에 맞힌 문제는 'x', 틀렸거나 힌트를 본 문제는 'y'로 남긴다 */
+const nextStage = (k, i) => { const L = D.drills[k]; for (let d = 1; d <= L.length; d++) { const j = (i + d) % L.length; if (!S.done['x' + L[j].i]) return j; } return -1; };
+function stages(k) {
+  if (!DK[k]) return go('drill'); const x = DK[k], L = D.drills[k], n = nextStage(k, -1), left = dDone(k), base = x[5] && D.basics.findIndex(q => q.id === x[5]);
+  $('ask').textContent = x[1]; $('cnt').textContent = `${left}/${L.length}`;
+  $('list').innerHTML = `<div class="go"><a class="main" href="#drill-${k}-${n < 0 ? 1 : n + 1}">${n < 0 ? '1번부터 다시 풀기' : left ? `${n + 1}번부터 이어서 풀기` : '1번부터 풀기'}</a></div><div class="nums">${L.map((z, j) => { const ok = S.done['x' + z.i], re = !ok && S.done['y' + z.i]; return `<a href="#drill-${k}-${j + 1}" class="${ok ? 'ok' : re ? 'rt' : ''}" aria-label="${j + 1}번${ok ? ', 완료' : re ? ', 다시 풀 문제' : ''}">${j + 1}</a>`; }).join('')}</div><div class="lg"><span><i></i>완료</span><span><i class="rt"></i>다시 풀 문제</span></div>` + (base >= 0 && x[5] ? `<a class="old" href="#basic-${base + 1}">${x[1]} 원리 보기</a>` : '');
+}
+async function drill(b, no = 0) {
   const mix = b === 'mix'; if (!mix && !DK[b]) return go('drill');
-  const [k, chose] = mix ? pickMix() : [b, ''], z = nextDrill(k), x = DK[k], safe = k === 'safe'; seen.add(z.i);
-  const mv = safe ? [] : z.m.split(' '), side = (z.f.split(' ')[1] === 'w' ? 1 : -1) * (safe ? 1 : -1), W = [0, 1, 3, 3, 5, 9, 0], NM = ['', '폰을', '나이트를', '비숍을', '룩을', '퀸을', '킹을']; let i = safe ? 0 : 1, clean = true, told = false; const note1 = bad => { if (!told) { told = true; mark(k, bad); } };
-  const cnt = () => { $('cnt').textContent = mix ? '' : `${dDone(k)}/${D.drills[k].length}`; };
-  const next = ['다음 문제', () => drill(b), 'main'], base = x[5] && D.basics.findIndex(q => q.id === x[5]), why = base >= 0 && x[5] ? ['원리 보기', () => go('basic-' + (base + 1))] : null;
-  const fin = extra => { G.on = false; fx('yes'); note1(0); if (clean) done('x' + z.i); cnt(); $('ask').textContent = mix ? `유형: ${x[1]}` : '정답입니다'; say(clean ? '한 번에 맞혔어요' : '맞아요', (mix ? `<strong>${x[1]}</strong>: ${x[2]}<br>` : '') + z.w + (clean ? '' : ' 이 문제는 나중에 다시 나와요.') + (chose ? `<br><small class="dm">${chose}</small>` : '')); acts([['다시 풀기', () => again()], mix ? why : null, next]); };
-  const miss = () => { clean = false; note1(1); };
+  const [k, chose] = mix ? pickMix() : [b, ''], L = D.drills[k], z = mix ? nextDrill(k) : L[Math.max(1, Math.min(L.length, no)) - 1], x = DK[k], safe = k === 'safe'; seen.add(z.i);
+  const mv = safe ? [] : z.m.split(' '), side = (z.f.split(' ')[1] === 'w' ? 1 : -1) * (safe ? 1 : -1), goal = safe ? 'safe' : k[0] === 'm' || k === 'back' ? 'mate' : 'win'; let i = safe ? 0 : 1, clean = true, told = false; const note1 = bad => { if (!told) { told = true; mark(k, bad); } };
+  const cnt = () => { $('cnt').textContent = mix ? '' : `${L.indexOf(z) + 1}번`; };
+  const on = () => { if (mix) return drill(b); const j = nextStage(k, L.indexOf(z)); go(j < 0 || L[j] === z ? 'drill-' + k : `drill-${k}-${j + 1}`); }, next = [mix || !L.every(q => q === z || S.done['x' + q.i]) ? '다음 문제' : '목록으로', on, 'main'], base = x[5] && D.basics.findIndex(q => q.id === x[5]), why = base >= 0 && x[5] ? ['원리 보기', () => go('basic-' + (base + 1))] : null;
+  const fin = extra => { G.on = false; fx('yes'); note1(0); done((clean ? 'x' : 'y') + z.i); cnt(); $('ask').textContent = mix ? `유형: ${x[1]}` : '정답입니다'; say(clean ? '한 번에 맞혔어요' : '맞아요', (extra ? extra + '<br>' : '') + (mix ? `<strong>${x[1]}</strong>: ${x[2]}<br>` : '') + z.w + (clean ? '' : mix ? ' 이 문제는 나중에 다시 나와요.' : ' 한 번에 맞히면 완료돼요.') + (chose ? `<br><small class="dm">${chose}</small>` : '')); acts([['다시 풀기', () => again()], mix ? why : null, next]); };
+  const miss = () => { clean = false; note1(1); if (!S.done['x' + z.i]) S.done['y' + z.i] = 1; };
   const skip = () => { miss(); G.on = false; $('ask').textContent = `유형: ${x[1]}`; say('정답 유형', `<strong>${x[1]}</strong>: ${x[2]}<br>${x[3]}`); acts([['이어서 풀기', () => again()], why, next]); };
   const again = () => { seen.delete(z.i); start(); };
   const start = async () => {
@@ -2209,19 +2245,21 @@ async function drill(b) {
       const u = G.pos.uci(m), t = tok;
       if (safe) {
         if (z.ok.split(' ').includes(u)) { push(m); return fin(); }
-        miss(); const r = z.no.split(' ').find(y => y.startsWith(u) && y.length >= u.length + 4)?.slice(u.length); busy = true; push(m); await wait(420); if (t !== tok) return; fx('no');
-        const a = r && G.pos.parse(r); if (a) { const cap = Math.abs(G.pos.b[to(a)]), s = G.pos.san(a); push(a); const near = !cap && r !== z.th && !s.includes('#'); say(near ? '더 좋은 수가 있어요' : '위험해요', s.includes('#') ? `${s}${Coach.ro(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} 체크메이트예요.` : cap ? `상대가 ${s}${Coach.ro(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} ${NM[cap]} 잡아요.` : r === z.th ? `상대의 위협 ${s}${Coach.eul(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} 막지 못했어요.` : `위협은 막았지만, 상대가 ${s}${Coach.ro(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} 받으면 더 좋은 수보다 손해예요.`); } else say('위험해요', x[3]);
-        await wait(a && !G.pos.end() ? 2600 : 1700); if (t !== tok) return; if (a) pop(); pop(); busy = false; return;
+        const r = z.no.split(' ').find(y => y.startsWith(u) && y.length >= u.length + 4)?.slice(u.length);
+        return whyNot(m, { goal, th: z.th, reply: r, tip: x[3], onMiss: miss, menu, show: () => { arrow(G.pos.parse(z.ok.split(' ')[0])); } });
       }
       const p = G.pos; p.make(m); const mate = p.end() === 'mate'; p.undo();
-      if (u !== mv[i] && !mate) { miss(); return wrong(m, '더 좋은 수가 있어요', mix ? '체크, 잡기, 공격 순서로 다시 확인하세요.' : x[3]); }
-      push(m); i++; G.hint = 0; if (mate || i >= mv.length) return fin();
+      const alt = z.a?.[i]?.includes(u); if (u !== mv[i] && !mate && !alt) return whyNot(m, { goal, tip: mix ? '체크, 잡기, 공격 순서로 다시 확인하세요.' : x[3], onMiss: miss, menu, show: () => arrow(G.pos.parse(mv[i])) });
+      const best = alt ? p.san(p.parse(mv[i])) : ''; push(m); i++; G.hint = 0; if (alt) return fin(altSay(best)); if (mate || i >= mv.length) return fin();
       busy = true; say('맞아요', '이어서 두세요.'); await wait(480); if (t !== tok) return; push(G.pos.parse(mv[i++])); busy = false;
     } });
-    let t = tok; $('ttl').textContent = mix ? '랜덤 퍼즐' : x[1]; cnt(); $('ask').textContent = `${side > 0 ? '백' : '흑'}으로 ${mix ? '가장 좋은 수 찾기' : safe ? '안전한 수 찾기' : k[0] === 'm' || k === 'back' ? '체크메이트하기' : '기물 이득 보기'}`;
-    say(mix ? '최선의 수를 찾으세요' : safe ? '상대의 위협을 막으세요' : '', mix ? (safe ? '상대의 위협이 있을 수도 있어요.' : '유형은 풀고 나면 나와요.') : x[3]);
-    acts([['힌트', () => { if (busy || !G.on) return; miss(); if (safe) { const q = z.th; marks.arrows = [[G.pos.sq(q.slice(0, 2)), G.pos.sq(q.slice(2, 4)), HOT]]; paint(); return say('상대의 위협이에요', '막거나, 피하거나, 지키세요.'); } const m = G.pos.parse(mv[i]); if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); say('이 기물이에요', '한 번 더 누르면 갈 칸도 나와요.'); } }], mix ? null : why, ['건너뛰기', () => mix && G.on ? skip() : drill(b)]]);
+    const t = tok; $('ttl').textContent = mix ? '랜덤 퍼즐' : x[1]; cnt(); $('ask').textContent = `${side > 0 ? '백' : '흑'}으로 ${mix ? '가장 좋은 수 찾기' : safe ? '안전한 수 찾기' : k[0] === 'm' || k === 'back' ? '체크메이트하기' : '기물 이득 보기'}`;
+    menu();
     if (!safe) { busy = true; await wait(500); if (t !== tok) return; push(G.pos.parse(mv[0])); busy = false; }
+  };
+  const menu = () => {
+    say(mix ? '최선의 수를 찾으세요' : safe ? '상대의 위협을 막으세요' : '', mix ? (safe ? '상대의 위협이 있을 수도 있어요.' : '유형은 풀고 나면 나와요.') : x[3]);
+    acts([['힌트', () => { if (busy || !G.on) return; miss(); if (safe) { const q = z.th; marks.arrows = [[G.pos.sq(q.slice(0, 2)), G.pos.sq(q.slice(2, 4)), HOT]]; paint(); return say('상대의 위협이에요', '막거나, 피하거나, 지키세요.'); } const m = G.pos.parse(mv[i]); if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); say('이 기물이에요', '한 번 더 누르면 갈 칸도 나와요.'); } }], mix ? null : why, ['건너뛰기', () => mix && G.on ? skip() : on()]]);
   };
   start();
 }

@@ -77,8 +77,8 @@ async function drill(b) {
       if (safe) {
         if (z.ok.split(' ').includes(u)) { push(m); return fin(); }
         miss(); const r = z.no.split(' ').find(y => y.startsWith(u) && y.length >= u.length + 4)?.slice(u.length); busy = true; push(m); await wait(420); if (t !== tok) return; fx('no');
-        const a = r && G.pos.parse(r); if (a) { const cap = Math.abs(G.pos.b[to(a)]), s = G.pos.san(a); push(a); say('위험해요', s.includes('#') ? `${s}${Coach.ro(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} 체크메이트예요.` : cap ? `상대가 ${s}${Coach.ro(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} ${NM[cap]} 잡아요.` : `상대의 ${s} 다음에 크게 불리해져요.`); } else say('위험해요', x[3]);
-        await wait(1700); if (t !== tok) return; if (a) pop(); pop(); busy = false; return;
+        const a = r && G.pos.parse(r); if (a) { const cap = Math.abs(G.pos.b[to(a)]), s = G.pos.san(a); push(a); const near = !cap && r !== z.th && !s.includes('#'); say(near ? '더 좋은 수가 있어요' : '위험해요', s.includes('#') ? `${s}${Coach.ro(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} 체크메이트예요.` : cap ? `상대가 ${s}${Coach.ro(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} ${NM[cap]} 잡아요.` : r === z.th ? `상대의 위협 ${s}${Coach.eul(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} 막지 못했어요.` : `위협은 막았지만, 상대가 ${s}${Coach.ro(s.replace(/[#+]/g, '')).slice(s.replace(/[#+]/g, '').length)} 받으면 더 좋은 수보다 손해예요.`); } else say('위험해요', x[3]);
+        await wait(a && !G.pos.end() ? 2600 : 1700); if (t !== tok) return; if (a) pop(); pop(); busy = false; return;
       }
       const p = G.pos; p.make(m); const mate = p.end() === 'mate'; p.undo();
       if (u !== mv[i] && !mate) { miss(); return wrong(m, '더 좋은 수가 있어요', mix ? '체크, 잡기, 공격 순서로 다시 확인하세요.' : x[3]); }

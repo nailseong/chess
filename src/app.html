@@ -872,7 +872,7 @@ const COLS = [['sage', '세이지', '#FEFAE0', '#CCD5AE'], ['harmony', '하모�
 const tint = () => { document.documentElement.dataset.b = COLS.some(c => c[0] === S.col2) ? S.col2 : 'sage'; };
 $('cols').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.col2 = b.dataset.c; save(); tint(); nav(); };
 function nav() {
-  $('out').hidden = !me; if (me) $('out').innerHTML = '<span></span> · <span id="sy"></span> · ' + (me.guest ? '<u id="mynk">별명 바꾸기</u> · <u id="mydel">계정 지우기</u> · ' : ('own' in me ? `<u id="mypw">비밀번호 ${me.own ? '바꾸기' : '정하기'}</u> · ` : '') + (me.google ? me.linked ? '구글 연결됨 · ' : '<u id="myg">구글 연결</u> · ' : '')) + '<u id="bye">로그아웃</u>', $('out').firstChild.textContent = me.name, tell(link1 || '기록 확인 중');
+  $('out').hidden = !me; if (me) $('out').innerHTML = '<span></span> · <span id="sy"></span> · ' + (me.guest ? '<u id="mynk">별명 바꾸기</u> · <u id="mydel">계정 지우기</u> · ' : ('own' in me && (me.own || !me.linked) ? `<u id="mypw">비밀번호 ${me.own ? '바꾸기' : '정하기'}</u> · ` : '') + (me.google ? me.linked ? '구글 연결됨 · ' : '<u id="myg">구글 연결</u> · ' : '')) + '<u id="bye">로그아웃</u>', $('out').firstChild.textContent = me.name, tell(link1 || '기록 확인 중');
   $('prev').hidden = !window.claude;
   $('cols').innerHTML = COLS.map(([k, n, a, b]) => `<button data-c="${k}" aria-label="${n}" aria-pressed="${k === document.documentElement.dataset.b}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i></button>`).join('');
   $('snd').innerHTML = `기물 소리 <b>${S.snd === 0 ? '꺼짐' : '켜짐'}</b>`; $('snd').setAttribute('aria-pressed', S.snd !== 0);

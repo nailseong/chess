@@ -866,7 +866,7 @@ public class Chess {
         void need(char c) { if (!eat(c)) throw new IllegalArgumentException("json " + i); }
 
         Object value(int d) {
-            if (d > 32) throw new IllegalArgumentException("deep");
+            if (d > 1500) throw new IllegalArgumentException("deep");
             if (eat('{')) { Map<String, Object> m = new LinkedHashMap<>(); if (eat('}')) return m; do { need('"'); String k = str(); need(':'); m.put(k, value(d + 1)); } while (eat(',')); need('}'); return m; }
             if (eat('[')) { List<Object> l = new ArrayList<>(); if (eat(']')) return l; do l.add(value(d + 1)); while (eat(',')); need(']'); return l; }
             if (eat('"')) return str();

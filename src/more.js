@@ -77,7 +77,7 @@ function mePage(sub) {
   if (sub === 'people') { // 주인만 보는 화면
     if (!me?.owner) return go('me'); const t = tok, HOW = { google: '구글', linked: '구글 연결', own: '자기 비밀번호', shared: '같이 쓰는 비밀번호' }; E.innerHTML = '<p class="none">불러오는 중이에요…</p>';
     api('api/people', { cache: 'no-store', ms: 10000 }).then(async x => { if (t !== tok) return; if (!x.ok) throw 0; const L = (await x.json()).people, row = p => `<div class="ppl"><b>${esc(p.name || '별명 없음')}</b><span class="${p.how === 'shared' ? 'dn' : ''}">${HOW[p.how]}</span><em>${p.devices ? `기기 ${p.devices}대` : p.at ? '로그아웃함' : '로그인한 적 없음'}${p.at ? `, ${day(p.at)}` : ''}</em></div>`, g = L.filter(p => p.guest);
-      E.innerHTML = `<div class="card2"><h2>등록한 이름</h2>${L.filter(p => !p.guest).map(row).join('')}</div>${L.some(p => p.how === 'shared') ? '<p class="gd">빨간 글씨는 같이 쓰는 비밀번호로 아직 들어갈 수 있는 이름이에요.</p>' : ''}<div class="card2"><h2>구글로 시작한 사람 ${g.length}명</h2>${g.map(row).join('') || '<p class="none">아직 없어요.</p>'}</div>`; }).catch(() => { if (t === tok) E.innerHTML = '<p class="none">불러오지 못했어요. 맥미니 서버가 새 버전이 되기 전일 수 있어요. 5분쯤 뒤에 다시 열어 주세요.</p>'; }); return;
+      E.innerHTML = `<div class="card2"><h2>등록한 이름</h2>${L.filter(p => !p.guest).map(row).join('')}</div>${L.some(p => p.how === 'shared') ? '<p class="gd">빨간 글씨는 같이 쓰는 비밀번호로 아직 들어갈 수 있는 이름이에요.</p>' : ''}<div class="card2"><h2>구글로 시작한 사람 ${g.length}명</h2>${g.map(row).join('') || '<p class="none">아직 없어요.</p>'}</div>`; }).catch(() => { if (t === tok) E.innerHTML = '<p class="none">불러오지 못했어요. 서버가 새 버전이 되기 전일 수 있어요. 5분쯤 뒤에 다시 열어 주세요.</p>'; }); return;
   }
   if (sub === 'set') { E.innerHTML = top; tabs(); prof(); return; }
   if (sub === 'games') {
@@ -123,7 +123,7 @@ async function pushDo(k) {
   try {
     if (k === 'on') await pushOn(); if (k === 'off') { await pushPost('off').catch(() => {}); await pushSub.unsubscribe(); pushSub = null; }
     if (k === 'test') { const { code } = await pushPost('test'); pushMsg = code >= 200 && code < 300 ? '보냈어요. 앱을 닫으면 더 잘 보여요.' : `보내지 못했어요(${code}). 알림을 껐다가 다시 켜 주세요.`; if (code === 404 || code === 410 || code === 0) { await pushSub.unsubscribe(); pushSub = null; } }
-  } catch (e) { pushMsg = e.message === '404' ? '맥미니의 서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 해 주세요.' : '연결하지 못했어요. 다시 눌러 주세요.'; }
+  } catch (e) { pushMsg = e.message === '404' ? '서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 해 주세요.' : '연결하지 못했어요. 다시 눌러 주세요.'; }
   if (location.hash === '#duel') { $('list').dataset.s = ''; duLobby(); }
 }
 const pushClear = tag => navigator.serviceWorker?.ready.then(r => r.getNotifications({ tag })).then(L => L.forEach(n => n.close())).catch(() => {});
@@ -137,7 +137,7 @@ const duFile = d => { if (d.st !== 'over' || d.u.length < 2) return; const s = s
 async function duPoll() { // 어느 화면에 있든 신청과 내 차례를 알려 준다
   clearTimeout(duT); if (plain || !me?.duel || !$('login').hidden) return; const on = /^#duel-/.test(location.hash);
   if (!document.hidden && !on) {
-    try { DU = await duGet(); duErr = ''; } catch (e) { duErr = e.message === 'old' ? '맥미니의 서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 와 주세요.' : '맥미니에 연결할 수 없어요.'; }
+    try { DU = await duGet(); duErr = ''; } catch (e) { duErr = e.message === 'old' ? '서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 와 주세요.' : '서버에 연결할 수 없어요.'; }
     if (DU && me) { DU.games.forEach(duFile); const c = DU.games.find(called) || DU.games.find(myTurn), k = c ? c.id + c.st + c.u.length : ''; $('ring').hidden = !c || !$('home').hidden || location.hash === '#duel'; if (c) { $('ring').textContent = called(c) ? `${foeOf(c)}: 한 판 두자고 해요` : `${gwa(foeOf(c))} 두는 판, 내 차례예요`; $('ring').href = '#duel-' + c.id; if (k !== rang) { clack('', 0); buzz(30); } } rang = k; try { c ? navigator.setAppBadge?.(1) : navigator.clearAppBadge?.(); } catch {} }
     if (!$('home').hidden) homeDuel(); if (location.hash === '#duel') duLobby(true);
   }
@@ -150,11 +150,11 @@ const JOIN = 'pocket-chess-join', codeOf = h => /^#join-([0-9a-f]{16})$/.exec(h)
 const peek = async c => { const x = await api('api/invite/' + c, { cache: 'no-store', ms: 8000 }), j = await x.json(); return x.ok ? j : { error: j.error }; };
 const joinSoon = () => { try { const j = JSON.parse(kv.get(JOIN)); kv.set(JOIN, null); return j && Date.now() - j.t < 3600000 ? j.c : null; } catch { return null; } };
 const joinGate = async () => { const c = codeOf(location.hash); if (c) kv.set(JOIN, JSON.stringify({ c, t: Date.now() })); const k = c || (() => { try { const j = JSON.parse(kv.get(JOIN)); return Date.now() - j.t < 3600000 ? j.c : ''; } catch { return ''; } })(); if (!k) return; try { const j = await peek(k); if (me || $('login').hidden || $('lm').textContent) return; $('lm').textContent = j.error || (j.open ? `${j.name} 님이 한 판 두자고 해요. 들어오면 바로 둘 수 있어요.` : '이미 다른 사람이 들어간 초대예요.'); } catch {} };
-const joinOpen = async c => { inv = { c }; duLobby(); try { inv = { c, ...await peek(c) }; } catch { inv = { c, error: '맥미니에 연결할 수 없어요. 링크를 다시 열어 주세요.' }; } if (location.hash === '#duel') duLobby(); };
+const joinOpen = async c => { inv = { c }; duLobby(); try { inv = { c, ...await peek(c) }; } catch { inv = { c, error: '서버에 연결할 수 없어요. 링크를 다시 열어 주세요.' }; } if (location.hash === '#duel') duLobby(); };
 const linkOf = d => `${location.origin}${location.pathname}#join-${d.code}`;
 async function sendLink(d, b) { const url = linkOf(d); try { if (navigator.share) { await navigator.share({ title: '체스', text: `${me.name} 님이 체스 한 판 두자고 해요.`, url }); return; } } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); if (b) b.textContent = '링크를 복사했어요'; } catch { duErr = ''; about(null, '초대 링크'); $('bg').textContent = url; sheet(true); } }
 function duLobby(quiet) {
-  const E = $('list'); if (!DU) { E.innerHTML = `<p class="none">${plain ? '이 화면은 미리보기라 친구랑 둘 수 없어요.' : duErr || '맥미니에 연결하는 중이에요…'}</p>`; if (!quiet) duPoll(); return; }
+  const E = $('list'); if (!DU) { E.innerHTML = `<p class="none">${plain ? '이 화면은 미리보기라 친구랑 둘 수 없어요.' : duErr || '서버에 연결하는 중이에요…'}</p>`; if (!quiet) duPoll(); return; }
   const w = DU.games.find(d => d.id === waitId); if (w?.st === 'on') { waitId = ''; return go('duel-' + w.id); }
   const live = DU.games.filter(d => ['open', 'ask', 'on'].includes(d.st)), o = (k, t, L) => `<div><h2>${t}</h2><div class="opt" data-d="${k}">${L.map(([n, v]) => `<button data-v="${v}" aria-pressed="${duO[k] === v}">${n}</button>`).join('')}</div></div>`;
   const J = inv ? `<div class="card2 du"><b>${inv.error ? '초대' : inv.name ? `${esc(inv.name)} 님의 초대` : '초대를 확인하는 중이에요…'}</b><p>${esc(inv.error || (!inv.name ? '' : inv.open ? `한 판 두자고 해요. 나는 ${inv.side === 'w' ? '백' : '흑'}` : '이미 시작한 초대예요.'))}</p><div class="go">${inv.name ? `<a class="main" data-join="${inv.c}">${inv.open ? '받고 시작하기' : '판 열기'}</a>` : ''}<a data-shut="1">닫기</a></div></div>` : '';
@@ -200,5 +200,5 @@ function duel(id) {
     for (;;) { const ok = await send({ act: 'move', u, n, end, san }); if (t !== tok) return; if (ok !== null) break; late++; draw2(); await wait(1500); if (t !== tok) return; } sending = false;
   };
   const tick = setInterval(() => { if (t !== tok) return clearInterval(tick); if (d?.clk && d.st === 'on') for (const e of document.querySelectorAll('.pl time')) { const l = left(+e.dataset.s); e.textContent = clock(l); e.classList.toggle('low', l < 20000); } }, 200);
-  (async () => { while (t === tok) { if (!sending && !document.hidden) try { const x = await duGet('/' + id); if (t !== tok) return; if (!sending) { const l = late; late = 0; take(x); if (l > 2) draw2(); } } catch (e) { if (t !== tok) return; if (e.message === '404') { $('foe').innerHTML = ''; say('없는 판이에요', ''); return; } late++; if (d && late === 3) draw2(); if (!d) $('foe').innerHTML = '<p>맥미니에 연결할 수 없어요. 다시 시도하는 중이에요…</p>'; } await wait(d?.st === 'over' || d?.st === 'no' ? 5000 : 1200); } })();
+  (async () => { while (t === tok) { if (!sending && !document.hidden) try { const x = await duGet('/' + id); if (t !== tok) return; if (!sending) { const l = late; late = 0; take(x); if (l > 2) draw2(); } } catch (e) { if (t !== tok) return; if (e.message === '404') { $('foe').innerHTML = ''; say('없는 판이에요', ''); return; } late++; if (d && late === 3) draw2(); if (!d) $('foe').innerHTML = '<p>서버에 연결할 수 없어요. 다시 시도하는 중이에요…</p>'; } await wait(d?.st === 'over' || d?.st === 'no' ? 5000 : 1200); } })();
 }

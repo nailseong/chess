@@ -36,18 +36,31 @@ let seen = new Set();
 const nextDrill = k => { const L = D.drills[k], f = L.find(z => !S.done['x' + z.i] && !seen.has(z.i)); if (f) return f; for (const z of L) seen.delete(z.i); return L.find(z => !S.done['x' + z.i]) || L[Math.random() * L.length | 0]; };
 function drillList() {
   const c = Report.focus(S.log || []).c, k = DFIT[c];
-  $('list').innerHTML = (k ? `<a class="aim" href="#drill-${k}"><small>요즘 판에서 자주 나온 실수: ${Report.CAT[c][0]}</small><b>${DK[k][1]} 풀기</b><span>${DK[k][2]}</span></a>` : '') + `<div class="mix"><a href="#drill-mix">유형 모르고 섞어 풀기</a></div>`
+  $('list').innerHTML = (k ? `<a class="aim" href="#drill-${k}"><small>요즘 판에서 자주 나온 실수: ${Report.CAT[c][0]}</small><b>${DK[k][1]} 풀기</b><span>${DK[k][2]}</span></a>` : '') + `<div class="mix"><a href="#drill-mix">유형 모르고 섞어 풀기<small>자주 틀리는 유형이 더 많이 나와요</small></a></div>`
     + DT.map(([n, L]) => `<div><h2>${n}</h2><div class="rows">${L.map(x => { const a = dDone(x[0]), b = D.drills[x[0]].length; return `<a href="#drill-${x[0]}" class="${a === b ? 'ok' : ''}"><h3>${x[1]}</h3><p>${x[2]}</p><em>${a}/${b}</em></a>`; }).join('')}</div></div>`).join('')
     + `<div><h2>익숙해지면</h2><div class="rows"><a href="#tactics"><h3>어려운 문제</h3><p>체크도 잡기도 아닌 수까지 나와요</p><em>${num('t', D.tactics.length)}/${D.tactics.length}</em></a></div></div>`;
 }
+/* 섞어 풀기에서 유형을 고르는 무게. 총평에서 나온 실수와, 전술에서 막힌 비율이 높은 유형이 더 자주 나온다. 모든 유형이 조금씩은 나온다 */
+function weakness() {
+  const W = Object.fromEntries(Object.keys(DK).map(k => [k, { w: 1, why: '' }])), L = (S.log || []).slice(-10), n = {}; let sum = 0;
+  for (const g of L) for (const x of g.m) if (DFIT[x.c] && Report.fits(g, x)) { n[DFIT[x.c]] = (n[DFIT[x.c]] || 0) + 1; sum++; }
+  for (const k in n) { W[k].w += 5 * n[k] / sum; if (n[k] >= 2 && n[k] / sum >= .2) W[k].why = '최근 판에서 자주 나온 실수라 골랐어요.'; }
+  for (const k in S.dm || {}) if (W[k]) { const [a, m] = S.dm[k]; if (a >= 3) { W[k].w += 4 * m / a; if (m / a >= .4 && !W[k].why) W[k].why = '전술에서 자주 막힌 유형이라 골랐어요.'; } }
+  for (const k in W) if (dDone(k) === D.drills[k].length) W[k].w *= .3; return W;
+}
+let lastMix = '';
+const pickMix = () => { const W = weakness(), E = Object.entries(W).map(([k, x]) => [k, k === lastMix ? x.w * .4 : x.w]); let r = Math.random() * E.reduce((a, x) => a + x[1], 0); const k = (E.find(x => (r -= x[1]) < 0) || E[0])[0]; lastMix = k; return [k, W[k].why]; };
+/* 유형마다 [푼 횟수, 막힌 횟수]. 최근 것이 더 크게 남도록 스무 번이 넘으면 줄인다 */
+const mark = (k, bad) => { const d = S.dm ||= {}, [a, m] = d[k] || [0, 0]; d[k] = a >= 20 ? [a * .75 + 1, m * .75 + bad] : [a + 1, m + bad]; save(); };
 async function drill(b) {
-  const mix = b === 'mix', ks = Object.keys(DK); if (!mix && !DK[b]) return go('drill');
-  const k = mix ? ks[Math.random() * ks.length | 0] : b, z = nextDrill(k), x = DK[k], safe = k === 'safe'; seen.add(z.i);
-  const mv = safe ? [] : z.m.split(' '), side = (z.f.split(' ')[1] === 'w' ? 1 : -1) * (safe ? 1 : -1), W = [0, 1, 3, 3, 5, 9, 0], NM = ['', '폰을', '나이트를', '비숍을', '룩을', '퀸을', '킹을']; let i = safe ? 0 : 1, clean = true;
+  const mix = b === 'mix'; if (!mix && !DK[b]) return go('drill');
+  const [k, chose] = mix ? pickMix() : [b, ''], z = nextDrill(k), x = DK[k], safe = k === 'safe'; seen.add(z.i);
+  const mv = safe ? [] : z.m.split(' '), side = (z.f.split(' ')[1] === 'w' ? 1 : -1) * (safe ? 1 : -1), W = [0, 1, 3, 3, 5, 9, 0], NM = ['', '폰을', '나이트를', '비숍을', '룩을', '퀸을', '킹을']; let i = safe ? 0 : 1, clean = true, told = false; const note1 = bad => { if (!told) { told = true; mark(k, bad); } };
   const cnt = () => { $('cnt').textContent = mix ? '' : `${dDone(k)}/${D.drills[k].length}`; };
-  const next = ['다음 문제', () => drill(b), 'main'], base = x[5] && D.basics.findIndex(q => q.id === x[5]), why = !mix && base >= 0 && x[5] ? ['원리 보기', () => go('basic-' + (base + 1))] : null;
-  const fin = extra => { G.on = false; fx('yes'); if (clean) done('x' + z.i); cnt(); $('ask').textContent = mix ? x[1] : '정답입니다'; say(clean ? '한 번에 맞혔어요' : '맞아요', (extra || '') + z.w + (clean ? '' : ' 이 문제는 나중에 다시 나와요.')); acts([['다시 풀기', () => again()], next]); };
-  const miss = () => { clean = false; };
+  const next = ['다음 문제', () => drill(b), 'main'], base = x[5] && D.basics.findIndex(q => q.id === x[5]), why = base >= 0 && x[5] ? ['원리 보기', () => go('basic-' + (base + 1))] : null;
+  const fin = extra => { G.on = false; fx('yes'); note1(0); if (clean) done('x' + z.i); cnt(); $('ask').textContent = mix ? `유형: ${x[1]}` : '정답입니다'; say(clean ? '한 번에 맞혔어요' : '맞아요', (mix ? `<strong>${x[1]}</strong>: ${x[2]}.<br>` : '') + z.w + (clean ? '' : ' 이 문제는 나중에 다시 나와요.') + (chose ? `<br><small class="dm">${chose}</small>` : '')); acts([['다시 풀기', () => again()], mix ? why : null, next]); };
+  const miss = () => { clean = false; note1(1); };
+  const skip = () => { miss(); G.on = false; $('ask').textContent = `유형: ${x[1]}`; say('이런 문제였어요', `<strong>${x[1]}</strong>: ${x[2]}.<br>${x[3]}`); acts([['이어서 풀기', () => again()], why, next]); };
   const again = () => { seen.delete(z.i); start(); };
   const start = async () => {
     i = safe ? 0 : 1; clean = true;
@@ -64,9 +77,9 @@ async function drill(b) {
       push(m); i++; G.hint = 0; if (mate || i >= mv.length) return fin();
       busy = true; say('맞아요', '이어서 두세요.'); await wait(480); if (t !== tok) return; push(G.pos.parse(mv[i++])); busy = false;
     } });
-    const t = tok; $('ttl').textContent = mix ? '섞어 풀기' : x[1]; cnt(); $('ask').textContent = `${side > 0 ? '백' : '흑'}으로 ${mix ? '가장 좋은 수 찾기' : safe ? '안전한 수 찾기' : k[0] === 'm' || k === 'back' ? '외통시키기' : '기물 얻기'}`;
+    let t = tok; $('ttl').textContent = mix ? '섞어 풀기' : x[1]; cnt(); $('ask').textContent = `${side > 0 ? '백' : '흑'}으로 ${mix ? '가장 좋은 수 찾기' : safe ? '안전한 수 찾기' : k[0] === 'm' || k === 'back' ? '외통시키기' : '기물 얻기'}`;
     say(mix ? '무엇이 보이나요?' : safe ? '상대가 노리는 게 있어요' : '', mix ? (safe ? '상대의 위협이 있을 수도 있어요.' : '유형은 풀고 나서 알려드려요.') : x[3]);
-    acts([['힌트', () => { if (busy || !G.on) return; miss(); if (safe) { const q = z.th; marks.arrows = [[G.pos.sq(q.slice(0, 2)), G.pos.sq(q.slice(2, 4)), HOT]]; paint(); return say('상대는 이걸 노려요', '이 수를 막거나, 피하거나, 지키세요.'); } const m = G.pos.parse(mv[i]); if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); say('이 기물이에요', '한 번 더 누르면 갈 칸도 보여 드려요.'); } }], why, ['건너뛰기', () => drill(b)]]);
+    acts([['힌트', () => { if (busy || !G.on) return; miss(); if (safe) { const q = z.th; marks.arrows = [[G.pos.sq(q.slice(0, 2)), G.pos.sq(q.slice(2, 4)), HOT]]; paint(); return say('상대는 이걸 노려요', '이 수를 막거나, 피하거나, 지키세요.'); } const m = G.pos.parse(mv[i]); if (G.hint++) arrow(m); else { marks.hs = from(m); paint(); say('이 기물이에요', '한 번 더 누르면 갈 칸도 보여 드려요.'); } }], mix ? null : why, ['건너뛰기', () => mix && G.on ? skip() : drill(b)]]);
     if (!safe) { busy = true; await wait(500); if (t !== tok) return; push(G.pos.parse(mv[0])); busy = false; }
   };
   start();

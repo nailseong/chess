@@ -31,7 +31,7 @@ const arcSync = () => arcBusy ||= (async () => {
   if (location.hash.startsWith('#me')) route();
 })().catch(() => {}).finally(() => { arcBusy = null; });
 const expand = a => { const p = new Pos(a.f || START), g = { id: a.id, t: a.t, mode: a.m, opp: { n: a.o[0], r: a.o[1] }, fens: [p.fen()], sans: [], ucis: a.u.split(' '), side: a.s, r: a.r, y: a.y, from: a.from, over: true }; for (const u of g.ucis) { const m = p.parse(u); g.sans.push(p.san(m)); p.make(m); g.fens.push(p.fen()); } return g; };
-const gameOf = id => S.game?.id === id && S.game.over ? S.game : (x => x && expand(x))(arcs().find(x => x.id === id));
+const gameOf = id => S.game && S.game.id === id && S.game.over ? S.game : (x => x && expand(x))(arcs().find(x => x.id === id));
 /* ---------- 정석: 이름 붙은 수순 3,800여 개(lichess-org/chess-openings, CC0). 순서가 달라도 같은 국면이면 정석으로 본다 ---------- */
 let BK = null; const bkKey = f => f.split(' ').slice(0, 3).join(' ');
 function book() {

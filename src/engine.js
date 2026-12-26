@@ -399,7 +399,7 @@ const Chess = (() => {
     }
     return res;
   }
-  return { Pos, mates, canMate, lost, resist, think, evaluate, phase, from, to, promo, flag, LET };
+  return { Pos, mates, canMate, lost, resist, think, evaluate, phase, kpk, from, to, promo, flag, LET };
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope)
   onmessage = e => { const { id, fens, opt } = e.data; postMessage({ id, r: Chess.think(fens, opt) }); };

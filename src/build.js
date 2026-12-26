@@ -15,6 +15,7 @@ const tactics=themed.map(({cp,...z})=>z).filter(z=>new C.Pos(z.f).legal().length
 const NT=require('./notes.js');for(const x of [...L.openings,...L.endgames]){if(!NT[x.id]||NT[x.id].length!==4)throw x.id;x.note=NT[x.id]}
 const B=require(__dirname+'/basics.js');
 const RP=require('./repertoire.js');
+const EF=JSON.parse(fs.readFileSync(__dirname+'/data/endgames.json','utf8'));for(const x of L.endgames){if(!EF[x.id])throw x.id;x.fens=EF[x.id];delete x.fen}
 const D={openings:L.openings,groups:RP.groups,lines:RP.lines.map(({my,...o})=>({...o,my})),drills:JSON.parse(fs.readFileSync(__dirname+'/data/drills.json','utf8')),endgames:L.endgames,tactics,basics:B,theme:B.theme};
 const js='const ARTS = '+fs.readFileSync(__dirname+'/data/art.json','utf8').replace(/,/g,(m,i,t)=>t[i+1]==='"'?',\n':m)+';\nconst D = {\n'+Object.entries(D).map(([k,a])=>Array.isArray(a)?`${k}: [\n${a.map(x=>JSON.stringify(x)).join(',\n')}\n]`:`${k}: ${JSON.stringify(a)}`).join(',\n')+'\n};';
 const h=fs.readFileSync(__dirname+'/app.html','utf8').replace('/*ENGINE*/',()=>fs.readFileSync(__dirname+'/engine.js','utf8')).replace('/*POWER*/',()=>fs.readFileSync(__dirname+'/power.js','utf8')).replace('/*STUDY*/',()=>fs.readFileSync(__dirname+'/study.js','utf8')).replace('/*MORE*/',()=>fs.readFileSync(__dirname+'/more.js','utf8').replace('/*BOOK*/',()=>fs.readFileSync(__dirname+'/data/book.txt','utf8'))).replace('/*COACH*/',()=>fs.readFileSync(__dirname+'/coach.js','utf8')+'\n'+fs.readFileSync(__dirname+'/report.js','utf8')).replace('/*DATA*/',()=>js);

@@ -71,3 +71,16 @@ async function drill(b) {
   };
   start();
 }
+
+/* ---------- 엔드게임 목록 ---------- */
+const EG = [
+  ['기본 외통', ['ladder', 'kqk', 'krk'], '기물이 앞섰을 때 끝내는 방법이에요. 이걸 알아야 이긴 판을 이겨요.'],
+  ['킹과 폰', ['lead', 'opp-win', 'opp-draw'], '킹이 앞장서고, 상대 킹과 마주 서는 자리를 차지해요.'],
+  ['패스드 폰', ['square', 'make', 'outside', 'behind', 'break'], '앞과 양옆에 막을 상대 폰이 없는 폰이에요. 상대를 묶어 두는 힘이 있어요.'],
+  ['앞선 판 끝내기', ['convr', 'convm', 'convx', 'convp'], '모두 실전에서 나온 국면이에요. 폰 하나를 퀸으로 만들면 성공이에요.'],
+  ['나중에', ['lucena', 'philidor', 'reti', 'wrong-bishop', 'qvp'], ''],
+];
+function endList() {
+  const row = id => { const j = D.endgames.findIndex(z => z.id === id), z = D.endgames[j], ok = S.done['e' + j]; return `<a href="#endgame-${j + 1}" class="${ok ? 'ok' : ''}"><h3>${z.name}</h3><p>${z.sum || z.tip.split('. ')[0].replace(/\.?$/, '.')}</p><em>${ok ? '완료' : `국면 ${z.fens.length}개`}</em></a>`; };
+  $('list').innerHTML = EG.map(([n, ids, d], i) => i < 4 ? `<div><h2>${n}</h2><p class="gd">${d}</p><div class="rows">${ids.map(row).join('')}</div></div>` : `<details><summary>${n}</summary><div class="rows">${ids.map(row).join('')}</div></details>`).join('');
+}

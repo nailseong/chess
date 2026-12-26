@@ -72,8 +72,13 @@ const rowOf = x => { const c = x.r === 1 ? 'w' : x.r === 0 ? 'l' : 'd', e = x.e;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let meF = 'all';
 function mePage(sub) {
-  const A = [...arcs()].reverse(), E = $('list'), m = S.elo, top = (me ? `<div class="who2"><i>${esc([...(me.name || '나')][0])}</i><b>${esc(me.name || '나')}</b><span id="sy">${esc(link1 || '기록 확인 중')}</span></div>` : '') + `<div class="opt" id="tabs">${[['', '기록'], ['set', '설정']].map(([k, n]) => `<button data-t="${k}" aria-pressed="${k === (sub || '')}">${n}</button>`).join('')}</div>`;
+  const A = [...arcs()].reverse(), E = $('list'), m = S.elo, top = (!me && !plain ? '<div class="who2"><i>?</i><b>로그인 없이 해보는 중</b><span>기록은 이 기기에만 남아요</span></div>' : '') + (me ? `<div class="who2"><i>${esc([...(me.name || '나')][0])}</i><b>${esc(me.name || '나')}</b><span id="sy">${esc(link1 || '기록 확인 중')}</span></div>` : '') + `<div class="opt" id="tabs">${[['', '기록'], ['set', '설정']].map(([k, n]) => `<button data-t="${k}" aria-pressed="${k === (sub || '')}">${n}</button>`).join('')}</div>`;
   const tabs = () => $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { buzz(); history.replaceState(null, '', '#me' + (b.dataset.t ? '-set' : '')); route(); } };
+  if (sub === 'people') { // 주인만 보는 화면
+    if (!me?.owner) return go('me'); const t = tok, HOW = { google: '구글', linked: '구글 연결', own: '자기 비밀번호', shared: '같이 쓰는 비밀번호' }; E.innerHTML = '<p class="none">불러오는 중이에요…</p>';
+    api('api/people', { cache: 'no-store', ms: 10000 }).then(async x => { if (t !== tok) return; if (!x.ok) throw 0; const L = (await x.json()).people, row = p => `<div class="ppl"><b>${esc(p.name || '별명 없음')}</b><span class="${p.how === 'shared' ? 'dn' : ''}">${HOW[p.how]}</span><em>${p.devices ? `기기 ${p.devices}대` : p.at ? '로그아웃함' : '로그인한 적 없음'}${p.at ? `, ${day(p.at)}` : ''}</em></div>`, g = L.filter(p => p.guest);
+      E.innerHTML = `<div class="card2"><h2>등록한 이름</h2>${L.filter(p => !p.guest).map(row).join('')}</div>${L.some(p => p.how === 'shared') ? '<p class="gd">빨간 글씨는 같이 쓰는 비밀번호로 아직 들어갈 수 있는 이름이에요.</p>' : ''}<div class="card2"><h2>구글로 시작한 사람 ${g.length}명</h2>${g.map(row).join('') || '<p class="none">아직 없어요.</p>'}</div>`; }).catch(() => { if (t === tok) E.innerHTML = '<p class="none">불러오지 못했어요. 맥미니 서버가 새 버전이 되기 전일 수 있어요. 5분쯤 뒤에 다시 열어 주세요.</p>'; }); return;
+  }
   if (sub === 'set') { E.innerHTML = top; tabs(); prof(); return; }
   if (sub === 'games') {
     const F = { all: ['전체', () => 1], match: ['대국 찾기', x => x.m === 'match'], pvp: ['친구랑 두기', x => x.m === 'pvp'], free: ['연습', x => x.m === 'free'], lost: ['진 판', x => x.r === 0] }, L = A.filter(F[meF][1]);

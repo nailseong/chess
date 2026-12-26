@@ -54,6 +54,7 @@ public class Chess {
         s.createContext("/api/state", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::state));
         s.createContext("/api/archive", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::archive));
         s.createContext("/api/push", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Push::api));
+        s.createContext("/api/people", x -> handle(x, "GET", Chess::people));
         s.createContext("/api/invite/", x -> handle(x, "GET", Chess::invite));
         s.createContext("/api/duels", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::duels));
         s.createContext("/", x -> handle(x, "GET", Chess::file));
@@ -219,7 +220,18 @@ public class Chess {
     static Map<String, Object> who(String n) throws Exception {
         boolean m = member(n); Map<String, Object> o = new LinkedHashMap<>();
         o.put("id", n); o.put("name", m ? n : Google.nickOf(n)); o.put("guest", !m); o.put("owner", m && users().get(0).equals(n)); o.put("own", !m || Files.exists(own(n)));
-        o.put("duel", true); o.put("google", Google.on()); o.put("linked", m && Google.linked(n)); return o;
+        o.put("duel", true); o.put("age", m || Google.aged(n)); o.put("google", Google.on()); o.put("linked", m && Google.linked(n)); return o;
+    }
+
+    /** 주인에게만: 누가 들어와 있고 어떤 방식으로 로그인하는지 */
+    static void people(HttpExchange x) throws Exception {
+        if (!users().get(0).equals(user(x))) { send(x, 403, Map.of("error", "주인만 볼 수 있어요.")); return; }
+        List<Object> L = new ArrayList<>(); List<String> ids = new ArrayList<>(users()); synchronized (Google.class) { Google.all().forEach((k, v) -> { if (v.get("name") == null) ids.add(k); }); }
+        for (String n : ids) {
+            Path f = DATA.resolve("users").resolve(java.net.URLEncoder.encode(n, StandardCharsets.UTF_8) + ".json"); boolean m = member(n); long at = Math.max(seen.getOrDefault(n, 0L), Files.exists(f) ? Files.getLastModifiedTime(f).toMillis() : 0);
+            L.add(Map.of("name", m ? n : Google.nickOf(n), "guest", !m, "devices", tokens.values().stream().filter(n::equals).count(), "at", at, "how", !m ? "google" : Google.linked(n) ? "linked" : Files.exists(own(n)) ? "own" : "shared"));
+        }
+        send(x, 200, Map.of("people", L));
     }
 
     /** 한 번에 하나씩 확인한다. 동시에 여러 번 찔러서 잠금을 피하지 못하게 한다 */
@@ -604,13 +616,13 @@ public class Chess {
         static void api(HttpExchange x) throws Exception {
             if (!on()) { send(x, 404, Map.of("error", "구글 로그인이 꺼져 있어요.")); return; }
             if (!local(x) && !Rate.ok("google " + ip(x), 20)) { send(x, 429, Map.of("error", "잠시 뒤 다시 해 주세요.")); return; }
-            if (x.getRequestURI().getPath().equals("/api/google/start")) start(x); else if (x.getRequestURI().getPath().equals("/api/google/finish")) finish(x); else throw new IllegalArgumentException("path");
+            if (x.getRequestURI().getPath().equals("/api/google/start")) start(x); else if (x.getRequestURI().getPath().equals("/api/google/finish")) finish(x); else if (x.getRequestURI().getPath().equals("/api/google/join")) join(x); else throw new IllegalArgumentException("path");
         }
 
         static void start(HttpExchange x) throws Exception {
             Map<?, ?> q = body(x); String me = Boolean.TRUE.equals(q.get("link")) ? user(x) : null; if (Boolean.TRUE.equals(q.get("link")) && (me == null || !member(me))) throw new IllegalArgumentException("link");
             String state = b64(random(24)), nonce = b64(random(24)), ver = b64(random(48)); long now = System.currentTimeMillis();
-            synchronized (tries) { tries.values().removeIf(z -> now - z.t() > 600_000); while (tries.size() >= 1000) tries.remove(tries.keySet().iterator().next()); tries.put(state, new Try(ver, nonce, me, now)); }
+            synchronized (tries) { tries.entrySet().removeIf(e -> now - e.getValue().t() > (e.getKey().startsWith("new ") ? 1_800_000 : 600_000)); while (tries.size() >= 1000) tries.remove(tries.keySet().iterator().next()); tries.put(state, new Try(ver, nonce, me, now)); }
             String id = Files.readAllLines(conf()).get(0).trim(), ch = b64(java.security.MessageDigest.getInstance("SHA-256").digest(ver.getBytes(StandardCharsets.US_ASCII)));
             send(x, 200, Map.of("state", state, "url", AUTH + "?response_type=code&scope=openid&prompt=select_account&client_id=" + enc(id) + "&redirect_uri=" + enc(PAGE) + "&state=" + state + "&nonce=" + nonce + "&code_challenge=" + ch + "&code_challenge_method=S256"));
         }
@@ -640,8 +652,9 @@ public class Chess {
                     all().values().removeIf(v -> z.link().equals(v.get("name"))); all().put(id, new LinkedHashMap<>(Map.of("name", z.link()))); save(); send(x, 200, who(z.link())); return;
                 }
                 if (m == null) {
-                    if (all().values().stream().filter(v -> v.get("name") == null).count() >= MOST) { send(x, 403, Map.of("error", "지금은 새로 시작할 수 없어요. 자리가 다 찼어요.")); return; }
-                    all().put(id, m = new LinkedHashMap<>(Map.of("t", System.currentTimeMillis()))); save();
+                    if (full()) { send(x, 403, Map.of("error", "지금은 새로 시작할 수 없어요. 자리가 다 찼어요.")); return; }
+                    // 나이를 확인하고 별명을 정하기 전에는 아무것도 저장하지 않는다. 구글을 다시 거치지 않게 표만 잠깐 들고 있는다
+                    String t = b64(random(24)); synchronized (tries) { tries.put("new " + t, new Try("", "", id, System.currentTimeMillis())); } send(x, 200, Map.of("signup", t)); return;
                 }
                 name = m.get("name") instanceof String n ? n : id;
             }
@@ -649,13 +662,35 @@ public class Chess {
             send(x, 200, Chess.enter(name));
         }
 
+        static boolean full() throws IOException { return all().values().stream().filter(v -> v.get("name") == null).count() >= MOST; }
+
+        static void join(HttpExchange x) throws Exception {
+            Map<?, ?> q = body(x); String n = nickOk(x, q); if (n == null) return; Try z; synchronized (tries) { z = tries.remove("new " + q.get("ticket")); }
+            if (z == null || System.currentTimeMillis() - z.t() > 1_800_000) { send(x, 400, Map.of("error", "시간이 지났어요. 구글로 다시 시작해 주세요.", "late", true)); return; }
+            synchronized (Google.class) {
+                if (!all().containsKey(z.link()) && full()) { send(x, 403, Map.of("error", "지금은 새로 시작할 수 없어요. 자리가 다 찼어요.")); return; }
+                Map<String, Object> m = all().get(z.link()); if (m != null && m.get("name") != null) throw new IllegalArgumentException("linked");
+                all().put(z.link(), new LinkedHashMap<>(Map.of("t", System.currentTimeMillis(), "nick", n, "age", true))); save();
+            }
+            send(x, 200, Chess.enter(z.link()));
+        }
+
+        /** 별명과 나이 확인. 맞지 않으면 답을 보내고 null */
+        static String nickOk(HttpExchange x, Map<?, ?> q) throws Exception {
+            String n = norm((String) q.get("nick")).replaceAll(" +", " ");
+            if (!NICK.matcher(n).matches()) { send(x, 400, Map.of("error", "별명은 한글, 영어, 숫자로 12자까지예요.")); return null; }
+            if (users().contains(n)) { send(x, 400, Map.of("error", "쓸 수 없는 별명이에요. 다른 별명으로 해 주세요.")); return null; }
+            if (!Boolean.TRUE.equals(q.get("age"))) { send(x, 400, Map.of("error", "만 14세 이상인지 확인해 주세요.")); return null; }
+            return n;
+        }
+
+        static synchronized boolean aged(String id) throws IOException { Map<String, Object> m = all().get(id); return m != null && Boolean.TRUE.equals(m.get("age")); }
+
         static final Pattern NICK = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ._-]{0,11}");
 
         static void nick(HttpExchange x) throws Exception {
-            String me = user(x), n = norm((String) body(x).get("nick")).replaceAll(" +", " "); if (member(me)) throw new IllegalArgumentException("member");
-            if (!NICK.matcher(n).matches()) { send(x, 400, Map.of("error", "별명은 한글, 영어, 숫자로 12자까지예요.")); return; }
-            if (users().contains(n)) { send(x, 400, Map.of("error", "쓸 수 없는 별명이에요. 다른 별명으로 해 주세요.")); return; }
-            synchronized (Google.class) { all().get(me).put("nick", n); save(); } send(x, 200, who(me));
+            String me = user(x); if (member(me)) throw new IllegalArgumentException("member"); String n = nickOk(x, body(x)); if (n == null) return;
+            synchronized (Google.class) { all().get(me).put("nick", n); all().get(me).put("age", true); save(); } send(x, 200, who(me));
         }
 
         /** 구글로 들어온 사람이 자기 계정과 기록을 모두 지운다 */

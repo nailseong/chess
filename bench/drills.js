@@ -1,3 +1,4 @@
+// 설명 문구는 2026-12-26에 체스 용어로 고쳐 drills.json에 바로 반영했다. 다시 만들 때는 아래 문구도 맞춰야 한다
 // 전술 유형별 예제를 고른다. 원본은 Lichess 퍼즐 모음(CC0)의 실전 문제: node bench/drills.js easy.json
 // 이름표만 믿지 않고, 판에서 그 모양(두 기물을 함께 공격, 한 줄에 겹침 등)이 실제로 나오는 문제만 남긴다
 const fs=require('fs'),C=require('../src/engine.js'),mk=require('../../gen/sf.js'),{Pos,from,to}=C,V=[0,1,3,3,5,9,20],N=['','폰','나이트','비숍','룩','퀸','킹'];
@@ -11,12 +12,12 @@ const last=mv=>mv.slice(1).filter(x=>x.t===mv[1].t&&x.cap).sort((a,b)=>V[b.cap]-
 const mine=mv=>mv.slice(1).filter(x=>x.t===mv[1].t);
 /* 유형마다: 이름표, 모양 확인(설명 문장을 돌려준다) */
 const T={
-hang:[['hangingPiece'],({mv})=>{const x=mv[1];return x.cap>=2&&x.bare&&V[x.cap]>=3?`지키는 기물이 없던 ${eul(x.cap)} 공짜로 잡았어요.`:0}],
+hang:[['hangingPiece'],({mv})=>{const x=mv[1];return x.cap>=2&&x.bare&&V[x.cap]>=3?`지키는 기물이 없던 ${eul(x.cap)} 잡았어요.`:0}],
 fork:[['fork'],L=>{for(const x of mine(L.mv)){const p=new Pos(x.g),h=hits(p,x.to).filter(s=>{const v=Math.abs(p.b[s]);return v===6||V[v]>V[x.k]||V[v]>=3&&!p.attacked(s,-x.t)});if(h.length>1){const nx=L.mv[L.mv.indexOf(x)+2];if(!nx||nx.k!==x.k||!nx.cap)continue;const a=h.map(s=>Math.abs(p.b[s])).sort((a,b)=>b-a);L.key=x.k;return`${ga(x.k)} ${gwa(a[0])} ${eul(a[1])} 한꺼번에 공격했어요. 상대는 하나만 피할 수 있어서 ${eul(nx.cap)} 얻었어요.`}}return 0}],
 pin:[['pin'],L=>{const x=L.mv[1],p=new Pos(x.f),t=x.t,K=p.k[t>0?1:0];
  const pinned=b=>{const r=[];for(let s=21;s<99;s++){const k=b[s]*t;if(k>=3&&k<=5&&b[s]!==99)for(const d of dirs(k)){const o=ray(b,s,d);if(o.length===2&&b[o[0]]*t<0&&b[o[1]]*t===-6&&V[Math.abs(b[o[0]])]>0)r.push([s,o[0],k])}}return r};
  const a=pinned(p.b),q=new Pos(x.g),b=pinned(q.b),nx=L.mv[3];
- for(const [s,o,k] of b)if(s===x.to&&!a.some(y=>y[1]===o)&&nx&&nx.to===o&&nx.cap)return`${ga(k)} ${eul(Math.abs(q.b[o]))} 킹 앞에 묶었어요. 움직일 수 없어서 그대로 잡았어요.`;
+ for(const [s,o,k] of b)if(s===x.to&&!a.some(y=>y[1]===o)&&nx&&nx.to===o&&nx.cap)return`${ga(k)} ${eul(Math.abs(q.b[o]))} 핀으로 묶었어요. 킹 때문에 움직일 수 없어서 잡을 수 있었어요.`;
  if(x.cap)for(const [s,o,k] of a){const pk=Math.abs(p.b[o]);if(o===x.to)continue;const w=new Pos(x.g);const fake=new Pos(x.g);fake.b[s]=0;const could=fake.gen().some(m=>from(m)===o&&to(m)===x.to),real=w.legal().some(m=>from(m)===o&&to(m)===x.to);if(could&&!real&&V[x.cap]>=3&&!w.legal().some(m=>to(m)===x.to))return`${eul(x.cap)} 지키는 것처럼 보이던 ${J(pk,'은','는')} 킹 앞에 묶여 있어서 되잡지 못해요.`}
  return 0}],
 skew:[['skewer'],L=>{for(const x of mine(L.mv)){if(x.k<3||x.k>5)continue;const p=new Pos(x.g),nx=L.mv[L.mv.indexOf(x)+2];if(!nx||!nx.cap)continue;for(const d of dirs(x.k)){const o=ray(p.b,x.to,d);if(o.length===2&&p.b[o[0]]*x.t<0&&p.b[o[1]]*x.t<0&&nx.to===o[1]&&from(nx.m)===x.to){const a=Math.abs(p.b[o[0]]),b=Math.abs(p.b[o[1]]);if(V[a]>V[b])return`${J(x.k,'으로','로').replace('룩으로','룩으로')} 앞의 ${eul(a)} 공격했어요. 비키자 뒤에 있던 ${eul(b)} 잡을 수 있었어요.`}}}return 0}],

@@ -171,8 +171,8 @@ const Chess = (() => {
     }
   }
 
-  /* ---------- 외통 풀이 ---------- */
-  function mates(p, n) { // 둘 차례가 n수 안에 외통시키는 첫 수 전부
+  /* ---------- 체크메이트 풀이 ---------- */
+  function mates(p, n) { // 둘 차례가 n수 안에 체크메이트하는 첫 수 전부
     const out = [];
     for (const m of p.gen()) { if (!p.make(m)) continue; if (lost(p, n - 1)) out.push(m); p.undo(); }
     return out;
@@ -182,7 +182,7 @@ const Chess = (() => {
     for (const m of p.gen()) { if (!p.make(m)) continue; const ok = (n > 1 || p.inCheck()) && lost(p, n - 1); p.undo(); if (ok) return true; }
     return false;
   }
-  function lost(p, n) { // 둘 차례가 n수 안에 외통당하는가 (n=0이면 이미 외통)
+  function lost(p, n) { // 둘 차례가 n수 안에 체크메이트당하는가 (n=0이면 이미 체크메이트)
     let any = false;
     if (n === 0 && !p.inCheck()) return false;
     for (const m of p.gen()) {
@@ -218,7 +218,7 @@ const Chess = (() => {
   const dist = (a, b) => Math.max(Math.abs((a / 10 | 0) - (b / 10 | 0)), Math.abs(a % 10 - b % 10));
   const wf = new Int8Array(12), bf = new Int8Array(12);
 
-  /* 킹+폰 대 킹은 전부 미리 풀어 둔다: 이기는 국면이면 1 (폰 쪽을 백으로 뒤집어 조회) */
+  /* 킹+폰 대 킹은 전부 미리 풀어 둔다: 이기는 포지션이면 1 (폰 쪽을 백으로 뒤집어 조회) */
   let KPK = null;
   function kpkBuild() {
     const T = new Uint8Array(2 * 64 * 64 * 64), id = (t, w, b, p) => ((t * 64 + w) * 64 + b) * 64 + p;
@@ -374,7 +374,7 @@ const Chess = (() => {
     return best;
   }
   let rootBest = 0;
-  // fens: 지금까지의 모든 국면(반복 판정용), 마지막이 현재 국면
+  // fens: 지금까지의 모든 포지션(반복 판정용), 마지막이 현재 포지션
   function think(fens, { ms = 600, depth = 30, noise = 0 } = {}) {
     const p = new Pos(fens[fens.length - 1]);
     path = fens.slice(0, -1).map(f => new Pos(f).key2());

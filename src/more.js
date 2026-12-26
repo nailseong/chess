@@ -9,7 +9,7 @@ function match() {
   E.innerHTML = `<div class="find">${card(me?.name || '나', my, S.elo ? `${m.w}승 ${m.d}무 ${m.l}패` : '첫 대국', 'me')}<div class="vs wait2"><i></i><b>상대를 찾는 중</b><small>레이팅이 비슷한 컴퓨터</small></div></div><p class="none" id="fm"></p>`;
   wait(900 + Math.random() * 700).then(() => {
     if (t !== tok) return; const [w, , l] = [1, .5, 0].map(s => Math.round(glicko(m, o.r, s).r) - my); buzz(20); clack('', 0);
-    E.querySelector('.wait2').outerHTML = card(o.n, o.r, '컴퓨터', 'foe'); $('fm').innerHTML = `${side > 0 ? '백' : '흑'}으로 두어요. 이기면 <strong>+${w}</strong>, 지면 <strong>${l}</strong>` + (aim ? `<br>이번 판에 고칠 것: <strong>${Report.CAT[aim][0]}</strong>` : '');
+    E.querySelector('.wait2').outerHTML = card(o.n, o.r, '컴퓨터', 'foe'); $('fm').innerHTML = `${side > 0 ? '백' : '흑'}으로 두어요. 이기면 <strong>+${w}</strong>, 지면 <strong>${l}</strong>` + (aim ? `<br>고칠 점: <strong>${Report.CAT[aim][0]}</strong>` : '');
     wait(2200).then(() => { if (t !== tok) return; S.game = { id: Date.now(), t: Date.now(), mode: 'match', opp: o, fens: [new Pos(START).fen()], sans: [], ucis: [], side }; save(); go('game-play'); });
   });
 }
@@ -32,7 +32,7 @@ const arcSync = () => arcBusy ||= (async () => {
 })().catch(() => {}).finally(() => { arcBusy = null; });
 const expand = a => { const p = new Pos(a.f || START), g = { id: a.id, t: a.t, mode: a.m, opp: { n: a.o[0], r: a.o[1] }, fens: [p.fen()], sans: [], ucis: a.u.split(' '), side: a.s, r: a.r, y: a.y, from: a.from, over: true }; for (const u of g.ucis) { const m = p.parse(u); g.sans.push(p.san(m)); p.make(m); g.fens.push(p.fen()); } return g; };
 const gameOf = id => S.game && S.game.id === id && S.game.over ? S.game : (x => x && expand(x))(arcs().find(x => x.id === id));
-/* ---------- 정석: 이름 붙은 수순 3,800여 개(lichess-org/chess-openings, CC0). 순서가 달라도 같은 국면이면 정석으로 본다 ---------- */
+/* ---------- 정석: 이름 붙은 수순 3,800여 개(lichess-org/chess-openings, CC0). 순서가 달라도 같은 포지션이면 정석으로 본다 ---------- */
 let BK = null; const bkKey = f => f.split(' ').slice(0, 3).join(' ');
 function book() {
   if (BK) return BK; BK = new Map(); const s = '/*BOOK*/', A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', sq = c => { const i = A.indexOf(c); return 'abcdefgh'[i % 8] + ((i >> 3) + 1); }, p = new Pos(START); let i = 0;
@@ -48,8 +48,8 @@ async function bookOut(g) { // 어느 수에서 정석을 벗어났나. 권할 �
 }
 const replay = (id, at = 0) => { const g = gameOf(id); if (!g) return; S.lab = { f: g.fens[0], t: line2tree(g.ucis), p: g.ucis.slice(0, at).map(() => 0), side: g.side, eng: 1, past: id }; save(); go('lab'); };
 /* ---------- 프로필: 기록과 설정 ---------- */
-const WHY = { mate: '외통', resign: '기권', quit: '상대 기권', time: '시간 초과', stalemate: '스테일메이트', material: '기물 부족', fifty: '50수 규칙', rep: '같은 국면 세 번', agree: '합의' };
-const AX = [['오프닝', '첫 열 수 정도의 정확도예요.'], ['미들게임', '기물이 많을 때의 정확도예요.'], ['엔드게임', '기물이 얼마 안 남았을 때의 정확도예요.'], ['지키기', '내 기물이 공격받았을 때 잘 넘긴 비율이에요.'], ['기회 잡기', '상대가 흘린 것을 놓치지 않은 비율이에요.'], ['마무리', '승률 80%를 넘긴 판에서 실제로 얻은 점수예요.']];
+const WHY = { mate: '체크메이트', resign: '기권', quit: '상대 기권', time: '시간 초과', stalemate: '스테일메이트', material: '기물 부족', fifty: '50수 규칙', rep: '3회 동형 반복', agree: '합의' };
+const AX = [['오프닝', '첫 열 수 정도의 정확도예요.'], ['미들게임', '기물이 많을 때의 정확도예요.'], ['엔드게임', '기물이 얼마 안 남았을 때의 정확도예요.'], ['수비', '내 기물이 공격받았을 때 잘 지킨 비율이에요.'], ['공격', '상대의 실수를 놓치지 않은 비율이에요.'], ['마무리', '승률 80%를 넘긴 판에서 실제로 얻은 점수예요.']];
 function skills(L) { // 분석이 끝난 판만 쓴다. 자료가 모자란 항목은 비워 둔다
   const T = [...Array(6)].map(() => [0, 0]), add = (i, a, n) => { T[i][0] += a; T[i][1] += n; };
   for (const { a, r } of L) { if (!a?.ac) continue; ['o', 'm', 'e'].forEach((k, i) => add(i, a.ac[k][0], a.ac[k][1])); add(3, a.ch.leave[1] * 100, a.ch.leave[0]); add(4, (a.ch.miss[1] + a.sg[1]) * 100, a.ch.miss[0] + a.sg[0]); if (a.hi >= 80) add(5, r * 100, 1); }
@@ -91,7 +91,7 @@ function mePage(sub) {
   let run = 0; const h = m?.h || []; for (let i = h.length - 1; i >= 0 && h[i][2] === h.at(-1)[2]; i--) run++;
   E.innerHTML = top + aimCard() + `<div class="card2"><div class="big2"><b>${m ? Math.round(m.r) : '?'}</b><span>내 레이팅${m ? `<br>최고 ${Math.max(...h.map(x => x[0]), Math.round(m.r))}${run > 1 && h.at(-1)[2] === 1 ? `, ${run}연승 중` : ''}` : ''}</span></div>${h.length > 1 ? graph(h) : '<p class="none">대국 찾기로 두 판을 두면 그래프가 그려져요.</p>'}</div>`
     + `<div class="card2"><h2>전적</h2>${wdl('대국 찾기', m?.w || 0, m?.d || 0, m?.l || 0)}${people.map(p => wdl(esc(gwa(p)) + ' 두기', ...of(A.filter(x => x.m === 'pvp' && x.o[0] === p)))).join('')}${A.some(x => x.m === 'free') ? wdl('연습', ...of(A.filter(x => x.m === 'free'))) : ''}</div>`
-    + `<div class="card2"><h2>실력</h2>${done.length >= 3 ? `<div id="rdr"></div>${P6.length > 1 ? `<input id="sl" type="range" min="0" max="${P6.length - 1}" value="${P6.length - 1}" aria-label="날짜">` : ''}<p class="gt" id="rdt"></p><div class="sk" id="rds"></div>` + (lows.length > 2 ? `<p>가장 약한 곳은 <strong>${AX[lows[0][1]][0]}</strong>, 가장 강한 곳은 <strong>${AX[lows.at(-1)[1]][0]}</strong>${/[임기리]$/.test(AX[lows.at(-1)[1]][0]) && !/임$/.test(AX[lows.at(-1)[1]][0]) ? '예요' : '이에요'}. ${AX[lows[0][1]][1]}</p>` : '') : `<p class="none">총평이 나온 판이 3판 쌓이면 보여요. 지금 ${done.length}판이에요.</p>`}</div>`
+    + `<div class="card2"><h2>실력</h2>${done.length >= 3 ? `<div id="rdr"></div>${P6.length > 1 ? `<input id="sl" type="range" min="0" max="${P6.length - 1}" value="${P6.length - 1}" aria-label="날짜">` : ''}<p class="gt" id="rdt"></p><div class="sk" id="rds"></div>` + (lows.length > 2 ? `<p>가장 약한 곳은 <strong>${AX[lows[0][1]][0]}</strong>, 가장 강한 곳은 <strong>${AX[lows.at(-1)[1]][0]}</strong>${Coach.eul(AX[lows.at(-1)[1]][0]).endsWith('을') ? '이에요' : '예요'}. ${AX[lows[0][1]][1]}</p>` : '') : `<p class="none">총평이 나온 판이 3판 쌓이면 보여요. 지금 ${done.length}판이에요.</p>`}</div>`
     + (ops.length ? `<div class="card2"><h2>자주 둔 오프닝</h2>${ops.map(([k, L]) => { const [n, s] = k.split('|'); return wdl(`${n} <small>${s > 0 ? '백' : '흑'}</small>`, ...of(L)); }).join('')}</div>` : '')
     + `<div><h2>지난 판</h2><div class="gms">${A.slice(0, 8).map(rowOf).join('') || '<p class="none">끝난 판이 여기에 모두 모여요.</p>'}</div>${A.length > 8 ? `<a class="next more" href="#me-games">${A.length}판 모두 보기</a>` : ''}</div>`;
   const old6 = P6.length > 1 ? AX.map((_, i) => P6.find(p => p.v[i] != null)?.v[i] ?? null) : null; // 항목마다 처음 잰 값
@@ -185,7 +185,7 @@ function duel(id) {
     const s = sideOf(d), o = foeOf(d), asked = d.ask && !d.askMine, mineAsk = d.ask && d.askMine, K = { draw: '무승부', undo: '무르기' };
     $('ttl').textContent = d.st === 'over' || d.st === 'no' ? `${gwa(o)} 둔 판` : `${gwa(o)} 두는 중`; const w = d.r === 'd' ? .5 : (d.r === 'w' ? 1 : -1) === s ? 1 : 0;
     $('ask').textContent = d.st === 'ask' ? (called(d) ? '한 판 둘까요?' : '답을 기다리는 중') : d.st === 'no' ? '취소된 신청이에요' : d.st === 'over' ? ['졌어요', '무승부', '이겼어요!'][w * 2] : G.pos.t === s ? (G.pos.inCheck() ? '체크를 받았어요' : '내 차례예요') : `${o} 차례`;
-    $('foe').innerHTML = pl(o, -s, d.seen); $('say').innerHTML = pl(me.name, s, true) + `<p class="dm">${late > 2 ? '연결이 끊겼어요. 다시 잇는 중이에요…' : d.st === 'over' ? (d.why === 'resign' ? (w ? `${o} 쪽에서 기권했어요.` : '기권했어요.') : { mate: '외통으로 끝났어요.', time: '시간이 다 됐어요.', agree: '합의해서 비겼어요.', stalemate: '스테일메이트예요.', material: '외통시킬 기물이 부족해요.', fifty: '50수 규칙이에요.', rep: '같은 국면이 세 번 나왔어요.' }[d.why] || '') : asked ? `${o}: ${K[d.ask]}, 어때요?` : mineAsk ? `${K[d.ask]}를 부탁했어요. 계속 두어도 돼요.` : G.pos.t !== s && d.st === 'on' ? (d.seen ? '' : `${o} 쪽 화면이 닫혀 있어요. 돌아오면 이어져요.`) : ''}</p>`;
+    $('foe').innerHTML = pl(o, -s, d.seen); $('say').innerHTML = pl(me.name, s, true) + `<p class="dm">${late > 2 ? '연결이 끊겼어요. 다시 잇는 중이에요…' : d.st === 'over' ? (d.why === 'resign' ? (w ? `${o} 쪽에서 기권했어요.` : '기권했어요.') : { mate: '체크메이트로 끝났어요.', time: '시간이 다 됐어요.', agree: '합의해서 비겼어요.', stalemate: '스테일메이트예요.', material: '기물 부족이에요.', fifty: '50수 규칙이에요.', rep: '3회 동형 반복이에요.' }[d.why] || '') : asked ? `${o}: ${K[d.ask]}, 어때요?` : mineAsk ? `${K[d.ask]}를 부탁했어요. 계속 두어도 돼요.` : G.pos.t !== s && d.st === 'on' ? (d.seen ? '' : `${o} 쪽 화면이 닫혀 있어요. 돌아오면 이어져요.`) : ''}</p>`;
     acts(d.st === 'over' ? [['한 판 더', async () => { const [ok, x] = await duPost('', { again: id, side: s > 0 ? 'b' : 'w' }).catch(() => [0, {}]); go(x.id ? 'duel-' + x.id : 'duel'); }], ['총평 보기', () => go('report-' + +d.id), 'main']] : d.st === 'no' ? [['돌아가기', () => go('duel'), 'main']] : d.st === 'ask' ? (called(d) ? [['거절', () => send({ act: 'no' })], ['받기', () => send({ act: 'yes' }), 'main']] : [['신청 취소', () => send({ act: 'no' })]])
       : asked ? [['거절', () => send({ act: 'deny' })], ['받아들이기', () => send({ act: 'allow' }), 'main']] : sure ? [['계속 두기', () => { sure = 0; draw2(); }], ['기권하기', () => { sure = 0; send({ act: 'resign' }); }, 'main']] : [['기권', () => { sure = 1; draw2(); }], ['무승부 제안', () => send({ act: 'ask', k: 'draw' })], ['무르기 부탁', () => send({ act: 'ask', k: 'undo' })]]);
   };

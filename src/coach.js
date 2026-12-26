@@ -79,6 +79,36 @@ const Coach = (() => {
     const r = []; for (let s = 21; s < 99; s++) { const x = p.b[s] * t; if (x > 1 && x < 6 && p.attacked(s, -t) && !p.attacked(s, t)) r.push(`${KO[x]} ${p.name(s)}`); } return r;
   }
   const nm = (p, s) => `${p.name(s)} ${KO[Math.abs(p.b[s])]}`;
+  /* 잡거나 공격하지 않는 조용한 수가 무엇에 좋은지. 판에서 확인되는 것만 말한다 */
+  function aim(p, m) {
+    if (p.W !== 8 || p.H !== 8) return '';
+    const t = p.t, f = from(m), q = to(m), a = Math.abs(p.b[f]), home = t > 0 ? 9 : 2, early = p.full <= 14, o = [];
+    if (flag(m) === 3) return '킹이 숨고 룩이 가운데로 나와요.';
+    const moves = (x, s) => { const y = new Pos(x.fen()); y.t = t; return y.gen().filter(z => from(z) === s).length; };
+    const L = new Pos(p.fen()); if (!L.make(m)) return '';
+    const mine = []; for (let s = 21; s < 99; s++) { const v = L.b[s] * t; if (v >= 1 && v <= 5 && s !== q && L.b[s] !== 99) mine.push(s); }
+    const was = s => { const y = new Pos(p.fen()); y.b[s] = -t; y.t = t; return y.gen(true).some(z => from(z) === f && to(z) === s); };
+    const back = mine.filter(s => L.attacked(s, -t) && cover0(L, q, s, t) && !was(s)).sort((x, y) => V[Math.abs(L.b[y])] - V[Math.abs(L.b[x])])[0];
+    if (a === 1) {
+      if ([54, 55, 64, 65].includes(q)) o.push('중앙을 차지해요.');
+      const hit = [q - 10 * t - 1, q - 10 * t + 1].find(x => [54, 55, 64, 65].includes(x) && L.b[x] === -t); if (hit) o.push(`상대의 중앙 폰(${p.name(hit)})을 흔들어요.`);
+      if (back) o.push(`공격받는 ${nm(L, back)}${bat(KO[Math.abs(L.b[back])]) ? '을' : '를'} 받쳐요.`);
+      const dp = q - 10 * t + (q % 10 < 4 ? 1 : -1); // c폰이나 f폰이 옆의 중앙 폰을 밀 수 있게 받치는 경우
+      if (early && [54, 55, 64, 65].includes(dp) && !L.b[dp] && [3, 6].includes(q % 10) && (L.b[dp + 10 * t] === t || L.b[dp + 20 * t] === t)) o.push(`다음에 ${ro(L.name(dp))} 중앙을 밀 수 있게 받쳐요.`);
+      const bs = mine.find(s => L.b[s] === 3 * t && (s / 10 | 0) === home && moves(L, s) > moves(p, s)); if (early && bs) o.push(`${p.name(bs)} 비숍이 나갈 길을 열어요.`);
+      const e = new Pos(L.fen()), stop = e.gen().map(z => [Math.abs(e.b[from(z)]), to(z)]).filter(([k, s]) => (k === 2 || k === 3) && !L.b[s] && [q - 10 * t - 1, q - 10 * t + 1].includes(s)); if (stop.length && !o.length) o.push(`상대 ${iga(KO[stop[0][0]])} ${ro(L.name(stop[0][1]))} 오지 못하게 막아요.`);
+      if (!o.length && !L.b.some((x, s) => x === -t && Math.abs(s % 10 - q % 10) < 2 && (t > 0 ? s < q : s > q))) o.push('승격할 수 있는 폰을 한 칸 더 밀어요.');
+    } else if (a !== 6) {
+      if (a > 2) for (const d of a === 3 ? [-11, -9, 9, 11] : a === 4 ? [-10, -1, 1, 10] : []) { let x = q + d; while (!L.b[x]) x += d; let y = x + d; while (L.b[x] !== 99 && !L.b[y]) y += d; const X = L.b[x] * -t, Y = L.b[y] * -t; if (X >= 2 && X <= 4 && (Y === 6 || Y === 5) && L.b[y] !== 99 && V[X] < V[Y] + (Y === 6 ? 99 : 0)) o.push(`${nm(L, x)}${bat(KO[X]) ? '을' : '를'} ${KO[Y]} 앞에 묶어요.`); }
+      const k = L.k[t > 0 ? 0 : 1], fresh = (a === 2 || a === 3) && (f / 10 | 0) === home && early; if (fresh) o.push('새 기물을 꺼내요.');
+      if (back) o.push(`공격받는 ${nm(L, back)}${bat(KO[Math.abs(L.b[back])]) ? '을' : '를'} 지켜요.`);
+      const file = L.b.filter((x, s) => x === t && s % 10 === q % 10).length; if (a === 4 && !file && f % 10 !== q % 10) o.push('내 폰이 없는 줄로 옮겨서 룩이 앞을 넓게 봐요.');
+      if (fresh && (k / 10 | 0) === home && k % 10 === 5 && L.c >> (t > 0 ? 0 : 2) & 1 && !L.b[k + 1] && !L.b[k + 2] && (p.b[k + 1] || p.b[k + 2])) o.push('캐슬링할 길도 열려요.');
+      if (!o.length && moves(L, q) >= moves(p, f) + 3) o.push('더 많은 칸을 볼 수 있는 자리예요.');
+    } else if (Chess.phase(p) <= 9 && Math.abs(q % 10 - 4.5) + Math.abs((q / 10 | 0) - 5.5) < Math.abs(f % 10 - 4.5) + Math.abs((f / 10 | 0) - 5.5)) o.push('기물이 적을 때는 킹도 가운데로 나와 싸워요.');
+    return o.slice(0, 2).join(' ');
+  }
+  const cover0 = (L, q, s, t) => { const y = new Pos(L.fen()); y.t = t; y.ep = 0; y.b[s] = -t; return y.gen(true).some(z => from(z) === q && to(z) === s); };
   function phrase(p, m) { // 수 하나를 한국어 문장으로: "나이트를 f3으로 옮기면서 e5 폰을 공격하는 수예요."
     const f = from(m), a = Math.abs(p.b[f]), cap = capOf(p, m), t = p.t, back = t > 0 ? 9 : 2, P = [], tail = [];
     const hung = a > 1 && a < 6 && p.attacked(f, -t), weak = loose(p, t);
@@ -93,7 +123,7 @@ const Coach = (() => {
       const h = flag(m) !== 3 ? targets(p, to(m)).map(x => nm(p, x)) : []; if (h.length) P.push([`${h.slice(0, 2).map((x, i, l) => i < l.length - 1 ? x + (bat(x) ? '과' : '와') : eul(x)).join(' ')} 공격하`, 0]);
       if (hung && !cap && !p.attacked(to(m), -t)) tail.push('공격받던 자리에서 피했어요.');
       const saved = weak.filter(x => !now.includes(x) && !x.endsWith(p.name(f))).map(x => x.split(' ').reverse().join(' ')); if (saved.length) tail.push(`위험하던 ${eul(saved[0])} 지켜요.`);
-      if (P.length === 1 && !tail.length && p.W === 8 && p.full <= 12) { if (a === 1 && [54, 55, 64, 65].includes(to(m))) tail.push('중앙을 차지해요.'); else if (minor) tail.push('새 기물을 꺼내 전개해요.'); }
+      if (P.length === 1 && !tail.length && !cap && !promo(m)) { p.undo(); const x = aim(p, m); p.make(m); if (x) tail.push(x); }
     }
     p.undo();
     const con = x => /잡$/.test(x) ? x + '으면서' : /밀$/.test(x) ? x + '면서' : x + '면서', fin = x => /밀$/.test(x) ? x.slice(0, -1) + '미는' : x + '는';

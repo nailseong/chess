@@ -46,3 +46,5 @@ GitHub Pages 화면(`web/`) → Tailscale Funnel → `Chess.java` → Stockfish(
 - **내 기록** 끝난 판은 `data/users/<이름>.games.json`에 모입니다(`/api/archive`).
 - **알림** 둘이 두기의 신청과 내 차례를 Web Push로 보냅니다. 서명 키와 켠 기기는 서버의 `data/push-key.txt`, `data/push.json`에만 있습니다.
 - 정석 목록은 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)(CC0)를 `bench/book.js`로 줄인 것입니다.
+
+전술 예제는 [Lichess 퍼즐 모음](https://database.lichess.org/#puzzles)(CC0)에서 골랐습니다. `bench/drills.js`가 유형에 맞는 문제인지 판에서 확인하고, `bench/repertoire.js`가 내 오프닝 수순을 Stockfish로 확인합니다.

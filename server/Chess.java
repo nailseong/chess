@@ -517,7 +517,7 @@ public class Chess {
                     String end = String.valueOf(q.get("end"));
                     if (end.equals("mate")) finish(d, my, "mate"); else if (Set.of("stalemate", "material", "fifty", "rep").contains(end)) finish(d, "d", end);
                     String san = q.get("san") instanceof String z && z.matches("[A-Za-z0-9+#=-]{2,8}") ? z : mv;
-                    news = san + (end.equals("mate") ? ". 외통으로 졌어요." : d.get("st").equals("over") ? ". 비겼어요." : ". 내 차례예요.");
+                    news = san + (end.equals("mate") ? ". 체크메이트로 졌어요." : d.get("st").equals("over") ? ". 비겼어요." : ". 내 차례예요.");
                 }
             }
             case "resign" -> { if (ok = on) { finish(d, foe, "resign"); news = "기권했어요. 이겼어요!"; } }
@@ -844,7 +844,7 @@ public class Chess {
             Map<Integer, Object> best = new TreeMap<>();
             for (String l : log) {
                 Matcher m = INFO.matcher(l); if (!m.find()) continue;
-                int v = Integer.parseInt(m.group(3)), cp = m.group(2).equals("cp") ? v : v > 0 ? 10000 - v : -10000 - v;   // 외통은 ±(10000 - 남은 수)
+                int v = Integer.parseInt(m.group(3)), cp = m.group(2).equals("cp") ? v : v > 0 ? 10000 - v : -10000 - v;   // 체크메이트는 ±(10000 - 남은 수)
                 best.put(Integer.parseInt(m.group(1)), Map.of("cp", cp, "pv", List.of(m.group(4).trim().split(" "))));
             }
             return Map.of("lines", new ArrayList<>(best.values()), "best", log.get(log.size() - 1).split(" ")[1]);

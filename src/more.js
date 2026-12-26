@@ -3,14 +3,23 @@ const gwa = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 > 0 || /[1367-8
 const NICK = ['느긋한 비숍', '성급한 나이트', '수줍은 폰', '졸린 룩', '고집 센 퀸', '새벽의 폰', '산책하는 킹', '꼼꼼한 룩', '배고픈 나이트', '웃는 비숍', '말 없는 퀸', '용감한 폰', '느린 우체부', '골목 고수', '동네 사서', '비 오는 화요일', '초저녁 별', '식은 커피', '낡은 시계', '파란 우산', '긴 복도', '조용한 도서관', '마지막 버스', '겨울 귤'];
 const pickFoe = r => { let z; do z = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; while (!z); const n = NICK.filter(x => x !== S.game?.opp?.n); return { n: n[Math.random() * n.length | 0], r: Math.round(Math.max(250, Math.min(1733, r + z * 90))) }; };
 const playing = () => S.game?.mode === 'match' && !S.game.over;
+/* 시간제한: [한 사람의 시간(초), 한 수마다 더하는 시간(초)] */
+const TC = { '15+10': [900, 10], '10': [600, 0], '0': null }, TCN = { '15+10': ['15분 + 10초', '한 수 둘 때마다 10초가 늘어나요. 실력을 늘리기에 가장 좋아요.'], '10': ['10분', '한 사람이 10분씩 써요. 짧게 한 판 둘 때 좋아요.'], '0': ['제한 없음', '시간 걱정 없이 천천히 둘 수 있어요.'] };
+let quick = 0;
+function pickTime() {
+  const E = $('list'), k = S.tc in TC ? S.tc : '15+10';
+  E.innerHTML = `<div class="tcs"><h2>시간제한</h2><div class="opt">${Object.keys(TCN).sort((a, b) => (b === '15+10') - (a === '15+10') || b - a).map(x => `<button data-tc="${x}" aria-pressed="${x === k}">${TCN[x][0]}</button>`).join('')}</div><p>${TCN[k][1]}</p>${k === '0' ? '' : '<p>앱을 닫으면 시계도 멈춰요.</p>'}</div><div class="go"><a class="main" id="fd">상대 찾기</a></div>`;
+  E.onclick = e => { const b = e.target.closest('[data-tc]'); if (b) { S.tc = b.dataset.tc; save(); buzz(); return pickTime(); } if (e.target.closest('#fd')) { quick = 1; E.onclick = null; match(); } };
+}
 function match() {
-  if (playing()) return go('game-play'); const t = tok, E = $('list'), m = S.elo || mine0(), my = Math.round(m.r), o = pickFoe(my), side = Math.random() < .5 ? 1 : -1, aim = Report.focus(S.log || []).c;
+  if (playing()) return go('game-play'); const t = tok, E = $('list'); if (!quick) return pickTime(); quick = 0; const tc = TC[S.tc] ? S.tc : '15+10';
+  const m = S.elo || mine0(), my = Math.round(m.r), o = pickFoe(my), side = Math.random() < .5 ? 1 : -1, aim = Report.focus(S.log || []).c;
   const card = (n, r, sub, k) => `<div class="vs ${k}"><img src="${ART[(k === 'me' ? side : -side) > 0 ? 'w2' : 'b2']}" alt=""><b>${n}</b><strong>${r}</strong><small>${sub}</small></div>`;
   E.innerHTML = `<div class="find">${card(me?.name || '나', my, S.elo ? `${m.w}승 ${m.d}무 ${m.l}패` : '첫 대국', 'me')}<div class="vs wait2"><i></i><b>상대를 찾는 중</b><small>레이팅이 비슷한 컴퓨터</small></div></div><p class="none" id="fm"></p>`;
   wait(900 + Math.random() * 700).then(() => {
     if (t !== tok) return; const [w, , l] = [1, .5, 0].map(s => Math.round(glicko(m, o.r, s).r) - my); buzz(20); clack('', 0);
     E.querySelector('.wait2').outerHTML = card(o.n, o.r, '컴퓨터', 'foe'); $('fm').innerHTML = `${side > 0 ? '백' : '흑'}으로 두어요. 이기면 <strong>+${w}</strong>, 지면 <strong>${l}</strong>` + (aim ? `<br>고칠 점: <strong>${Report.CAT[aim][0]}</strong>` : '');
-    wait(2200).then(() => { if (t !== tok) return; S.game = { id: Date.now(), t: Date.now(), mode: 'match', opp: o, fens: [new Pos(START).fen()], sans: [], ucis: [], side }; save(); go('game-play'); });
+    wait(2200).then(() => { if (t !== tok) return; S.game = { id: Date.now(), t: Date.now(), mode: 'match', opp: o, fens: [new Pos(START).fen()], sans: [], ucis: [], side, ...(TC[tc] ? { clk: TC[tc], ms: [TC[tc][0] * 1000, TC[tc][0] * 1000] } : {}) }; save(); go('game-play'); });
   });
 }
 /* ---------- 지난 판 보관함. 이 기기에 먼저 두고 맥미니와 맞춘다 ---------- */
@@ -20,7 +29,7 @@ const arcSave = () => { ARC.sort((a, b) => a.t - b.t); kv.set(arcKey, JSON.strin
 function file(g) { // 끝난 판 하나를 보관한다
   if (!g?.over || !g.id || g.ucis.length < 2 || g.r == null) return; const A = arcs(), old = A.find(x => x.id === g.id); if (old && old.u.split(' ').length === g.ucis.length) return;
   const e = { id: g.id, t: g.t || Date.now(), m: g.mode || 'free', o: g.opp ? [g.opp.n, g.opp.r] : [LV[g.lvl]?.[0] || '컴퓨터', BOT[g.lvl] || null], s: g.side, r: g.r, u: g.ucis.join(' '), y: g.y || '', q: 1 };
-  if (g.fens[0] !== START) e.f = g.fens[0]; else { const b = bookName(g.ucis); if (b) e.b = b.name; } if (g.elo) e.e = g.elo; if (g.from) e.from = g.from;
+  if (g.fens[0] !== START) e.f = g.fens[0]; else { const b = bookName(g.ucis); if (b) e.b = b.name; } if (g.sp?.some(x => x)) e.p = g.sp.join(); if (g.clk) { e.c = g.clk; e.l = Math.round(g.ms[0]); } if (g.elo) e.e = g.elo; if (g.from) e.from = g.from;
   ARC = [...A.filter(x => x.id !== g.id), e]; arcSave(); arcSync();
 }
 const graded = e => { const x = arcs().find(z => z.id === e.id); if (!x || x.a) return; x.a = { ac: e.ac, ch: e.ch, sg: [e.seen, e.got], hi: Math.max(...e.w) }; x.q = 1; arcSave(); arcSync(); };
@@ -30,7 +39,7 @@ const arcSync = () => arcBusy ||= (async () => {
   for (;;) { const L = ARC.filter(x => x.q).slice(0, 40); if (!L.length) break; const r = await (await post('api/archive', { games: L.map(({ q, z, ...g }) => g) }, 15000)).json(); if (key !== arcKey) return; for (const g of L) { delete g.q; g.z = r.z; } arcSave(); }
   if (location.hash.startsWith('#me')) route();
 })().catch(() => {}).finally(() => { arcBusy = null; });
-const expand = a => { const p = new Pos(a.f || START), g = { id: a.id, t: a.t, mode: a.m, opp: { n: a.o[0], r: a.o[1] }, fens: [p.fen()], sans: [], ucis: a.u.split(' '), side: a.s, r: a.r, y: a.y, from: a.from, over: true }; for (const u of g.ucis) { const m = p.parse(u); g.sans.push(p.san(m)); p.make(m); g.fens.push(p.fen()); } return g; };
+const expand = a => { const p = new Pos(a.f || START), g = { id: a.id, t: a.t, mode: a.m, opp: { n: a.o[0], r: a.o[1] }, fens: [p.fen()], sans: [], ucis: a.u.split(' '), side: a.s, r: a.r, y: a.y, from: a.from, over: true, ...(a.p ? { sp: a.p.split(',').map(Number) } : {}), ...(a.c ? { clk: a.c, ms: [a.l, 0] } : {}) }; for (const u of g.ucis) { const m = p.parse(u); g.sans.push(p.san(m)); p.make(m); g.fens.push(p.fen()); } return g; };
 const gameOf = id => S.game && S.game.id === id && S.game.over ? S.game : (x => x && expand(x))(arcs().find(x => x.id === id));
 /* ---------- 정석: 이름 붙은 수순 3,800여 개(lichess-org/chess-openings, CC0). 순서가 달라도 같은 포지션이면 정석으로 본다 ---------- */
 let BK = null; const bkKey = f => f.split(' ').slice(0, 3).join(' ');
@@ -179,7 +188,7 @@ function duel(id) {
   let d = null, sending = false, late = 0, sure = 0; set(START, 1, { on: false }); let t = tok; acts([]); pushClear('duel-' + id); $('foe').hidden = false; $('foe').innerHTML = '<p>판을 불러오는 중이에요…</p>';
   const V = [0, 1, 3, 3, 5, 9, 0], lead = s => { const x = G.pos.b.reduce((a, x) => x && Math.abs(x) < 7 ? a + V[Math.abs(x)] * Math.sign(x) : a, 0) * s; return x > 0 ? `<small>+${x}</small>` : ''; };
   const left = s => { const k = s > 0 ? 'w' : 'b', run = d.st === 'on' && d.u.length > 1 && (d.u.length % 2 ? -1 : 1) === s; return d[k + 'ms'] - (run ? Date.now() - skew - d.at : 0); };
-  const pl = (n, s, on) => `<div class="pl ${d.st === 'on' && G.pos.t === s ? 'go2' : ''}"><i class="${on ? 'on' : ''}"></i><b>${esc(n)}</b>${lead(s)}${d.clk ? `<time data-s="${s}">${clock(left(s))}</time>` : ''}</div>`;
+  const pl = (n, s, on) => `<div class="pl ${d.st === 'on' && G.pos.t === s ? 'go2' : ''}"><i class="${on ? 'on' : ''}"></i><b>${esc(n)}</b>${caught(s)}${lead(s)}${d.clk ? `<time data-s="${s}">${clock(left(s))}</time>` : ''}</div>`;
   const send = async b => { try { const [ok, x] = await duPost('/' + id, b); if (t === tok) { const l = late; late = 0; if (x.id) { take(x); if (l) draw2(); } } return ok; } catch { return null; } };
   const draw2 = () => {
     const s = sideOf(d), o = foeOf(d), asked = d.ask && !d.askMine, mineAsk = d.ask && d.askMine, K = { draw: '무승부', undo: '무르기' };
@@ -191,7 +200,7 @@ function duel(id) {
   };
   const take = x => {
     if (x.st === 'open') return go('duel'); skew = Date.now() - x.now; const first = !d, was = d; if (d && x.v < d.v) return; const same = d && x.v === d.v && x.seen === d.seen && G.ucis.length === x.u.length; d = x; if (same) return;
-    if (first) { set(START, sideOf(d), { on: false }); t = tok; for (const u of d.u) { const m = G.pos.parse(u); G.sans.push(G.pos.san(m)); G.ucis.push(u); G.pos.make(m); G.fens.push(G.pos.fen()); } const l = d.u.at(-1); if (l) marks = { last: [G.pos.sq(l.slice(0, 2)), G.pos.sq(l.slice(2, 4))] }; draw(); G.user = user; }
+    if (first) { set(START, sideOf(d), { on: false }); t = tok; for (const u of d.u) { const m = G.pos.parse(u); G.sans.push(G.pos.san(m)); G.ucis.push(u); G.pos.make(m); G.fens.push(G.pos.fen()); } const l = d.u.at(-1); if (l) marks = { last: [G.pos.sq(l.slice(0, 2)), G.pos.sq(l.slice(2, 4))] }; G.strip = 1; draw(); G.user = user; }
     else { let c = 0; while (c < d.u.length && d.u[c] === G.ucis[c]) c++; while (G.ucis.length > c) pop(); for (const u of d.u.slice(c)) { const m = G.pos.parse(u); if (!m) { $('foe').innerHTML = '<p>판이 어긋났어요. 앱을 새로고침해 주세요.</p>'; return; } push(m); } }
     G.on = d.st === 'on'; busy = false; if (was?.st !== 'over' && d.st === 'over') { const g = duFile(d); if (!first) fx(d.r === (sideOf(d) > 0 ? 'w' : 'b') ? 'yes' : 'no'); if (g) study(g).catch(() => {}); } draw2(); paint();
   };

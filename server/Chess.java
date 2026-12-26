@@ -41,6 +41,7 @@ public class Chess {
         s.createContext("/api/health", x -> handle(x, "GET", Chess::health));
         s.createContext("/api/login", x -> handle(x, "POST", Chess::login));
         s.createContext("/api/logout", x -> handle(x, "POST", Chess::logout));
+        s.createContext("/api/password", x -> handle(x, "POST", Chess::password));
         s.createContext("/api/me", x -> handle(x, "GET", Chess::me));
         s.createContext("/api/analyze", x -> handle(x, "POST", Chess::analyze));
         s.createContext("/api/ask", x -> handle(x, "POST", Chess::ask));
@@ -76,9 +77,11 @@ public class Chess {
         } finally { x.close(); }
     }
 
-    /* ---------- 로그인: 비밀번호는 같이 쓰고 이름으로 사람을 구분한다. 허용된 이름만 들어온다 ----------
+    /* ---------- 로그인: 허용된 이름만 들어온다. 처음에는 같이 쓰는 비밀번호로 들어오고, 각자 비밀번호를 정하면 그 이름은 그것으로만 들어온다 ----------
        data/users.txt     허용된 이름, 한 줄에 하나. 첫 줄이 주인(로그인이 생기기 전 기록을 이어받는다)
-       data/password.txt  비밀번호를 되돌릴 수 없게 바꾼 값
+       data/password.txt  처음 들어올 때 쓰는 비밀번호를 되돌릴 수 없게 바꾼 값
+       data/pw/<이름>.txt  각자 정한 비밀번호. 잊으면 이 파일을 지우고 처음 비밀번호로 다시 들어온다
+       data/duel.txt      둘이 두기를 할 수 있는 이름. 없으면 users.txt의 첫 두 사람
        data/tokens.txt    로그인한 기기. 비밀번호를 바꾸면 모두 풀린다 */
     static final Set<String> ORIGINS = Set.of(env("ORIGIN", "https://nailseong.github.io").split(","));
     static final Map<String, String> tokens = new ConcurrentHashMap<>();   // sha256(토큰) → 이름
@@ -90,6 +93,14 @@ public class Chess {
         if (!Files.exists(f)) return List.of();
         return Files.readAllLines(f).stream().map(Chess::norm).filter(x -> !x.isEmpty()).toList();
     }
+
+    /** 둘이 두기를 할 수 있는 사람. 여기 없는 이름에게는 화면에도 보이지 않는다 */
+    static List<String> duelers() throws IOException {
+        Path f = DATA.resolve("duel.txt"); List<String> all = users();
+        return Files.exists(f) ? Files.readAllLines(f).stream().map(Chess::norm).filter(all::contains).toList() : all.subList(0, Math.min(2, all.size()));
+    }
+
+    static Path own(String name) { return DATA.resolve("pw").resolve(java.net.URLEncoder.encode(name, StandardCharsets.UTF_8) + ".txt"); }
 
     static byte[] hash(String pw, byte[] salt) throws Exception {
         return javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(new javax.crypto.spec.PBEKeySpec(norm(pw).toCharArray(), salt, 210_000, 256)).getEncoded();
@@ -124,13 +135,16 @@ public class Chess {
     }
 
     static void savePassword(String pw) throws Exception {
-        byte[] salt = random(16);
-        secret(DATA.resolve("password.txt"), hex(salt) + ":" + hex(hash(pw, salt)));
+        secret(DATA.resolve("password.txt"), seal(pw));
         secret(DATA.resolve("tokens.txt"), "");
     }
 
-    static synchronized boolean check(String pw) throws Exception {
-        String[] p = Files.readString(DATA.resolve("password.txt")).trim().split(":");
+    static String seal(String pw) throws Exception { byte[] salt = random(16); return hex(salt) + ":" + hex(hash(pw, salt)); }
+
+    /** 자기 비밀번호를 정한 이름은 그것만, 아니면 같이 쓰는 비밀번호로 확인한다 */
+    static synchronized boolean check(String name, String pw) throws Exception {
+        Path f = users().contains(name) && Files.exists(own(name)) ? own(name) : DATA.resolve("password.txt");
+        String[] p = Files.readString(f).trim().split(":");
         return java.security.MessageDigest.isEqual(hash(pw, HexFormat.of().parseHex(p[0])), HexFormat.of().parseHex(p[1]));
     }
 
@@ -177,18 +191,37 @@ public class Chess {
         synchronized (door) {
             long wait = local(x) ? 0 : closed();
             if (wait > 0) { long m = (wait + 59_999) / 60_000; send(x, 429, Map.of("error", "여러 번 틀려서 닫았어요. " + (m < 60 ? m + "분" : (m + 59) / 60 + "시간") + " 뒤에 다시 해 주세요.")); return; }
-            boolean ok = pw.length() <= 200 && check(pw), known = users().contains(name);   // 어느 쪽이 틀렸는지는 알려주지 않는다
+            boolean ok = pw.length() <= 200 && check(name, pw), known = users().contains(name);   // 어느 쪽이 틀렸는지는 알려주지 않는다
             if (!ok || !known) { missed(); send(x, 401, Map.of("error", "이름이나 비밀번호가 맞지 않아요.")); return; }
             passed();
         }
         String t = hex(random(32)); tokens.put(sha(t), name); saveTokens();
-        send(x, 200, Map.of("name", name, "token", t, "owner", users().get(0).equals(name)));
+        send(x, 200, Map.of("name", name, "token", t, "owner", users().get(0).equals(name), "own", Files.exists(own(name)), "duel", duelers().contains(name)));
     }
+
+    /** 내 비밀번호 정하기. 이미 정했으면 지금 비밀번호를 먼저 확인하고, 바꾸면 다른 기기는 모두 로그아웃된다 */
+    static void password(HttpExchange x) throws Exception {
+        Map<?, ?> q = body(x); String name = user(x), pw = (String) q.get("password"), old = q.get("old") instanceof String o ? o : "", mine = sha(bearer(x));
+        if (pw.length() < 6 || pw.length() > 100) { send(x, 400, Map.of("error", "비밀번호는 6자 이상으로 정해 주세요.")); return; }
+        synchronized (door) {
+            if (Files.exists(own(name))) {
+                if (!local(x) && closed() > 0) { send(x, 429, Map.of("error", "여러 번 틀려서 잠시 닫았어요. 나중에 다시 해 주세요.")); return; }
+                if (old.length() > 200 || !check(name, old)) { missed(); send(x, 403, Map.of("error", "지금 비밀번호가 맞지 않아요.")); return; }
+                passed();
+            }
+            if (check0(pw)) { send(x, 400, Map.of("error", "처음 받은 비밀번호와 다르게 정해 주세요.")); return; }
+            secret(own(name), seal(pw));
+        }
+        tokens.entrySet().removeIf(e -> e.getValue().equals(name) && !e.getKey().equals(mine)); saveTokens();
+        send(x, 200, Map.of("ok", true));
+    }
+
+    static boolean check0(String pw) throws Exception { return check("", pw); }
 
     static void logout(HttpExchange x) throws Exception { tokens.remove(sha(bearer(x))); saveTokens(); send(x, 200, Map.of("ok", true)); }
 
     static void me(HttpExchange x) throws Exception {
-        send(x, 200, Map.of("name", user(x), "stockfish", engine.ready(), "llm", hasModel(), "model", MODEL));
+        send(x, 200, Map.of("name", user(x), "own", Files.exists(own(user(x))), "duel", duelers().contains(user(x)), "stockfish", engine.ready(), "llm", hasModel(), "model", MODEL));
     }
 
     /** 게임 화면(GitHub Pages)에서 온 요청만 브라우저가 읽을 수 있게 한다 */
@@ -341,11 +374,11 @@ public class Chess {
             if (!post) {
                 List<Object> mine = new ArrayList<>(), people = new ArrayList<>(); long now = System.currentTimeMillis();
                 for (Map<String, Object> d : duels.values()) if (me.equals(d.get("w")) || me.equals(d.get("b"))) { if (flag(d)) saveDuel(d); if (Set.of("ask", "on").contains(d.get("st")) || now - lng(d, "t") < 7 * 86_400_000L) mine.add(view(d, me)); }
-                for (String n : users()) if (!n.equals(me)) people.add(Map.of("name", n, "on", now - seen.getOrDefault(n, 0L) < 15_000));
+                List<String> can = duelers(); if (can.contains(me)) for (String n : can) if (!n.equals(me)) people.add(Map.of("name", n, "on", now - seen.getOrDefault(n, 0L) < 15_000));
                 send(x, 200, Map.of("people", people, "games", mine)); return;
             }
             String to = norm((String) q.get("to")), side = String.valueOf(q.get("side"));
-            if (to.equals(me) || !users().contains(to)) throw new IllegalArgumentException("to");
+            if (to.equals(me) || !duelers().containsAll(List.of(me, to))) throw new IllegalArgumentException("to");
             for (Map<String, Object> d : duels.values()) if (Set.of("ask", "on").contains(d.get("st")) && Set.of(d.get("w"), d.get("b")).equals(Set.of(me, to))) { send(x, 409, Map.of("error", "이미 두고 있는 판이 있어요.", "id", d.get("id"))); return; }
             boolean white = side.equals("w") || !side.equals("b") && new java.security.SecureRandom().nextBoolean(); long clk = num(q.get("min"), 0, 0, 180) * 60_000L;
             Map<String, Object> d = new LinkedHashMap<>();

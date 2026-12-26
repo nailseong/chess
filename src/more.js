@@ -71,7 +71,7 @@ function mePage(sub) {
   const A = [...arcs()].reverse(), E = $('list'), m = S.elo;
   if (sub === 'games') {
     const F = { all: ['전체', () => 1], match: ['대국 찾기', x => x.m === 'match'], pvp: ['둘이 두기', x => x.m === 'pvp'], free: ['연습', x => x.m === 'free'], lost: ['진 판', x => x.r === 0] }, L = A.filter(F[meF][1]);
-    E.innerHTML = `<div class="opt" id="gf">${Object.entries(F).map(([k, [n]]) => `<button data-f="${k}" aria-pressed="${k === meF}">${n}</button>`).join('')}</div><div class="gms">${L.slice(0, 300).map(rowOf).join('') || '<p class="none">아직 없어요.</p>'}</div>`;
+    E.innerHTML = `<div class="opt" id="gf">${Object.entries(F).filter(([k]) => k !== 'pvp' || me?.duel || A.some(F.pvp[1])).map(([k, [n]]) => `<button data-f="${k}" aria-pressed="${k === meF}">${n}</button>`).join('')}</div><div class="gms">${L.slice(0, 300).map(rowOf).join('') || '<p class="none">아직 없어요.</p>'}</div>`;
     $('gf').onclick = e => { const b = e.target.closest('button'); if (b) { meF = b.dataset.f; mePage('games'); } }; return;
   }
   const wdl = (n, w, d, l) => { const t = w + d + l; return `<div class="wdl"><b>${n}</b><span>${w}승 ${d}무 ${l}패</span><s>${[['w', w], ['d', d], ['l', l]].map(([k, v]) => v ? `<i class="${k}" style="flex:${v}"></i>` : '').join('')}</s><em>${t ? Math.round((w + d / 2) / t * 100) : 0}%</em></div>`; };
@@ -120,7 +120,7 @@ const duPost = async (p, b) => { const x = await api('api/duels' + p, { method: 
 const foeOf = d => d.w === me?.name ? d.b : d.w, sideOf = d => d.w === me?.name ? 1 : -1, myTurn = d => d.st === 'on' && (d.u.length % 2 ? -1 : 1) === sideOf(d), called = d => d.st === 'ask' && d.by !== me?.name;
 const duFile = d => { if (d.st !== 'over' || d.u.length < 2) return; const s = sideOf(d), g = expand({ id: +d.id, t: +d.id, m: 'pvp', o: [foeOf(d), null], s, u: d.u.join(' '), r: d.r === 'd' ? .5 : (d.r === 'w' ? 1 : -1) === s ? 1 : 0, y: d.why === 'resign' && (d.r === 'w' ? 1 : -1) === s ? 'quit' : d.why }); file(g); return g; };
 async function duPoll() { // 어느 화면에 있든 신청과 내 차례를 알려 준다
-  clearTimeout(duT); if (plain || !me || !$('login').hidden) return; const on = /^#duel-/.test(location.hash);
+  clearTimeout(duT); if (plain || !me?.duel || !$('login').hidden) return; const on = /^#duel-/.test(location.hash);
   if (!document.hidden && !on) {
     try { DU = await duGet(); duErr = ''; } catch (e) { duErr = e.message === 'old' ? '맥미니의 서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 와 주세요.' : '맥미니에 연결할 수 없어요.'; }
     if (DU && me) { DU.games.forEach(duFile); const c = DU.games.find(called) || DU.games.find(myTurn), k = c ? c.id + c.st + c.u.length : ''; $('ring').hidden = !c || !$('home').hidden || location.hash === '#duel'; if (c) { $('ring').textContent = called(c) ? `${foeOf(c)}: 한 판 두자고 해요` : `${gwa(foeOf(c))} 두는 판, 내 차례예요`; $('ring').href = '#duel-' + c.id; if (k !== rang) { clack('', 0); buzz(30); } } rang = k; try { c ? navigator.setAppBadge?.(1) : navigator.clearAppBadge?.(); } catch {} }

@@ -16,7 +16,7 @@ git clone https://github.com/nailseong/chess ~/Documents/chess   # 처음 한 �
 - 끄기: `launchctl bootout gui/$(id -u)/games.chess.server` 와 `launchctl bootout gui/$(id -u)/games.chess.update`
 - 밖에서 그만 열기: `tailscale funnel --https=8443 off`
 
-비밀번호는 같이 쓰고, 이름으로 각자의 기록을 구분합니다.
+처음에는 같이 쓰는 비밀번호로 들어오고, 화면에서 각자 비밀번호를 정합니다. 잊으면 `data/pw/`의 그 사람 파일을 지우고 처음 비밀번호로 다시 들어옵니다. 둘이 두기는 `data/duel.txt`에 적은 이름끼리만 되고, 파일이 없으면 `users.txt`의 첫 두 사람입니다.
 
 필요한 것: JDK 17 이상, Stockfish, Ollama와 `gemma4:e4b`. 뒤의 둘은 `setup.sh`가 이미 설치했습니다.
 

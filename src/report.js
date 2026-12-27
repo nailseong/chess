@@ -71,8 +71,8 @@ const Report = (() => {
       const at = i => new Pos(F[i]), t = mine[13]; if (t != null && (cs == null || cs > t) && at(t).b.some(x => x === -5 * me)) H.push('castle');
       const q = mine[10] != null && at(mine[10]); if (q && home.filter((s, i) => q.b[q.sq(s)] === me * (i < 2 ? 2 : 3)).length > 2) H.push('dev');
     }
-    const gd = await shine(an, g, w).catch(() => undefined);
-    return { id: g.id, t: Date.now(), gd, side: me, lvl: g.lvl, r: g.r ?? null, n: mine.length, len: U.length, w, m: M, h: H, cs: cs == null ? 0 : new Pos(F[cs]).full, seen, got, ch, ac, tier: tier(g.elo ?? 800) };
+    const gd = await shine(an, g, w).catch(() => undefined), sl = await slide(an, g, w, M).catch(() => undefined);
+    return { id: g.id, t: Date.now(), gd, sl, side: me, lvl: g.lvl, r: g.r ?? null, n: mine.length, len: U.length, w, m: M, h: H, cs: cs == null ? 0 : new Pos(F[cs]).full, seen, got, ch, ac, tier: tier(g.elo ?? 800) };
   }
   /* 가장 잘한 한 수: 내가 둔 좋은 수 가운데 다른 수와 차이가 가장 큰 것. 어쩔 수 없이 둔 수나 되잡기는 가볍게 친다.
      w는 포지션마다 내 승률(%). 후보를 여덟 개까지 추려서 두 번째로 좋은 수와 견준다 */
@@ -92,6 +92,40 @@ const Report = (() => {
     const c = Q.find(c => c.l && w[c.i + 1] >= 20); if (c) return out(c); // 뚜렷하게 빛난 수가 없으면 그중 나은 수를 고른다
     return null;
   }
+  /* 서서히 나빠진 구간: 큰 실수 하나가 아니라 내 수 여러 개가 조금씩 승률을 깎은 곳.
+     한 수가 절반 넘게 깎았으면 그건 '승부를 가른 한 수'라서 뺀다. 고른 뒤 양 끝과 많이 깎은 수를 더 깊게 다시 본다 */
+  async function slide(an, g, w, M) {
+    const F = g.fens, U = g.ucis, me = g.side, I = U.map((u, i) => i).filter(i => i >= (g.from || 0) && new Pos(F[i]).t === me), ds = i => Math.max(0, w[i] - w[i + 1]); let top = null;
+    for (const [x, a] of I.entries()) for (let y = x + 2; y < I.length && I[y] - a <= 24; y++) {
+      const b = I[y], D = w[a] - w[b + 1], N = I.slice(x, y + 1), d = N.map(ds), big = Math.max(...d); if (D < 15 || big > D * .5 || big >= 20 || ds(a) < 2 || ds(b) < 2 || d.filter(v => v >= 3).length < 3 || d.reduce((p, v) => p + v, 0) < D * .6) continue;
+      const W = w.slice(a, b + 2); if (Math.max(...W) > w[a] + 3 || Math.min(...W) < w[b + 1] - 2 || M.some(z => z.i >= a && z.i <= b && z.d > D * .55)) continue;
+      const sc = D - N.length * 1.5; if (!top || sc > top.sc) top = { a, b, N, sc };
+    }
+    if (!top) return null; const { a, b, N } = top, at = async i => { const q = new Pos(F[i]), e = q.end(); if (e) return e === 'mate' ? (q.t === me ? 0 : 100) : 50; const c = (await an(F[i], { n: 1, ms: 500 }))[0].cp; return Coach.win(q.t === me ? c : -c); };
+    const w0 = await at(a), w1 = await at(b + 1); if (w0 - w1 < 12) return null;
+    const m = []; for (const i of [...N].sort((p, q) => ds(q) - ds(p)).slice(0, 4)) {
+      const r = await Coach.rate(an, F[i], U[i], 300); if (!r || r.before - r.after < 2.5 || r.best.uci === U[i]) continue; const p = new Pos(F[i]), z = p.parse(r.best.uci);
+      m.push({ i, n: p.full, san: g.sans[i], b: p.san(z), d: Math.round(r.before - r.after), y: r.why && !/더 좋았어요/.test(r.why) ? r.why : Coach.phrase(p, z), k: r.why && !/더 좋았어요/.test(r.why) ? 1 : 0 });
+    }
+    m.sort((p, q) => q.d - p.d).splice(3); if (m.length < 2 || m[0].d > (w0 - w1) * .7) return null; m.sort((p, q) => p.i - q.i);
+    return { a, b, n: [new Pos(F[a]).full, new Pos(F[b]).full], w: [Math.round(w0), Math.round(w1)], f: [F[a], F[b + 1]], m, t: drift(F, U, me, a, b, N) };
+  }
+  /* 그 구간의 처음과 끝을 견줘 실제로 달라진 것만 말한다. [달라진 점, 다음에 할 일] */
+  function drift(F, U, me, a, b, N) {
+    const p = new Pos(F[a]), q = new Pos(F[b + 1]), T = [], end = U[b + 1]?.slice(2, 4) === U[b].slice(2, 4) ? new Pos(F[b + 2]) : q, mat = x => x.b.reduce((v, c) => c && Math.abs(c) < 7 ? v + V[Math.abs(c)] * Math.sign(c) * me : v, 0);
+    const lost = mat(p) - mat(end); if (lost > 0) T.push([`이 사이에 기물 점수로 ${lost}점을 잃었어요.`, '상대가 둘 때마다, 방금 그 수가 무엇을 공격하는지부터 확인하세요.']);
+    const home = (x, t) => (t > 0 ? ['b1', 'g1', 'c1', 'f1'] : ['b8', 'g8', 'c8', 'f8']).filter((z, i) => x.b[x.sq(z)] === t * (i < 2 ? 2 : 3)).length, hm = home(q, me), ho = home(q, -me);
+    if (q.full <= 18 && hm >= 2 && hm > ho) T.push([`내 나이트와 비숍 ${hm}개가 아직 제자리예요. 상대는 ${ho ? ho + '개만 남았어요' : '모두 전개했어요'}.`, '오프닝에서는 아직 안 움직인 나이트와 비숍부터 전개하세요.']);
+    const go = {}; let at = null; for (const i of N) { const u = U[i], f = u.slice(0, 2), z = go[f] || { c: 0, k: Math.abs(new Pos(F[i]).b[p.sq(f)]) }; delete go[f]; z.c++; go[u.slice(2, 4)] = z; if (z.k > 1 && z.k < 6 && (!at || z.c > at.c)) at = z; }
+    if (at && at.c >= 3 && at.c * 2 >= N.length) T.push([`${N.length}수 중 ${at.c}수를 같은 ${Coach.ro(Coach.KO[at.k])} 뒀어요.`, '한 기물만 계속 움직이지 말고, 가장 덜 움직인 기물을 쓰세요.']);
+    const kp = x => x.b.indexOf(6 * me), sh = x => { const k = kp(x), d = x.sq('a8') < x.sq('a1') ? -10 * me : 10 * me; let c = 0; for (const z of [-1, 0, 1]) if (x.b[k + d + z] === me || x.b[k + 2 * d + z] === me) c++; return c; };
+    if (Chess.phase(q) > 9 && kp(p) === kp(q) && 'abcgh'.includes(q.name(kp(q))[0]) && sh(p) - sh(q) >= 1 && sh(q) <= 1) T.push([`내 킹 앞의 폰이 ${sh(p)}개에서 ${sh(q)}개로 줄었어요.`, '킹 앞의 폰은 꼭 필요할 때만 움직이세요.']);
+    const mob = (x, t) => { const z = new Pos(x.fen()); z.t = t; z.ep = 0; return z.inCheck(t) ? null : z.legal().length; }, m0 = mob(p, me), m1 = mob(q, me), o0 = mob(p, -me), o1 = mob(q, -me);
+    if (m0 && m1 && o0 && o1 && Chess.phase(q) > 9 && (m0 - m1) + (o1 - o0) >= 12 && m1 < o1) T.push([m0 - m1 >= 3 ? `둘 수 있는 수가 나는 ${m0}개에서 ${m1}개로 줄고, 상대는 ${o0}개에서 ${o1}개가 됐어요.` : `상대가 둘 수 있는 수가 ${o0}개에서 ${o1}개로 늘었어요. 나는 ${m1}개예요.`, '급한 위협이 없을 때는 가장 덜 움직인 기물을 더 좋은 칸으로 옮기세요.']);
+    const pw = N.filter(i => Math.abs(new Pos(F[i]).b[p.sq(U[i].slice(0, 2))]) === 1 && U[i][0] === U[i][2]).length; if (Chess.phase(q) > 9 && pw >= 3 && pw * 5 >= N.length * 3) T.push([`${N.length}수 중 ${pw}수가 폰을 미는 수였어요.`, '폰을 밀기 전에, 더 좋은 칸으로 갈 수 있는 기물이 있는지 보세요.']);
+    if (lost === 1) T.push(T.shift()); // 폰 하나 차이는 다른 까닭이 있으면 뒤로
+    return T.slice(0, 2);
+  }
   const count = (g, c) => g.m.filter(x => x.c === c && fits(g, x)).length + (g.h.includes(c) ? 1 : 0);
   const pick = (L, no) => { // 최근 판일수록 무겁게, 승률을 많이 깎은 것부터
     const s = {}, n = {}, new2 = c => L.slice(-3).some(g => count(g, c)); L.slice(-NEAR).reverse().forEach((g, a) => { const k = .85 ** a; for (const x of g.m) if (fits(g, x)) { s[x.c] = (s[x.c] || 0) + x.d * k * (lvOf(x) <= (g.tier || 1) ? 1 : .35); n[x.c] = (n[x.c] || 0) + 1; } for (const c of g.h) { s[c] = (s[c] || 0) + 9 * k; n[c] = (n[c] || 0) + 1; } });
@@ -104,8 +138,8 @@ const Report = (() => {
     const my = [...g.m].sort((a, b) => b.d - a.d)[0], hi = Math.max(...g.w.slice(4), my ? my.w[0] : 0), lo = Math.min(...g.w.slice(4), 100);
     if (g.r === 1) return lo < 30 ? '역전승이에요' : !g.m.length ? '깔끔하게 이겼어요' : lo >= 45 ? '내내 앞서서 이겼어요' : '접전 끝에 이겼어요';
     if (g.r === .5) return hi >= 85 ? '이길 판을 비겼어요' : '팽팽하게 비겼어요'; if (g.r !== 0) return '끝난 판이에요';
-    return hi >= 75 ? '앞서던 판을 놓쳤어요' : my?.d >= 25 ? '한 수로 승부가 갈렸어요' : '조금씩 불리해져서 졌어요';
+    return hi >= 75 ? '앞서던 판을 놓쳤어요' : my?.d >= 25 && !(g.sl && g.sl.w[0] - g.sl.w[1] > my.d) ? '한 수로 승부가 갈렸어요' : '조금씩 불리해져서 졌어요';
   }
-  const good = g => g.cs && g.cs <= 9 ? `${g.cs}수 만에 캐슬링해서 킹을 안전하게 했어요.` : g.n >= 15 && !g.m.length ? '승률을 크게 깎은 수가 하나도 없었어요.' : g.n >= 10 && !g.m.some(x => x.n <= 10) ? '오프닝을 실수 없이 뒀어요.' : g.seen > 1 && g.got === g.seen ? '상대 실수를 하나도 놓치지 않았어요.' : '';
-  return { CAT, lines, tally, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, story, good, shine };
+  const good = g => g.cs && g.cs <= 9 ? `${g.cs}수 만에 캐슬링해서 킹을 안전하게 했어요.` : g.n >= 15 && !g.m.length && !g.sl ? '승률을 크게 깎은 수가 하나도 없었어요.' : g.n >= 10 && !g.m.some(x => x.n <= 10) && !(g.sl?.n[0] <= 10) ? '오프닝을 실수 없이 뒀어요.' : g.seen > 1 && g.got === g.seen ? '상대 실수를 하나도 놓치지 않았어요.' : '';
+  return { CAT, lines, tally, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, story, good, shine, slide };
 })();

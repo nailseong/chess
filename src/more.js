@@ -85,7 +85,7 @@ function mePage(sub) {
   const tabs = () => $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { buzz(); history.replaceState(null, '', '#me' + (b.dataset.t ? '-set' : '')); route(); } };
   if (sub === 'people') { // 주인만 보는 화면
     if (!me?.owner) return go('me'); const t = tok, HOW = { google: '구글', linked: '구글 연결', own: '자기 비밀번호', shared: '같이 쓰는 비밀번호' }; E.innerHTML = '<p class="none">불러오는 중이에요…</p>';
-    api('api/people', { cache: 'no-store', ms: 10000 }).then(async x => { if (t !== tok) return; if (!x.ok) throw 0; const L = (await x.json()).people, row = p => `<div class="ppl"><b>${esc(p.name || '별명 없음')}</b><span class="${p.how === 'shared' ? 'dn' : ''}">${HOW[p.how]}</span><em>${p.devices ? `기기 ${p.devices}대` : p.at ? '로그아웃함' : '로그인한 적 없음'}${p.at ? `, ${day(p.at)}` : ''}</em></div>`, g = L.filter(p => p.guest);
+    api('api/people', { cache: 'no-store', ms: 10000 }).then(async x => { if (t !== tok) return; if (!x.ok) throw 0; const L = (await x.json()).people, row = p => `<div class="ppl"><b>${esc(p.name || '별명 없음')}</b><span class="${p.how === 'shared' ? 'dn' : ''}">${HOW[p.how]}</span><em>${p.devices ? `기기 ${p.devices}대` : p.at ? '로그아웃함' : '로그인한 적 없음'}${p.at ? `, ${day(p.at)}` : ''}</em>${p.push == null ? '' : `<small>알림 ${p.push ? `${p.push}대` : '꺼짐'}${p.sent ? `, ${new Date(p.sent).toLocaleTimeString('ko', { hour: 'numeric', minute: '2-digit' })} ${{ 0: '받을 기기 없음', 1: '판을 보고 있어서 안 보냄', '-1': '연결 실패' }[p.code] || (p.code < 300 ? '보냄' : `거절됨(${p.code})`)}` : ''}</small>`}</div>`, g = L.filter(p => p.guest);
       E.innerHTML = `<div class="card2"><h2>등록한 이름</h2>${L.filter(p => !p.guest).map(row).join('')}</div>${L.some(p => p.how === 'shared') ? '<p class="gd">빨간 글씨는 같이 쓰는 비밀번호로 아직 들어갈 수 있는 이름이에요.</p>' : ''}<div class="card2"><h2>구글로 시작한 사람 ${g.length}명</h2>${g.map(row).join('') || '<p class="none">아직 없어요.</p>'}</div>`; }).catch(() => { if (t === tok) E.innerHTML = '<p class="none">불러오지 못했어요. 서버가 새 버전이 되기 전일 수 있어요. 5분쯤 뒤에 다시 열어 주세요.</p>'; }); return;
   }
   if (sub === 'set') { E.innerHTML = top; tabs(); prof(); return; }
@@ -113,13 +113,16 @@ function mePage(sub) {
 let pushSub = null, pushMsg = '';
 const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const pushPost = async (act, s = pushSub) => { const j = s.toJSON(), x = await api('api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ act, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }), ms: 20000 }); if (!x.ok) throw Error(x.status); return x.json(); };
-async function pushFind() { // 켜 둔 기기면 서버에 다시 알려 둔다(서버가 잊었거나 사람이 바뀌었을 때)
-  if (plain || !me || !pushCan() || Notification.permission !== 'granted') return; const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { await pushPost('on', s); pushSub = s; }
+const PON = 'pocket-chess-push', b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function pushFind() { // 켜 둔 기기면 서버에 다시 알려 둔다. 휴대폰이 등록을 지웠거나 서버 열쇠가 바뀌었으면 새로 등록한다
+  if (plain || !me || !pushCan() || Notification.permission !== 'granted') return; const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!s && !kv.get(PON)) return;
+  const x = await api('api/push', { cache: 'no-store', ms: 10000 }), key = x.ok && (await x.json()).key, had = s?.options?.applicationServerKey;
+  if (!s || key && had && b64u(had) !== key.replace(/=+$/, '')) await pushOn(); else { await pushPost('on', s); pushSub = s; kv.set(PON, '1'); } if (location.hash === '#duel' && DU) duLobby(true);
 }
 async function pushOn() {
   if (await Notification.requestPermission() !== 'granted') return; const r = await navigator.serviceWorker.ready, x = await api('api/push', { cache: 'no-store', ms: 10000 }); if (!x.ok) throw Error(x.status);
   const k = Uint8Array.from(atob((await x.json()).key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt()), o = await r.pushManager.getSubscription(); if (o) await o.unsubscribe();
-  const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); await pushPost('on', s); pushSub = s;
+  const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); await pushPost('on', s); pushSub = s; kv.set(PON, '1');
 }
 const pushCard = () => {
   const b = (k, t, c = '') => `<a class="${c}" data-push="${k}">${t}</a>`, box = (p, g = '') => `<div class="card2 du"><b>알림</b><p>${p}${pushMsg ? `<br><strong>${pushMsg}</strong>` : ''}</p>${g ? `<div class="go">${g}</div>` : ''}</div>`;
@@ -130,11 +133,18 @@ const pushCard = () => {
 async function pushDo(k) {
   pushMsg = ''; if (k === 'how') return $('app2').onclick();
   try {
-    if (k === 'on') await pushOn(); if (k === 'off') { await pushPost('off').catch(() => {}); await pushSub.unsubscribe(); pushSub = null; }
+    if (k === 'on') await pushOn(); if (k === 'off') { await pushPost('off').catch(() => {}); await pushSub.unsubscribe(); pushSub = null; kv.set(PON, null); }
     if (k === 'test') { const { code } = await pushPost('test'); pushMsg = code >= 200 && code < 300 ? '보냈어요. 앱을 닫으면 더 잘 보여요.' : `보내지 못했어요(${code}). 알림을 껐다가 다시 켜 주세요.`; if (code === 404 || code === 410 || code === 0) { await pushSub.unsubscribe(); pushSub = null; } }
   } catch (e) { pushMsg = e.message === '404' ? '서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 해 주세요.' : '연결하지 못했어요. 다시 눌러 주세요.'; }
   if (location.hash === '#duel') { $('list').dataset.s = ''; duLobby(); }
 }
+/* 대국 화면에서 상대를 기다릴 때, 알림이 꺼져 있으면 바로 켤 수 있게 한 줄로 묻는다 */
+const pushAsk = () => pushSub || plain ? '' : pushMsg ? pushMsg : !pushCan() ? ios && !alone ? '<a data-push="how">홈 화면에 추가하면 내 차례 알림을 받을 수 있어요</a>' : '' : Notification.permission === 'denied' ? '알림이 꺼져 있어요. 기기 설정에서 허용해 주세요.' : '<a data-push="on">내 차례가 되면 알림 받기</a>';
+/* 이 화면을 정말 보고 있는지. 컴퓨터는 창이 앞에 있고 1분 안에 만졌을 때만 */
+let touchT = Date.now(); for (const k of ['pointerdown', 'pointermove', 'keydown', 'focus']) addEventListener(k, () => touchT = Date.now(), { passive: true });
+const looking = () => !document.hidden && document.hasFocus() && (matchMedia('(pointer:coarse)').matches || Date.now() - touchT < 60000);
+/* 상대가 뒀을 때: 안드로이드는 짧게 두 번 떨리고, 어디서나 둔 칸이 반짝인다. 아이폰은 손으로 누를 때만 진동을 낼 수 있다 */
+const nudge = s => { buzz([22, 60, 34]); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const e = document.querySelector(`#bd [data-s="${s}"]`), c = getComputedStyle(document.documentElement).getPropertyValue('--gold') || '#D4A373'; e?.animate([{ boxShadow: `inset 0 0 0 0 ${c}` }, { boxShadow: `inset 0 0 0 6px ${c}` }, { boxShadow: `inset 0 0 0 0 ${c}` }], { duration: 420, iterations: 2, delay: 140 }); };
 const pushClear = tag => navigator.serviceWorker?.ready.then(r => r.getNotifications({ tag })).then(L => L.forEach(n => n.close())).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (/^#[a-z0-9-]*$/.test(e.data?.go || '')) location.hash = e.data.go; });
 /* ---------- 친구랑 두기: 판과 시계는 맥미니가 갖고, 바뀌면 서버가 바로 알려 준다. 화면은 '달라지면 답해 줘'라고 물어 두고 기다린다 ---------- */
@@ -174,8 +184,8 @@ function duLobby(quiet) {
   const J = inv ? `<div class="card2 du"><b>${inv.error ? '초대' : inv.name ? `${esc(inv.name)} 님의 초대` : '초대를 확인하는 중이에요…'}</b><p>${esc(inv.error || (!inv.name ? '' : inv.open ? `한 판 두자고 해요. 나는 ${inv.side === 'w' ? '백' : '흑'}` : '이미 시작한 초대예요.'))}</p><div class="go">${inv.name ? `<a class="main" data-join="${inv.c}">${inv.open ? '받고 시작하기' : '판 열기'}</a>` : ''}<a data-shut="1">닫기</a></div></div>` : '';
   const H = live.map(d => d.st === 'open' ? `<div class="card2 du"><b>친구를 기다리는 중</b><p>링크를 연 첫 사람과 시작해요. 나는 ${sideOf(d) > 0 ? '백' : '흑'}. 일주일 동안 열려 있어요.</p><div class="go"><a class="main" data-share="${d.id}">링크 보내기</a><a data-no="${d.id}">초대 취소</a></div></div>` : `<div class="card2 du"><b>${esc(foeOf(d))}</b><p>${called(d) ? '한 판 두자고 해요' : d.st === 'ask' ? '답을 기다리는 중이에요' : myTurn(d) ? '내 차례예요' : '상대 차례예요'}. 나는 ${sideOf(d) > 0 ? '백' : '흑'}</p><div class="go">${called(d) ? `<a class="main" data-yes="${d.id}">받기</a><a data-no="${d.id}">거절</a>` : d.st === 'ask' ? `<a data-no="${d.id}">신청 취소</a>` : `<a class="main" href="#duel-${d.id}">이어 두기</a>`}</div></div>`).join('');
   const free = DU.people.filter(p => !live.some(d => d.st !== 'open' && foeOf(d) === p.name)), sig = JSON.stringify([J, H, free, duO, duErr, pushCard()]); if (quiet && E.dataset.s === sig) return; E.dataset.s = sig;
-  E.innerHTML = (duErr ? `<p class="none">${esc(duErr)}</p>` : '') + J + H + o('side', '내 색', [['랜덤', 'r'], ['백', 'w'], ['흑', 'b']]) + `<div class="go"><a class="main big3" data-new="1">초대 링크 보내기<small>카카오톡이나 문자로 친구에게</small></a></div>`
-    + (free.length ? `<div><h2>최근에 둔 친구</h2><div class="rows">${free.map(p => `<a data-again="${p.id}"><h3>${esc(p.name)}</h3><p>${p.on ? '지금 접속 중이에요' : '신청하면 알려드려요'}</p><em>신청하기</em></a>`).join('')}</div></div>` : '') + `<p class="none">시간 제한이 없어서 며칠에 걸쳐 두어도 돼요. 레이팅에는 들어가지 않아요.</p>` + pushCard();
+  E.innerHTML = (duErr ? `<p class="none">${esc(duErr)}</p>` : '') + J + H + (live.length && !pushSub ? pushCard() : '') + o('side', '내 색', [['랜덤', 'r'], ['백', 'w'], ['흑', 'b']]) + `<div class="go"><a class="main big3" data-new="1">초대 링크 보내기<small>카카오톡이나 문자로 친구에게</small></a></div>`
+    + (free.length ? `<div><h2>최근에 둔 친구</h2><div class="rows">${free.map(p => `<a data-again="${p.id}"><h3>${esc(p.name)}</h3><p>${p.on ? '지금 접속 중이에요' : '신청하면 알려드려요'}</p><em>신청하기</em></a>`).join('')}</div></div>` : '') + `<p class="none">시간 제한이 없어서 며칠에 걸쳐 두어도 돼요. 레이팅에는 들어가지 않아요.</p>` + (live.length && !pushSub ? '' : pushCard());
 }
 $('list').addEventListener('click', async e => {
   if (location.hash !== '#duel') return; const b = e.target.closest('button,a'); if (!b) return; const k = b.parentElement.dataset.d; if (k) { duO[k] = b.dataset.v; return duLobby(); } if (b.dataset.push) { buzz(); if (b.ariaBusy) return; b.ariaBusy = true; await pushDo(b.dataset.push); b.ariaBusy = null; return; }
@@ -199,26 +209,27 @@ function duel(id) {
     const s = sideOf(d), o = foeOf(d), asked = d.ask && !d.askMine, mineAsk = d.ask && d.askMine, K = { draw: '무승부', undo: '무르기' };
     $('ttl').textContent = d.st === 'over' || d.st === 'no' ? `${gwa(o)} 둔 판` : `${gwa(o)} 두는 중`; const w = d.r === 'd' ? .5 : (d.r === 'w' ? 1 : -1) === s ? 1 : 0;
     $('ask').textContent = d.st === 'ask' ? (called(d) ? '한 판 둘까요?' : '답을 기다리는 중') : d.st === 'no' ? '취소된 신청이에요' : d.st === 'over' ? ['졌어요', '무승부', '이겼어요!'][w * 2] : G.pos.t === s ? (G.pos.inCheck() ? '체크를 받았어요' : '내 차례예요') : `${o} 차례`;
-    $('foe').innerHTML = pl(o, -s, d.seen); $('say').innerHTML = pl(me.name, s, true) + `<p class="dm">${late > 2 ? '연결이 끊겼어요. 다시 잇는 중이에요…' : d.st === 'over' ? (d.why === 'resign' ? (w ? `${o} 쪽에서 기권했어요.` : '기권했어요.') : { mate: '체크메이트로 끝났어요.', time: '시간이 다 됐어요.', agree: '합의해서 비겼어요.', stalemate: '스테일메이트예요.', material: '기물 부족이에요.', fifty: '50수 규칙이에요.', rep: '3회 동형 반복이에요.' }[d.why] || '') : asked ? `${o}: ${K[d.ask]}, 어때요?` : mineAsk ? `${K[d.ask]}를 부탁했어요. 계속 두어도 돼요.` : G.pos.t !== s && d.st === 'on' ? (d.seen ? '' : `${o} 쪽 화면이 닫혀 있어요. 돌아오면 이어져요.`) : ''}</p>`;
+    $('foe').innerHTML = pl(o, -s, d.seen); $('say').innerHTML = pl(me.name, s, true) + `<p class="dm">${late > 2 ? '연결이 끊겼어요. 다시 잇는 중이에요…' : d.st === 'over' ? (d.why === 'resign' ? (w ? `${o} 쪽에서 기권했어요.` : '기권했어요.') : { mate: '체크메이트로 끝났어요.', time: '시간이 다 됐어요.', agree: '합의해서 비겼어요.', stalemate: '스테일메이트예요.', material: '기물 부족이에요.', fifty: '50수 규칙이에요.', rep: '3회 동형 반복이에요.' }[d.why] || '') : asked ? `${o}: ${K[d.ask]}, 어때요?` : mineAsk ? `${K[d.ask]}를 부탁했어요. 계속 두어도 돼요.` : G.pos.t !== s && d.st === 'on' ? [d.seen ? '' : `${o} 쪽 화면이 닫혀 있어요. 돌아오면 이어져요.`, pushAsk()].filter(Boolean).join('<br>') : ''}</p>`;
     acts(d.st === 'over' ? [['한 판 더', async () => { const [ok, x] = await duPost('', { again: id, side: s > 0 ? 'b' : 'w' }).catch(() => [0, {}]); go(x.id ? 'duel-' + x.id : 'duel'); }], ['총평 보기', () => go('report-' + +d.id), 'main']] : d.st === 'no' ? [['돌아가기', () => go('duel'), 'main']] : d.st === 'ask' ? (called(d) ? [['거절', () => send({ act: 'no' })], ['받기', () => send({ act: 'yes' }), 'main']] : [['신청 취소', () => send({ act: 'no' })]])
       : asked ? [['거절', () => send({ act: 'deny' })], ['받아들이기', () => send({ act: 'allow' }), 'main']] : sure ? [['계속 두기', () => { sure = 0; draw2(); }], ['기권하기', () => { sure = 0; send({ act: 'resign' }); }, 'main']] : [['기권', () => { sure = 1; draw2(); }], ['무승부 제안', () => send({ act: 'ask', k: 'draw' })], ['무르기 부탁', () => send({ act: 'ask', k: 'undo' })]]);
   };
   const take = x => {
     if (x.st === 'open') return go('duel'); skew = Date.now() - x.now; const first = !d, was = d; if (d && x.v < d.v) return; const same = d && x.v === d.v && x.seen === d.seen && G.ucis.length === x.u.length; d = x; if (same) return;
     if (first) { set(START, sideOf(d), { on: false }); t = tok; for (const u of d.u) { const m = G.pos.parse(u); G.sans.push(G.pos.san(m)); G.ucis.push(u); G.pos.make(m); G.fens.push(G.pos.fen()); } const l = d.u.at(-1); if (l) marks = { last: [G.pos.sq(l.slice(0, 2)), G.pos.sq(l.slice(2, 4))] }; G.strip = 1; draw(); G.user = user; }
-    else { let c = 0; while (c < d.u.length && d.u[c] === G.ucis[c]) c++; while (G.ucis.length > c) pop(); for (const u of d.u.slice(c)) { const m = G.pos.parse(u); if (!m) { $('foe').innerHTML = '<p>판이 어긋났어요. 앱을 새로고침해 주세요.</p>'; return; } push(m); } }
+    else { let c = 0; while (c < d.u.length && d.u[c] === G.ucis[c]) c++; while (G.ucis.length > c) pop(); for (const u of d.u.slice(c)) { const m = G.pos.parse(u); if (!m) { $('foe').innerHTML = '<p>판이 어긋났어요. 앱을 새로고침해 주세요.</p>'; return; } push(m); if (G.pos.t === sideOf(d)) nudge(to(m)); } }
     G.on = d.st === 'on'; busy = false; if (was?.st !== 'over' && d.st === 'over') { const g = duFile(d); if (!first) fx(d.r === (sideOf(d) > 0 ? 'w' : 'b') ? 'yes' : 'no'); if (g) study(g).catch(() => {}); } draw2(); paint();
   };
   const user = async m => { // 먼저 화면에 두고 보낸다. 답이 없으면 같은 수를 다시 보낸다
     const n = G.ucis.length, u = G.pos.uci(m), san = G.pos.san(m); sure = 0; push(m); sending = true; draw2(); const end = G.pos.end() || (rep() ? 'rep' : ''); G.on = !end;
     for (;;) { const ok = await send({ act: 'move', u, n, end, san }); if (t !== tok) return; if (ok !== null) break; late++; draw2(); await wait(1500); if (t !== tok) return; } sending = false; rouse();
   };
+  $('say').onclick = async e => { const a = e.target.closest('[data-push]'); if (!a || t !== tok || a.ariaBusy) return; buzz(); a.ariaBusy = true; await pushDo(a.dataset.push); if (t === tok && d) { draw2(); if (pushSub) $('say').querySelector('.dm').textContent = '알림을 켰어요. 앱을 닫아 두어도 내 차례를 알려드려요.'; } pushMsg = ''; };
   const tick = setInterval(() => { if (t !== tok) return clearInterval(tick); if (d?.clk && d.st === 'on') for (const e of document.querySelectorAll('.pl time')) { const l = left(+e.dataset.s); e.textContent = clock(l); e.classList.toggle('low', l < 20000); } }, 200);
   (async () => { while (t === tok) {
     if (document.hidden) { await nap(1200); continue; } if (sending) { await nap(300); continue; }
     const v0 = d?.v, s0 = d?.seen, t0 = Date.now();
     try {
-      const x = d ? await duWait('/' + id, { act: 'wait', v: v0, seen: s0 }) : await duGet('/' + id); if (t !== tok) return;
+      const x = d ? await duWait('/' + id, { act: 'wait', v: v0, seen: s0, look: looking() }) : await duGet('/' + id); if (t !== tok) return;
       if (!sending) { const l = late; late = 0; take(x); if (l > 2) draw2(); }
       if (v0 !== undefined && x.v === v0 && x.seen === s0 && Date.now() - t0 < 3000) await nap(1200); // 기다려 주지 않는 서버라면 예전처럼 묻는다
     } catch (e) {

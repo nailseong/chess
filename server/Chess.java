@@ -229,7 +229,7 @@ public class Chess {
         List<Object> L = new ArrayList<>(); List<String> ids = new ArrayList<>(users()); synchronized (Google.class) { Google.all().forEach((k, v) -> { if (v.get("name") == null) ids.add(k); }); }
         for (String n : ids) {
             Path f = DATA.resolve("users").resolve(java.net.URLEncoder.encode(n, StandardCharsets.UTF_8) + ".json"); boolean m = member(n); long at = Math.max(seen.getOrDefault(n, 0L), Files.exists(f) ? Files.getLastModifiedTime(f).toMillis() : 0);
-            L.add(Map.of("name", m ? n : Google.nickOf(n), "guest", !m, "devices", tokens.values().stream().filter(n::equals).count(), "at", at, "how", !m ? "google" : Google.linked(n) ? "linked" : Files.exists(own(n)) ? "own" : "shared"));
+            Map<String, Object> r = new LinkedHashMap<>(Map.of("name", m ? n : Google.nickOf(n), "guest", !m, "devices", tokens.values().stream().filter(n::equals).count(), "at", at, "how", !m ? "google" : Google.linked(n) ? "linked" : Files.exists(own(n)) ? "own" : "shared")); r.put("push", Push.count(n)); long[] z = Push.last.get(n); if (z != null) { r.put("sent", z[0]); r.put("code", z[1]); } L.add(r);
         }
         send(x, 200, Map.of("people", L));
     }
@@ -550,7 +550,8 @@ public class Chess {
         if (flag(d)) saveDuel(d);
         if (!post) { Push.looking(me, id); return reply(200, view(d, me)); }
         if ("wait".equals(q.get("act"))) {   // 화면이 아는 것과 달라질 때까지 기다렸다가 답한다
-            long v = num(q.get("v"), -1, -1, Integer.MAX_VALUE); boolean s = Boolean.TRUE.equals(q.get("seen")); Object o = other(d, me); Push.looking(me, id);
+            long v = num(q.get("v"), -1, -1, Integer.MAX_VALUE); boolean s = Boolean.TRUE.equals(q.get("seen")); Object o = other(d, me); if (!Boolean.FALSE.equals(q.get("look"))) Push.looking(me, id);   // 창만 띄워 둔 컴퓨터는 보고 있는 것으로 치지 않는다
+           
             hold(me, () -> lng(d, "v") != v || here(o) != s || expire(d));
             return reply(200, view(d, me));
         }
@@ -805,6 +806,11 @@ public class Chess {
 
         static void forget(String me) throws Exception { load(); synchronized (Push.class) { if (subs.removeIf(s -> me.equals(s.get("user")))) save(); } }
 
+        /** 사람마다 마지막으로 알리려 한 때와 결과: 201 보냄, 0 켠 기기 없음, 1 판을 보고 있어서 안 보냄, -1 연결 실패, 나머지는 거절 */
+        static final Map<String, long[]> last = new ConcurrentHashMap<>();
+        static void note(String who, long code) { last.put(who, new long[]{System.currentTimeMillis(), code}); }
+        static long count(String who) throws Exception { load(); synchronized (Push.class) { return subs.stream().filter(s -> who.equals(s.get("user"))).count(); } }
+
         static void looking(String who, String id) { eyes.put(who + "/" + id, System.currentTimeMillis()); }
 
         /** 그 판을 지금 보고 있는 사람에게는 보내지 않는다 */
@@ -812,10 +818,11 @@ public class Chess {
             if (to == null) return; String from = disp(who);
             String id = (String) d.get("id"); long at = System.currentTimeMillis(); boolean near = at - eyes.getOrDefault(to + "/" + id, 0L) < HOLD + 3000;
             later.schedule(() -> {   // 화면을 막 끈 사람일 수도 있어서, 보고 있었다면 새 판을 받아 갔는지 보고 정한다
-                if (eyes.getOrDefault(to + "/" + id, 0L) > at) return;
+                if (eyes.getOrDefault(to + "/" + id, 0L) > at) { note(to, 1); return; }
                 try {
                     load(); List<Map<String, Object>> l; synchronized (Push.class) { l = subs.stream().filter(s -> to.equals(s.get("user"))).toList(); }
-                    for (Map<String, Object> s : l) post(s, Json.write(Map.of("title", from, "body", text, "tag", "duel-" + id, "url", "#duel-" + id)), "duel" + id);
+                    int best = 0; for (Map<String, Object> s : l) { int c = post(s, Json.write(Map.of("title", from, "body", text, "tag", "duel-" + id, "url", "#duel-" + id)), "duel" + id); if (best < 200 || best >= 300) best = c; }
+                    note(to, best);
                 } catch (Exception e) { System.err.println("푸시 " + e); }
             }, near ? 3000 : 0, TimeUnit.MILLISECONDS);
         }

@@ -166,8 +166,10 @@ const Chess = (() => {
     }
     uci(m) { return this.name(from(m)) + this.name(to(m)) + (promo(m) ? LET[promo(m)].toLowerCase() : ''); }
     parse(s) { // SAN 또는 UCI
-      const c = x => x.replace(/[+#!?]/g, '');
-      return this.legal().find(m => this.uci(m) === s) || this.legal().find(m => c(this.san(m)) === c(s)) || 0;
+      const c = x => x.replace(/[+#!?]/g, ''), L = this.legal(), u = /^[a-h][1-8][a-h][1-8]/.test(s) && L.find(m => this.uci(m) === s); if (u) return u;
+      // 도착 칸과 기물이 맞는 수만 견줘 본다. 모든 수를 적어 보면 앱을 켤 때 오래 걸린다
+      const t = c(s), q = t.replace(/=.$/, '').slice(-2), k = Math.max(1, LET.indexOf(t[0]));
+      return L.find(m => (flag(m) === 3 ? t[0] === 'O' : this.name(to(m)) === q && Math.abs(this.b[from(m)]) === k) && c(this.san(m)) === t) || 0;
     }
   }
 

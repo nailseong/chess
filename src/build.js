@@ -19,7 +19,11 @@ const EF=JSON.parse(fs.readFileSync(__dirname+'/data/endgames.json','utf8'));for
 const D={openings:L.openings,groups:RP.groups,lines:RP.lines.map(({my,...o})=>({...o,my})),drills:JSON.parse(fs.readFileSync(__dirname+'/data/drills.json','utf8')),endgames:L.endgames,tactics,basics:B,theme:B.theme};
 const js='const ARTS = '+fs.readFileSync(__dirname+'/data/art.json','utf8').replace(/,/g,(m,i,t)=>t[i+1]==='"'?',\n':m)+';\nconst D = {\n'+Object.entries(D).map(([k,a])=>Array.isArray(a)?`${k}: [\n${a.map(x=>JSON.stringify(x)).join(',\n')}\n]`:`${k}: ${JSON.stringify(a)}`).join(',\n')+'\n};';
 const h=fs.readFileSync(__dirname+'/app.html','utf8').replace('/*ENGINE*/',()=>fs.readFileSync(__dirname+'/engine.js','utf8')).replace('/*POWER*/',()=>fs.readFileSync(__dirname+'/power.js','utf8')).replace('/*STUDY*/',()=>fs.readFileSync(__dirname+'/study.js','utf8')).replace('/*MORE*/',()=>fs.readFileSync(__dirname+'/more.js','utf8').replace('/*BOOK*/',()=>fs.readFileSync(__dirname+'/data/book.txt','utf8'))).replace('/*COACH*/',()=>fs.readFileSync(__dirname+'/coach.js','utf8')+'\n'+fs.readFileSync(__dirname+'/report.js','utf8')).replace('/*DATA*/',()=>js);
-fs.writeFileSync(__dirname+'/../web/index.html',h.replace('<!--PWA-->','<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">'));console.log(h.length);
+// 주석과 빈칸을 빼서 받는 양을 줄인다(npm i 한 번 필요). esbuild가 없으면 그대로 내보낸다
+let small=x=>x;try{const E=require('esbuild'),t=(s,loader)=>E.transformSync(s,{loader,minify:true,charset:'utf8',legalComments:'none',target:'es2022'}).code.trim();
+ small=x=>x.replace(/(<style>)([\s\S]*?)(<\/style>)/g,(_,a,b,c)=>a+t(b,'css')+c).replace(/(<script[^>]*>)([\s\S]*?)(<\/script>)/g,(_,a,b,c)=>a+t(b,'js')+c)}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;console.log('esbuild 없음: 줄이지 않음')}
+const api=/https:\/\/[^'\/]+/.exec(/const API = .*/.exec(h)[0])[0];
+fs.writeFileSync(__dirname+'/../web/index.html',small(h).replace('<!--PWA-->',`<link rel="preconnect" href="${api}" crossorigin>`+'<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">'));console.log(h.length);
 
 // 문법이 깨진 화면은 내보내지 않는다
 for (const m of fs.readFileSync(__dirname+'/../web/index.html','utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) new Function(m[1]);

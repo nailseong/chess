@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="체스"><meta name="theme-color" content="#262524">
 <!--PWA-->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#D4A373;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#FEFAE0;--ds:#CCD5AE;--d1:#CCD5AE;--d2:#CCD5AE;--lab:#4a4540;--aw:#c8642f;--ck:#e5484de0;--lm:#D4A37399}
 [data-b=harmony]{--bg1:#262524;--bg:#262524;--bg2:#262524;--ink:#fbf6ee;--dim:#b3afa9;--card:#363432;--gold:#F2CC8F;--hot:#ff9a82;--white:#fbf6ee;--wink:#2b2927;--ls:#F4F1DE;--ds:#81B29A;--d1:#81B29A;--d2:#81B29A;--lab:#4a4540;--aw:#E07A5F;--ck:#e5484de0;--lm:#F2CC8Fb0}
@@ -166,7 +167,7 @@ const API = location.hostname.endsWith('.github.io') ? 'https://macmini.taildd26
 let me = null; try { me = JSON.parse(kv.get(WHO) || 'null'); } catch {}
 const uid = () => me ? me.id || me.name : undefined; // 구글로 들어온 사람은 별명이 겹칠 수 있어 번호로 구분한다
 let KEY = me ? BASE + ':' + uid() : BASE;
-const api = async (p, o = {}) => { const { ms = 0, ...z } = o, c = ms ? new AbortController() : null, t = c && setTimeout(() => c.abort(), ms); try { const x = await fetch(API + p, { ...z, signal: c?.signal, headers: { ...z.headers, ...(me ? { Authorization: 'Bearer ' + me.t } : {}) } }); if (x.status === 401 && me && p !== 'api/login' && !p.startsWith('api/google')) logout(); return x; } finally { clearTimeout(t); } };
+const api = async (p, o = {}) => { const { ms = 0, stop, ...z } = o, c = ms ? new AbortController() : null; stop?.(() => c.abort()); const t = c && setTimeout(() => c.abort(), ms); try { const x = await fetch(API + p, { ...z, signal: c?.signal, headers: { ...z.headers, ...(me ? { Authorization: 'Bearer ' + me.t } : {}) } }); if (x.status === 401 && me && p !== 'api/login' && !p.startsWith('api/google')) logout(); return x; } finally { clearTimeout(t); } };
 let S = { done: {}, lvl: 1, col: 'w', game: null };
 try { Object.assign(S, JSON.parse(kv.get(KEY) || '{}')); } catch {}
 if (!S.tv) { const o = S.done, n = {}; for (const k in o) { const m = /^t(\d+)$/.exec(k); if (!m) { n[k] = o[k]; continue; } const i = +m[1]; if (i !== 3 && i !== 43) n['t' + (i - (i > 3) - (i > 43))] = 1; } S.done = n; S.tv = 1; }
@@ -1038,7 +1039,13 @@ addEventListener('visibilitychange', () => { if (!document.hidden) { if (me || s
 for (const k of ['focus', 'online', 'pageshow']) addEventListener(k, () => { if ((me || shared) && !document.hidden) sync(); });
 /* ---------- 앱으로 설치 ---------- */
 const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1; let ask2 = null;
-if (!plain && isSecureContext) navigator.serviceWorker?.register('sw.js').catch(() => {});
+if (!plain && isSecureContext && navigator.serviceWorker) {
+  // 첫 화면이 다 뜬 뒤에 등록한다. 엔진 파일(1.8MB)을 받느라 첫 화면이 밀리지 않게
+  const reg = () => setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 1500); document.readyState === 'complete' ? reg() : addEventListener('load', reg);
+  // 저장해 둔 화면으로 먼저 열고 새 버전을 뒤에서 받는다. 아직 아무것도 누르지 않은 첫 화면이면 바로 바꾸고, 아니면 다음에 열 때 바뀐다
+  let used = false; for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => used = true, { once: true, capture: true });
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data?.fresh && !used && /^#?$/.test(location.hash)) location.reload(); });
+}
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask2 = e; $('app2').hidden = false; }); addEventListener('appinstalled', () => $('app2').hidden = true);
 $('app2').hidden = plain || alone || !ios;
 $('app2').onclick = () => { if (ask2) { ask2.prompt(); ask2 = null; return; } about(null, '앱으로 설치하기'); $('bg').innerHTML = ['Safari에서 이 페이지를 열어요.', '화면 아래의 <b>공유</b> 버튼을 눌러요. 안 보이면 <b>···</b> 메뉴 안에 있어요.', '아래로 내려 <b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 눌러요.', '홈 화면의 나이트 아이콘으로 열고, 처음 한 번만 다시 로그인하면 돼요.'].map((x, i) => `<div><dt>${i + 1}</dt><dd>${x}</dd></div>`).join(''); G.sans = []; sheet(true); };

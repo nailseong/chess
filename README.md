@@ -27,7 +27,7 @@ GitHub Pages 화면(`web/`) → Tailscale Funnel → `Chess.java` → Stockfish(
 - `server/Chess.java` 서버. 의존성이 없어서 빌드 없이 바로 실행됩니다. 이 맥 안(127.0.0.1)에서만 열립니다.
 - `web/index.html` 게임 화면. 서버가 없으면 `web/sf.wasm`(경량 Stockfish), 그것도 안 되면 자체 엔진으로 계산합니다.
 - `data/users/` (맥미니의 기록 폴더 안) 사람마다 진도, 레이팅, 질문 이력. 폰과 맥이 같이 씁니다.
-- `src/` 화면의 원본. 고친 뒤 `node src/build.js`를 실행하면 `web/index.html`이 만들어집니다. main에 올리면 GitHub Actions가 Pages에 배포합니다.
+- `src/` 화면의 원본. 고친 뒤 `node src/build.js`(처음 한 번은 `npm i`)를 실행하면 `web/index.html`이 만들어집니다. main에 올리면 GitHub Actions가 Pages에 배포합니다.
 - `bench/` 설명 모델 시험. `python3 bench/watch.py gemma4:e4b`를 켜 두면 질문지가 바뀔 때마다 다시 돌립니다.
 - `setup.sh`, `space.sh` 설치, 디스크 사용량 보기.
 

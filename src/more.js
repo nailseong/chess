@@ -137,20 +137,25 @@ async function pushDo(k) {
 }
 const pushClear = tag => navigator.serviceWorker?.ready.then(r => r.getNotifications({ tag })).then(L => L.forEach(n => n.close())).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (/^#[a-z0-9-]*$/.test(e.data?.go || '')) location.hash = e.data.go; });
-/* ---------- 친구랑 두기: 판과 시계는 맥미니가 갖고, 두 화면이 1초 남짓마다 확인한다 ---------- */
+/* ---------- 친구랑 두기: 판과 시계는 맥미니가 갖고, 바뀌면 서버가 바로 알려 준다. 화면은 '달라지면 답해 줘'라고 물어 두고 기다린다 ---------- */
 let DU = null, duT = 0, duErr = '', skew = 0, rang = '';
 const duGet = async (p = '') => { const x = await api('api/duels' + p, { cache: 'no-store', ms: 8000 }); if (x.status === 404 && !p) throw Error('old'); if (!x.ok) throw Error(x.status); return x.json(); };
 const duPost = async (p, b) => { const x = await api('api/duels' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), ms: 10000 }); return [x.ok, await x.json(), x.status]; };
+let hang = null, hang2 = null; // 기다리는 요청을 끊는 함수. 화면을 끄거나 다시 켤 때 쓴다
+const duWait = async (p, b, hold = f => hang = f) => { const x = await api('api/duels' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), ms: 16000, stop: hold }); if (x.status === 404) throw Error('404'); if (!x.ok && x.status !== 409) throw Error(x.status); return x.json(); };
+let rouse = () => {}; const nap = ms => new Promise(r => { const t = setTimeout(r, ms); rouse = () => { clearTimeout(t); r(); }; });
+addEventListener('visibilitychange', () => { hang?.(); hang2?.(); if (!document.hidden) rouse(); }); addEventListener('online', () => { hang?.(); hang2?.(); rouse(); });
 const foeOf = d => (d.my === 'w' ? d.b : d.w) || '친구', sideOf = d => d.my === 'w' ? 1 : -1, myTurn = d => d.st === 'on' && (d.u.length % 2 ? -1 : 1) === sideOf(d), called = d => d.st === 'ask' && !d.mine;
 const duFile = d => { if (d.st !== 'over' || d.u.length < 2) return; const s = sideOf(d), g = expand({ id: +d.id, t: +d.id, m: 'pvp', o: [foeOf(d), null], s, u: d.u.join(' '), r: d.r === 'd' ? .5 : (d.r === 'w' ? 1 : -1) === s ? 1 : 0, y: d.why === 'resign' && (d.r === 'w' ? 1 : -1) === s ? 'quit' : d.why }); file(g); return g; };
+let duN = 0;
 async function duPoll() { // 어느 화면에 있든 신청과 내 차례를 알려 준다
-  clearTimeout(duT); if (plain || !me?.duel || !$('login').hidden) return; const on = /^#duel-/.test(location.hash);
+  const my = ++duN, t0 = Date.now(); let dull = false; clearTimeout(duT); hang2?.(); if (plain || !me?.duel || !$('login').hidden) return; const on = /^#duel-/.test(location.hash);
   if (!document.hidden && !on) {
-    try { DU = await duGet(); duErr = ''; } catch (e) { duErr = e.message === 'old' ? '서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 와 주세요.' : '서버에 연결할 수 없어요.'; }
+    const lob = location.hash === '#duel' && DU?.k && !duErr, k0 = DU?.k; try { const j = lob ? await duWait('/wait', { k: k0 }, f => hang2 = f) : await duGet(); if (my !== duN) return; DU = j; dull = lob && j.k === k0 && Date.now() - t0 < 3000; duErr = ''; } catch (e) { if (my !== duN) return; if (document.hidden || lob && e.name === 'AbortError') { duT = setTimeout(duPoll, 300); return; } duErr = e.message === 'old' ? '서버가 아직 새 버전이 아니에요. 5분쯤 뒤에 다시 와 주세요.' : '서버에 연결할 수 없어요.'; }
     if (DU && me) { DU.games.forEach(duFile); const c = DU.games.find(called) || DU.games.find(myTurn), k = c ? c.id + c.st + c.u.length : ''; $('ring').hidden = !c || !$('home').hidden || location.hash === '#duel'; if (c) { $('ring').textContent = called(c) ? `${foeOf(c)}: 한 판 두자고 해요` : `${gwa(foeOf(c))} 두는 판, 내 차례예요`; $('ring').href = '#duel-' + c.id; if (k !== rang) { clack('', 0); buzz(30); } } rang = k; try { c ? navigator.setAppBadge?.(1) : navigator.clearAppBadge?.(); } catch {} }
     if (!$('home').hidden) homeDuel(); if (location.hash === '#duel') duLobby(true);
   }
-  duT = setTimeout(duPoll, location.hash === '#duel' ? 2500 : 9000);
+  duT = setTimeout(duPoll, location.hash !== '#duel' ? 9000 : DU?.k && !duErr && !dull && !document.hidden ? 0 : 2500); // 로비에서는 서버가 붙잡아 주므로 곧바로 다시 묻는다
 }
 const homeDuel = () => { const e = $('hd2'); if (!e || !me) return; const c = DU?.games.find(called) || DU?.games.find(myTurn); e.innerHTML = `친구랑 두기<small>${c ? (called(c) ? '신청이 왔어요' : '내 차례예요') : DU?.games.some(d => d.st === 'on') ? '두는 중' : DU?.games.some(d => d.st === 'open') ? '친구를 기다리는 중' : '링크를 보내서 초대'}</small>`; e.classList.toggle('hot', !!c); };
 let duO = { side: 'r' }, inv = null, waitId = '';
@@ -206,8 +211,19 @@ function duel(id) {
   };
   const user = async m => { // 먼저 화면에 두고 보낸다. 답이 없으면 같은 수를 다시 보낸다
     const n = G.ucis.length, u = G.pos.uci(m), san = G.pos.san(m); sure = 0; push(m); sending = true; draw2(); const end = G.pos.end() || (rep() ? 'rep' : ''); G.on = !end;
-    for (;;) { const ok = await send({ act: 'move', u, n, end, san }); if (t !== tok) return; if (ok !== null) break; late++; draw2(); await wait(1500); if (t !== tok) return; } sending = false;
+    for (;;) { const ok = await send({ act: 'move', u, n, end, san }); if (t !== tok) return; if (ok !== null) break; late++; draw2(); await wait(1500); if (t !== tok) return; } sending = false; rouse();
   };
   const tick = setInterval(() => { if (t !== tok) return clearInterval(tick); if (d?.clk && d.st === 'on') for (const e of document.querySelectorAll('.pl time')) { const l = left(+e.dataset.s); e.textContent = clock(l); e.classList.toggle('low', l < 20000); } }, 200);
-  (async () => { while (t === tok) { if (!sending && !document.hidden) try { const x = await duGet('/' + id); if (t !== tok) return; if (!sending) { const l = late; late = 0; take(x); if (l > 2) draw2(); } } catch (e) { if (t !== tok) return; if (e.message === '404') { $('foe').innerHTML = ''; say('없는 판이에요', ''); return; } late++; if (d && late === 3) draw2(); if (!d) $('foe').innerHTML = '<p>서버에 연결할 수 없어요. 다시 시도하는 중이에요…</p>'; } await wait(d?.st === 'over' || d?.st === 'no' ? 5000 : 1200); } })();
+  (async () => { while (t === tok) {
+    if (document.hidden) { await nap(1200); continue; } if (sending) { await nap(300); continue; }
+    const v0 = d?.v, s0 = d?.seen, t0 = Date.now();
+    try {
+      const x = d ? await duWait('/' + id, { act: 'wait', v: v0, seen: s0 }) : await duGet('/' + id); if (t !== tok) return;
+      if (!sending) { const l = late; late = 0; take(x); if (l > 2) draw2(); }
+      if (v0 !== undefined && x.v === v0 && x.seen === s0 && Date.now() - t0 < 3000) await nap(1200); // 기다려 주지 않는 서버라면 예전처럼 묻는다
+    } catch (e) {
+      if (t !== tok) return; if (e.message === '404') { $('foe').innerHTML = ''; say('없는 판이에요', ''); return; } if (d && e.name === 'AbortError' && Date.now() - t0 < 15000) continue;
+      late++; if (d && late === 3) draw2(); if (!d) $('foe').innerHTML = '<p>서버에 연결할 수 없어요. 다시 시도하는 중이에요…</p>'; await nap(1200);
+    }
+  } })();
 }

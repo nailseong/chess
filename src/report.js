@@ -29,13 +29,14 @@ const Report = (() => {
   }
   /* 내 수와 더 좋은 수의 뒤 수순(아홉 수까지). 총평에서 득실을 세는 데 쓴다 */
   const lines = r => ({ l: r.lk.ln.slice(0, 9).map(x => x.uci), k: r.best.ln.slice(0, 9).map(x => x.uci) });
-  function tally(f, L) { // 이어지는 잡고 잡히기를 하나씩 센다. 사이에 체크 같은 조용한 수가 끼어도, 아직 되잡을 게 남아 있으면 끝까지 센다
+  function tally(f, L, deep = 0) { // deep: 조용히 노리는 수로 시작하는 전술이면 기물을 잡는 데까지 몇 번째 수인지. 체크와 그 응수도 이어서 센다
+    // 이어지는 잡고 잡히기를 하나씩 센다. 사이에 체크 같은 조용한 수가 끼어도, 아직 되잡을 게 남아 있으면 끝까지 센다
     const p = new Pos(f), me = p.t, S = []; let sum = 0, last = -1;
     const left = t => { if (last < 0) return false; const q = new Pos(p.fen()); q.t = t; q.ep = 0; return !q.inCheck(-t) && Math.sign(q.b[last]) === -t && q.legal().some(m => to(m) === last && (!q.attacked(last, -t) || V[Math.abs(q.b[from(m)])] < V[Math.abs(q.b[last])])); };
     let ok = true;
     for (const [i, u] of L.entries()) {
       const m = p.parse(u); if (!m) break; const cap = Math.abs(p.b[to(m)]) % 7 || (Math.abs(p.b[from(m)]) === 1 && u[0] !== u[2] ? 1 : 0), v = (V[cap] || 0) + (u[4] ? V[' pnbrqk'.indexOf(u[4])] - 1 : 0);
-      if (i && !v && !left(p.t) && !left(-p.t)) break; const s = p.t === me ? v : -v; sum += s; S.push([p.san(m), s, p.t === me]); p.make(m); if (v) last = to(m); if (i === L.length - 1) ok = !left(p.t);
+      const chk = p.inCheck() || (p.make(m), [p.inCheck(), p.undo()][0]); if (i > deep && !v && !left(p.t) && !left(-p.t) && !(chk && i < 6)) break; const s = p.t === me ? v : -v; sum += s; S.push([p.san(m), s, p.t === me]); p.make(m); if (v) last = to(m); if (i === L.length - 1) ok = !left(p.t);
     }
     while (S.length > 1 && !S.at(-1)[1]) S.pop();
     return { S, sum, ok, end: p.end() === 'mate' };

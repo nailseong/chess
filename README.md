@@ -38,6 +38,8 @@ GitHub Pages 화면(`web/`) → Tailscale Funnel → `Chess.java` → Stockfish(
 
 `web/sf.js`, `web/sf.wasm`은 Stockfish.js 19이고 GPL-3.0입니다. 원본: https://github.com/nmrugg/stockfish.js
 
+2D 기물은 sadsnake1이 만든 [Gioco](https://github.com/lichess-org/lila/tree/master/public/piece/gioco)이고 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko)입니다. 크기와 자리만 맞췄고(`bench/gioco.js`), 맞춘 그림도 같은 조건입니다. **비상업용으로만 쓸 수 있으므로** 광고나 유료 기능을 붙이려면 먼저 바꿔야 합니다.
+
 ## 대국 방식
 
 - **대국 찾기** 레이팅이 비슷한 컴퓨터와 도움 없이 둡니다. 레이팅은 여기서만 바뀝니다. 세기는 `src/power.js`, 측정은 `bench/strength.js`.

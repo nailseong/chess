@@ -621,9 +621,9 @@ function game() {
     const r = await Coach.rate(an, f, u, 400, false).catch(() => null); if (!live()) return;
     const bare = base.split(' ').length <= 4 && !/\. /.test(base); let a = base;
     const slip = r?.k >= 3 ? `상대의 ${Coach.GR[r.k][0]}예요! ` : '', missed = slip && /^기회를/.test(r.why); // 상대가 놓친 것은 알려주고, 내가 잡을 기회는 직접 찾게 둔다
-    if (slip) { a = slip + (missed ? r.why.replace(/^기회를 놓쳤어요\. /, '').replace(/ 동시에 킹도.*| 되잡.*| 이어지는.*/, '') + ' 상대가 놓쳤어요.' : (bare ? '' : base + ' ') + '좋은 수가 있으니 찾아보세요.'); w.text = a; talkSay(); }
+    if (slip) { a = slip + (missed ? r.why.replace(/^기회를 놓쳤어요\. /, '').replace(/ 체크이기도.*| 되잡.*| 이어지는.*/, '') + ' 상대가 놓쳤어요.' : (bare ? '' : base + ' ') + '좋은 수가 있으니 찾아보세요.'); w.text = a; talkSay(); }
     const h = await threatOn(q.fen()); if (!live()) return;
-    if (h) { const T = Coach.tale(h.f, Coach.threatPv(h), h.cp), one = T.replace(/ 동시에 킹도.*| 되잡.*| 이어지는.*/, ''); if (T) a = slip && r.best.uci === h.uci ? `${slip}${iga1(h)} 잡을 수 있었는데 놓쳤어요. 아직 위협이 남아 있으니 먼저 막으세요.` : slip ? a + ' 다만 조심하세요. ' + one : bare ? '조심하세요. ' + T : base.includes('공격하는') && base.includes(h.uci.slice(2, 4) + ' ') ? base : base + ' 조심하세요. ' + one; }
+    if (h) { const T = Coach.tale(h.f, Coach.threatPv(h), h.cp), one = T.replace(/ 체크이기도.*| 되잡.*| 이어지는.*/, ''); if (T) a = slip && r.best.uci === h.uci ? `${slip}${iga1(h)} 잡을 수 있었는데 놓쳤어요. 아직 위협이 남아 있으니 먼저 막으세요.` : slip ? a + ' 다만 조심하세요. ' + one : bare ? '조심하세요. ' + T : base.includes('공격하는') && base.includes(h.uci.slice(2, 4) + ' ') ? base : base + ' 조심하세요. ' + one; }
     if (!h && !slip && bare && !q.inCheck()) a = base + ' 당장 큰 위협은 없어요.';
     w.text = a; talkSay();
   };
@@ -755,8 +755,10 @@ function study(g) {
 const aimCard = () => { const L = S.log || [], c = L.length && Report.focus(L).c; return L.length ? `<a class="aim" href="#report"><small>고칠 점</small><b>${c ? Report.CAT[c][0] : '반복되는 실수가 없어요'}</b><span>지난 게임 총평 보기</span></a>` : ''; };
 const scenes = (L, c) => [...L].reverse().flatMap(g => g.m.filter(x => c ? x.c === c && Report.fits(g, x) : 1).map(x => ({ g: g.id, x, side: g.side })));
 let SC = [], scFrom = '';
-const old2new = y => (y || '').replace(/외통시킬/g, '체크메이트할').replace(/외통/g, '체크메이트').replace(/국면/g, '포지션').replace(/승격/g, '프로모션').replace(/ 딸 수/g, ' 얻을 수'); // 전에 저장된 총평의 문구
-const brief = y => old2new(y).replace(/^기회를 놓쳤어요\. /, '').replace(/ 되잡을 수도 없어서 그냥 잃는 거예요\.| 되잡아도 .*| 되잡으면 .*| 되잡히지 않으니 .*| 동시에 킹도 .*/, ''); // 총평에서는 첫 문장만
+const old2new = y => (y || '').replace(/외통시킬/g, '체크메이트할').replace(/외통/g, '체크메이트').replace(/국면/g, '포지션').replace(/승격/g, '프로모션').replace(/ 딸 수/g, ' 얻을 수')
+  .replace(/(^|\. )(상대가 )?(\S+?)(?:으로|로) 먼저 (압박한|체크한) 뒤 (.+?) 잡는 전술이 (있어요|있었어요)/, (_, a, w, s, k, r, e) => `${a}${w || ''}먼저 ${k === '체크한' ? `${Coach.ro(s)} 체크하고` : `${Coach.eul(s)} 두고`}, 그다음 ${r} 잡을 수 ${e}`)
+  .replace(/ 되잡히지 않으니 (\S+) 그냥 얻는 수였어요/, ' 되잡히지 않아서 $1 공짜로 얻을 수 있었어요').replace(/그냥 잃는 거예요/, '그냥 잃어요').replace(/ 동시에 킹도 공격받아서\(체크\)/, ' 체크이기도 해서'); // 전에 저장된 총평의 문구
+const brief = y => old2new(y).replace(/^기회를 놓쳤어요\. /, '').replace(/ 되잡.*| 체크이기도 .*/, ''); // 총평에서는 첫 문장만
 const arrowsOn = side => { // 작은 판 위에 화살표를 그린다. 판의 방향은 내 쪽이 아래
   const at = s => { const c = 'abcdefgh'.indexOf(s[0]), r = +s[1]; return side > 0 ? [c + .5, 8.5 - r] : [7.5 - c, r - .5]; };
   return (u, k) => { const [a, b] = at(u), [c, d] = at(u.slice(2)), l = Math.hypot(c - a, d - b) || 1, X = (c - a) / l, Y = (d - b) / l; return `<g class="${k}"><path d="M${a + X * .25} ${b + Y * .25}L${c - X * .45} ${d - Y * .45}"/><polygon points="${c - X * .05},${d - Y * .05} ${c - X * .5 - Y * .27},${d - Y * .5 + X * .27} ${c - X * .5 + Y * .27},${d - Y * .5 - X * .27}"/></g>`; };
@@ -766,41 +768,44 @@ function shining(E, x, g, g0) {
   const p = new Pos(x.f), m = p.parse(x.u), KO = Coach.KO, y = p.san(p.parse(x.s)), T = Report.tally(x.f, x.l), W = [], h = x.dg ? Report.hang(p, g.side) : [], q = new Pos(x.f); q.make(m); const left = h.length && q.end() !== 'mate' ? Report.hang(q, g.side) : [];
   if (q.end() === 'mate') W.push('게임을 끝낸 체크메이트예요.');
   else {
-    W.push(Coach.phrase(p, m)); if (x.cp > 9000) W.push(`여기서부터 ${10000 - x.cp}수 안에 체크메이트가 돼요.`); else if (T.ok && T.sum > 0 && (T.S.length > 1 || !p.b[to(m)])) W.push(`이어지는 교환까지 계산하면 ${T.sum}점 이득이에요.`); else if (x.give) W.push('기물을 희생했지만 손해가 아니에요.');
+    const ph = Coach.phrase(p, m); W.push(lean(ph) || ph); if (x.cp > 9000) W.push(`여기서부터 ${10000 - x.cp}수 안에 체크메이트가 돼요.`); else if (T.ok && T.sum > 0 && (T.S.length > 1 || !p.b[to(m)])) W.push(`이어지는 교환까지 계산하면 ${T.sum}점 이득이에요.`); else if (x.give) W.push('기물을 내줬지만 그만큼 얻는 게 있는 희생이에요.');
     if (h.length && !left.length && x.cp < 9000 && !q.inCheck() && !/피했어요|지켜요/.test(W[0])) W.push(`공격받던 ${Coach.eul(KO[Math.abs(p.b[h[0]])])} 함께 지켰어요.`);
   }
-  if (x.w[0] - x.w[1] >= 5) W.push(`두 번째로 좋은 수(${y})로는 승률이 ${x.w[1]}%였어요.`);
+  if (x.w[0] - x.w[1] >= 5) W.push(`다음으로 좋은 수(${y})였다면 승률이 ${x.w[1]}%였어요.`);
   else if (W.length === 1 && q.end() !== 'mate') W.push('엔진도 좋은 수로 평가했어요.');
   E.innerHTML = `<small>${x.top ? '신의 한 수' : '가장 잘 둔 수'}</small><h2>${x.n}수째 ${x.san} <span class="up">승률 ${x.w[0]}%</span></h2><div class="bd2"></div><p>${W.join(' ')}</p>${g0 ? `<p class="nr"><a class="re" href="#past-${g.id}-${x.i + 1}">이 장면 보기</a></p>` : ''}`;
   const B = mini(x.f, g.side); B.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 8 8" aria-hidden="true">${arrowsOn(g.side)(x.u, 'a3')}</svg>`); E.querySelector('.bd2').append(B);
 }
 /* 서서히 나빠진 구간: 처음과 끝 판을 나란히 두고, 그 사이에 승률을 깎은 수를 차례로 보여 준다 */
+/* 'a4: 폰을 a4로 미는 수예요'처럼 수를 다시 읽기만 하는 문장은 뺀다 */
+const lean = y => y.replace(/(^|\. )(폰|나이트|비숍|룩|퀸|킹)(?:을|를) \S+?(으로|로) (미는|옮기는) 수예요\.\s*/, '$1').trim();
+const oldT = y => y.replace(/^이 사이에/, '이 구간에서').replace(/^(\d+수 중)/, '내 $1').replace(/^둘 수 있는 수가 나는 (\d+)개에서 (\d+)개로 줄고, 상대는 \d+개에서 (\d+)개가 됐어요\./, '내가 둘 수 있는 수가 $1개에서 $2개로 줄었어요. 상대는 $3개라서 상대 기물이 더 활발해요.').replace(/ 나는 \d+개예요\.$/, ' 상대 기물이 더 활발해졌어요.'); // 전에 저장된 문구
 function sliding(E, x, g, g0) {
   const pic2 = (f, t, w) => { const d = document.createElement('figure'); d.append(mini(f, g.side)); d.insertAdjacentHTML('beforeend', `<figcaption>${t} <b>${w}%</b></figcaption>`); return d; };
-  E.innerHTML = `<small>서서히 나빠진 구간</small><h2>${x.n[0]}~${x.n[1]}수째 <span class="dn">${x.w[0]}% → ${x.w[1]}%</span></h2><div class="two2"></div>${x.t.map(z => `<p>${z[0]}</p>`).join('')}<div class="sts">${x.m.map(m => { const t = `<b>${m.n}수 ${m.san}</b><em class="dn">−${m.d}%</em><span>${m.k ? brief(m.y) : `더 좋은 수 <strong>${m.b}</strong>: ${m.y}`}</span>`; return g0 ? `<a href="#past-${g.id}-${m.i + 1}">${t}</a>` : `<div>${t}</div>`; }).join('')}</div><p class="how"><b>다음 게임에서는</b>${x.t[0]?.[1] || '급한 위협이 없을 때는 가장 덜 움직인 기물을 더 좋은 칸으로 옮기세요.'}</p>`;
-  E.querySelector('.two2').append(pic2(x.f[0], `${x.n[0]}수 전`, x.w[0]), pic2(x.f[1], `${x.n[1]}수 뒤`, x.w[1]));
+  E.innerHTML = `<small>서서히 나빠진 구간</small><h2>${x.n[0]}~${x.n[1]}수째 <span class="dn">${x.w[0]}% → ${x.w[1]}%</span></h2><div class="two2"></div>${x.t.map(z => `<p>${oldT(z[0])}</p>`).join('')}<div class="sts">${x.m.map(m => { const t = `<b>${m.n}수 ${m.san}</b><em class="dn">−${m.d}%</em><span>${m.k ? brief(m.y) : (y => `더 좋은 수 <strong>${m.b}</strong>${y ? `: ${y}` : ''}`)(lean(old2new(m.y)))}</span>`; return g0 ? `<a href="#past-${g.id}-${m.i + 1}">${t}</a>` : `<div>${t}</div>`; }).join('')}</div><p class="how"><b>다음 판에서는</b>${x.t[0]?.[1] || '급한 위협이 없을 때는 가장 덜 움직인 기물을 더 좋은 칸으로 옮기세요.'}</p>`;
+  E.querySelector('.two2').append(pic2(x.f[0], x.n[0] === 1 ? '시작할 때' : `${x.n[0]}수 두기 전`, x.w[0]), pic2(x.f[1], `${x.n[1]}수 둔 뒤`, x.w[1]));
   const v = $('cv'), n = Math.max(1, g.w.length - 1); if (v && !v.querySelector('.sld')) v.querySelector('.mid').insertAdjacentHTML('beforebegin', `<rect class="sld" x="${cx(x.a, n).toFixed(1)}" y="0" width="${(cx(x.b + 1, n) - cx(x.a, n)).toFixed(1)}" height="${CH}" rx="4"/>`);
 }
 /* 총평의 시간: 실수한 수에 시간을 얼마나 썼는지 */
 function timeCard(g, g0) {
   const T = g0?.sp || []; if (!g0 || g0.mode === 'pvp' || T.length < g0.ucis.length) return ''; const me = g0.ucis.map((_, i) => i).filter(i => (new Pos(g0.fens[i]).t === g.side) && T[i] > 0); if (me.length < 5) return '';
   const avg = L => L.reduce((a, i) => a + T[i], 0) / L.length, all = avg(me), E = g.m.filter(x => T[x.i] > 0), q = E.filter(x => T[x.i] <= 50), left = g0.ms?.[0], base = g0.clk?.[0] * 1000, low = g0.y === 'time'; let s;
-  if (low) s = '시간이 다 돼서 끝났어요. 오프닝처럼 아는 수는 빨리 두고, 기물이 부딪칠 때 시간을 쓰세요.';
+  if (low) s = '시간이 모자랐어요. 오프닝처럼 아는 수는 빨리 두고, 기물이 부딪칠 때 시간을 쓰세요.';
   else if (!E.length) s = '실수 없이 잘 뒀어요.';
-  else if (q.length * 2 >= E.length) s = `실수 ${E.length}개 중 <strong>${q.length}개를 5초 안에</strong> 뒀어요. 두기 전에 상대의 체크, 잡기, 공격을 확인하세요.`;
-  else if (avg(E.map(x => x.i)) > all * 1.5) s = '실수한 수에 시간을 충분히 썼어요. 급해서가 아니라 포지션이 어려웠던 거예요.'; else s = `실수한 수에는 평균 ${took(avg(E.map(x => x.i)))}를 썼어요. 중요한 순간에는 조금 더 생각해 보세요.`;
-  if (!low && base && left > base * .6 && E.length) s += ` 시간이 ${took(left / 100)} 남았으니 더 써도 돼요.`;
+  else if (q.length * 2 >= E.length) s = `실수 ${E.length}개 중 <strong>${q.length}개를 5초 안에</strong> 뒀어요. 두기 전에 상대가 체크하거나 잡을 수 있는 게 있는지 확인하세요.`;
+  else if (avg(E.map(x => x.i)) > all * 1.5) s = '실수한 수에도 시간을 충분히 썼어요. 급해서 틀린 게 아니라 어려운 포지션이었어요.'; else s = '기물이 부딪치거나 공격받는 순간에는 조금 더 생각해 보세요.';
+  if (!low && base && left > base * .6 && E.length) s += ` 끝났을 때 ${Math.floor(left / 60000)}분이 남아 있었으니 시간은 충분해요.`;
   return `<div class="rp tm"><h2>시간</h2><div class="ti"><div><b>${took(all)}</b><span>한 수 평균</span></div>${E.length ? `<div><b>${took(avg(E.map(x => x.i)))}</b><span>실수한 수 평균</span></div>` : ''}${base ? `<div><b>${clock(left)}</b><span>남은 시간</span></div>` : ''}</div><p>${s}</p></div>`;
 }
 async function decisive(E, x, g, g0, head) { // head: 고칠 점의 예시로 쓸 때 위에 붙는 말
   // 승률이 가장 크게 떨어진 수 하나를, 득실까지 세어 설명한다
   const t = tok; if (!x.l) { const r = await Coach.rate(an, x.f, x.u, 400).catch(() => null); if (t !== tok) return; if (r) { Object.assign(x, Report.lines(r)); save(); } }
   const side = g.side, p = new Pos(x.f), KO = Coach.KO, m = p.parse(x.u), y = p.san(p.parse(x.b)), q = new Pos(x.f); q.make(m); const ar = arrowsOn(side);
-  const lead2 = /먼저 .+ 뒤 /.test(x.y || ''), foe2 = lead2 && /^상대/.test(x.y), A = Report.tally(x.f, x.l || [x.u], foe2 ? 3 : 0), Z = Report.tally(x.f, x.k || [x.b], lead2 && !foe2 ? 2 : 0), hit = A.S.length > 1, before = Report.hang(p, side), after = Report.hang(q, side), sq = z => q.name ? q.name(z) : '';
+  const lead2 = /먼저 .+(뒤|그다음) /.test(x.y || ''), foe2 = lead2 && /^상대/.test(x.y), A = Report.tally(x.f, x.l || [x.u], foe2 ? 3 : 0), Z = Report.tally(x.f, x.k || [x.b], lead2 && !foe2 ? 2 : 0), hit = A.S.length > 1, before = Report.hang(p, side), after = Report.hang(q, side), sq = z => q.name ? q.name(z) : '';
   const B = mini(x.f, side); B.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 8 8" aria-hidden="true">${ar(x.b, 'a3')}${ar(x.u, 'a1')}${hit ? ar(x.l[1], 'a2') : ''}</svg>`);
-  const row = (k, n, T, note) => { const yes = T.ok && T.S.some(z => z[1]) && !(k === 'a1' && T.sum > 0); return `<div class="rk ${k}"><b>${n}</b><div>${yes ? T.S.map(([s, v, mine]) => `<span class="${mine ? 'me3' : ''}">${s}${v ? ` <i>${v > 0 ? '+' : '−'}${Math.abs(v)}</i>` : ''}</span>`).join('') : `<small>${note}</small>`}</div><em class="${yes && T.sum > 0 ? 'up' : yes && T.sum < 0 ? 'dn' : ''}">${T.end ? '체크메이트' : yes ? (T.sum ? `${T.sum > 0 ? '+' : '−'}${Math.abs(T.sum)}점` : '동등') : ''}</em></div>`; };
+  const row = (k, n, T, note) => { const yes = T.ok && T.S.some(z => z[1]) && !(k === 'a1' && T.sum > 0); return `<div class="rk ${k}"><b>${n}</b><div>${yes ? T.S.map(([s, v, mine]) => `<span class="${mine ? 'me3' : ''}">${s}${v ? ` <i>${v > 0 ? '+' : '−'}${Math.abs(v)}</i>` : ''}</span>`).join('') : `<small>${note}</small>`}</div><em class="${yes && T.sum > 0 ? 'up' : yes && T.sum < 0 ? 'dn' : ''}">${T.end ? '체크메이트' : yes ? (T.sum ? `${T.sum > 0 ? '+' : '−'}${Math.abs(T.sum)}점` : '득실 없음') : ''}</em></div>`; };
   const was = before.filter(z => z !== from(m)).length ? '' : before.length ? `공격받던 ${KO[Math.abs(p.b[from(m)])]}${/[가-힣]$/.test(KO[Math.abs(p.b[from(m)])]) ? Coach.eul(KO[Math.abs(p.b[from(m)])]).slice(KO[Math.abs(p.b[from(m)])].length) : ''} 옮긴 수예요.${after.includes(to(m)) ? ` 그런데 ${x.u.slice(2, 4)}도 공격받는 칸이었어요.` : ''} ` : '';
-  E.innerHTML = `<small>${head ? head : g.r === 1 ? '가장 아쉬웠던 한 수' : g.sl && g.sl.w[0] - g.sl.w[1] > x.w[0] - x.w[1] ? '가장 크게 깎인 한 수' : '승부를 가른 한 수'}${g0?.sp?.[x.i] && g0.mode !== 'pvp' ? ` · ${took(g0.sp[x.i])} 만에 둠` : ''}</small><${head ? 'h3' : 'h2'}>${x.n}수째 ${x.san} <span class="dn">${x.w[0]}% → ${x.w[1]}%</span></${head ? 'h3' : 'h2'}><div class="bd2"></div><p>${was}${brief(x.y)}</p><div class="rks">${row('a1', '내 수', A, hit && A.S.some(z => z[1]) ? x.san : `${x.san}, 기물 교환은 없어요`)}${row('a3', '최선의 수', Z, y)}</div><p class="nr"><a class="re" href="#scene-${g.id}-${x.i}">직접 둬보기</a></p>`;
+  E.innerHTML = `<small>${head ? head : g.r === 1 ? '가장 아쉬웠던 한 수' : g.sl && g.sl.w[0] - g.sl.w[1] > x.w[0] - x.w[1] ? '승률이 가장 많이 떨어진 한 수' : '승부를 가른 한 수'}${g0?.sp?.[x.i] && g0.mode !== 'pvp' ? ` · ${took(Math.max(10, Math.round(g0.sp[x.i] / 10) * 10)).replace('.0', '')} 생각` : ''}</small><${head ? 'h3' : 'h2'}>${x.n}수째 ${x.san} <span class="dn">${x.w[0]}% → ${x.w[1]}%</span></${head ? 'h3' : 'h2'}><div class="bd2"></div><p>${was}${lean(brief(x.y))}</p><div class="rks">${row('a1', '내 수', A, A.sum > 0 ? `${x.san}, 기물은 얻었지만 더 좋은 수가 있었어요` : hit && A.S.some(z => z[1]) ? x.san : `${x.san}, 당장 잃는 기물은 없어요`)}${row('a3', '최선의 수', Z, y)}</div><p class="nr"><a class="re" href="#scene-${g.id}-${x.i}">다시 둬보기</a></p>`;
   E.querySelector('.bd2').append(B);
 }
 /* 승률 그래프: 앞선 구간은 초록, 밀린 구간은 빨강. 손가락으로 문지르면 그 수가 아래에 나온다 */
@@ -822,13 +827,13 @@ function scrub(g, g0) {
 function habitAt(g0, c) {
   const me = g0.side, i = g0.fens.map((f, i) => i).filter(i => i < g0.ucis.length && new Pos(g0.fens[i]).t === me)[c === 'castle' ? 13 : 10]; if (i == null) return null;
   const f = g0.fens[i], p = new Pos(f), home = me > 0 ? ['b1', 'g1', 'c1', 'f1'] : ['b8', 'g8', 'c8', 'f8'], Q = c === 'castle' ? [p.name(p.b.indexOf(6 * me))] : home.filter((z, k) => p.b[p.sq(z)] === me * (k < 2 ? 2 : 3));
-  return { f, i, Q, t: c === 'castle' ? `${p.full - 1}수를 둔 뒤에도 킹이 ${Q[0]}에 있어요.` : `${p.full - 1}수를 둔 뒤에도 나이트와 비숍 ${Q.length}개가 제자리에 있어요.` };
+  return { f, i, Q, t: c === 'castle' ? `${p.full - 1}수를 둘 때까지 킹이 ${Q[0]}에 남아 있었어요.` : `${p.full - 1}수를 둘 때까지 나이트와 비숍 ${Q.length}개가 제자리에 남아 있었어요.` };
 }
 /* 고칠 점의 예시: 그 실수가 실제로 나온 장면을 판으로 보여 준다. 이번 게임에 있으면 그것부터, 없으면 지난 게임에서 */
 function examples(E, L, X) {
   const t = tok; let k = 0, n = 0; const show = async () => {
     const my = ++n, z = X[k], g = L.find(x => x.id === z.g), ago = L.length - 1 - L.indexOf(g), d = document.createElement('div');
-    const top = `예시${X.length > 1 ? ` ${k + 1}/${X.length}` : ''} · ${ago ? `${ago}판 전` : '이번 게임'}`;
+    const top = `예시${X.length > 1 ? ` ${k + 1}/${X.length}` : ''} · ${ago ? `${ago}판 전` : '이번 판'}`;
     if (z.x) await decisive(d, z.x, g, gameOf(z.g), top); else {
       const m = mini(z.h.f, g.side), at = q => { const x = q.charCodeAt(0) - 97, y = 8 - q[1]; return g.side > 0 ? [x, y] : [7 - x, 7 - y]; }; m.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 8 8" aria-hidden="true">${z.h.Q.map(q => { const [x, y] = at(q); return `<circle cx="${x + .5}" cy="${y + .5}" r=".46"/>`; }).join('')}</svg>`);
       d.innerHTML = `<small>${top}</small><div class="bd2"></div><p>${z.h.t}</p><p class="nr"><a class="re" href="#past-${z.g}-${z.h.i}">판 보기</a></p>`; d.querySelector('.bd2').append(m);
@@ -846,22 +851,22 @@ function report(id) {
   const L = [...L0.filter(x => x.id !== id && x.t < g.t), g], was = Report.focus(L.slice(0, -1)).c, now = Report.focus(L), c = now.c, C = Report.CAT, N = L.slice(-6), here = c ? Report.count(g, c) : 0, one = c && scenes(L.slice(-Report.NEAR), c);
   const ac = g.ac && Object.values(g.ac).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]), tile = (v, n) => `<div><b>${v}</b><span>${n}</span></div>`, h0 = c && g.ch?.[c], o = g0?.opp, e = g0?.elo || arcs().find(x => x.id === id)?.e;
   const bars = c && N.length > 1 ? `<div class="tr" role="img" aria-label="최근 ${N.length}판에서 나온 횟수 ${N.map(x => Report.count(x, c)).join(', ')}">${N.map((x, i) => { const v = Report.count(x, c); return `<div class="${i === N.length - 1 ? 'on' : ''}"><em>${v || ''}</em><i style="height:${v ? 10 + Math.min(v, 4) * 9 : 4}px" class="${v ? '' : 'z'}"></i><span>${i === N.length - 1 ? '이번' : `${N.length - 1 - i}판 전`}</span></div>`; }).join('')}</div>` : '';
-  const near = c && (here ? h0?.[0] >= 2 ? `${c === 'leave' ? '공격받은' : '잡을 수 있던'} ${h0[0]}번 중 ${h0[1]}번은 잘 넘겼어요.` : '' : now.ok ? '이번 게임에는 없었어요. 한 번 더 없으면 해결이에요.' : '이번 게임에는 없었어요.');
+  const near = c && (here ? h0?.[0] >= 2 ? `${c === 'leave' ? '공격받은' : '잡을 수 있던'} ${h0[0]}번 중 ${h0[1]}번은 잘 넘겼어요.` : '' : now.ok ? '이번 판에는 없었어요. 다음 판에도 없으면 해결이에요.' : '이번 판에는 없었어요.');
   const dec = [...g.m].sort((a, b) => (b.w[0] - b.w[1]) - (a.w[0] - a.w[1]))[0], hab = one?.[0], EX = c === 'castle' || c === 'dev' ? [...L.slice(-Report.NEAR)].reverse().filter(x => x.h.includes(c)).map(x => { const z = gameOf(x.id), h = z && habitAt(z, c); return h && { g: x.id, h }; }).filter(Boolean).slice(0, 3) : (one || []).filter(z => z.x !== dec).slice(0, 3), more = g.m.filter(x => Report.fits(g, x) && x !== dec && x !== hab?.x).sort((a, b) => b.d - a.d).slice(0, 3), ok = Report.good(g), row = (n, t, k = '') => t ? `<div class="ln2 ${k}"><b>${n}</b><p>${t}</p></div>` : '';
   E.innerHTML = `<div class="rp"><h2>${g0?.y === 'time' && g.r === 0 ? '시간이 다 돼서 졌어요' : Report.story(g)}</h2><p class="vsl">${o?.n ? esc(o.n) + (o.r ? ` ${o.r}` : '') : ''}${e ? ` <b class="${e[1] >= e[0] ? 'up' : 'dn'}">${e[0]} → ${e[1]}</b>` : ''}</p>${curve(g, g0)}<div class="ti">${ac ? tile(Math.round(ac[0] / Math.max(1, ac[1])), '정확도') : ''}${tile(g.m.length, '실수')}${tile(g.seen ? `${g.got}/${g.seen}` : '-', '찾은 기회')}</div></div>`
     + '<div class="rp dc" id="sl1" hidden></div>' + (dec ? '<div class="rp dc" id="dc"></div>' : '')
-    + (c ? `<div class="fix"><small>고칠 점</small><h2>${C[c][0]}</h2>${bars}${near ? `<p class="nr">${near}</p>` : ''}${!hab ? `<p>${C[c][1]}</p>` : hab.x === dec ? '<p>위에 나온 수예요.</p>' : ''}${EX.length ? '<div class="dc ex" id="ex"></div>' : ''}<p class="how"><b>다음 게임에서는</b>${C[c][2]}</p>${DFIT[c] ? `<p class="nr"><a class="re" href="#drill-${DFIT[c]}">${DK[DFIT[c]][1]} 퍼즐 풀기</a></p>` : ''}</div>` : `<div class="fix"><small>고칠 점</small><h2>눈에 띄는 실수가 없어요</h2><p>지금 레이팅에서 놓치기 쉬운 실수를 하지 않았어요.</p></div>`)
+    + (c ? `<div class="fix"><small>고칠 점</small><h2>${C[c][0]}</h2>${bars}${near ? `<p class="nr">${near}</p>` : ''}${!hab ? `<p>${C[c][1]}</p>` : hab.x === dec ? '<p>위에 나온 수예요.</p>' : ''}${EX.length ? '<div class="dc ex" id="ex"></div>' : ''}<p class="how"><b>다음 판에서는</b>${C[c][2]}</p>${DFIT[c] ? `<p class="nr"><a class="re" href="#drill-${DFIT[c]}">${DK[DFIT[c]][1]} 퍼즐 풀기</a></p>` : ''}</div>` : `<div class="fix"><small>고칠 점</small><h2>눈에 띄는 실수가 없어요</h2><p>지금 레이팅에서 자주 나오는 실수가 없었어요.</p></div>`)
     + timeCard(g, g0) + `<div class="rp ls"><div id="bkr"></div>${more.length ? `<div class="ln2"><b>더 보기</b><div class="ch">${more.map(x => `<a href="#scene-${g.id}-${x.i}">${x.n}수 ${x.san}</a>`).join('')}</div></div>` : ''}</div>`
-    + '<div class="rp dc gd1" id="gd1" hidden></div>' + (z => z && `<div class="rp ls">${z}</div>`)((now.done === was && was ? row('통과', `<strong>${C[was][0]}</strong>, 두 판 연속 안 나왔어요.`) : '') + row('잘한 점', ok))
+    + '<div class="rp dc gd1" id="gd1" hidden></div>' + (z => z && `<div class="rp ls">${z}</div>`)((now.done === was && was ? row('해결', `<strong>${C[was][0]}</strong>, 두 판 연속으로 없었어요.`) : '') + row('잘한 점', ok))
     + `<div class="go"><a class="main" href="#${g0?.mode === 'pvp' ? 'duel' : g0?.mode === 'free' ? 'game' : 'match'}">${g0?.mode === 'pvp' ? '또 두기' : g0?.mode === 'free' ? '새로 두기' : '다음 상대 찾기'}</a>${g0 ? `<a class="tx2" href="#past-${id}">분석판에서 다시 보기</a>` : ''}</div>`;
   /* 이 기능이 생기기 전의 총평에는 잘한 수가 없으니 처음 열 때 찾아서 남겨 둔다 */
   const well = x => { if (t !== tok || !$('gd1')) return; if (!x) return $('gd1').remove(); shining($('gd1'), x, g, g0); $('gd1').hidden = false; };
   if (g.gd !== undefined || !g0) well(g.gd); else Report.shine(an, g0, g.w).then(x => { g.gd = x; save(); well(x); }).catch(() => $('gd1')?.remove());
   /* 구간이 더 많이 깎았으면 한 수보다 먼저 보여 준다 */
-  const slid = x => { const e = $('sl1'); if (t !== tok || !e) return; if (!x) return e.remove(); sliding(e, x, g, g0); e.hidden = false; const d = $('dc'); if (d && dec.w[0] - dec.w[1] > x.w[0] - x.w[1]) d.after(e); if (d && dec.i >= x.a && dec.i <= x.b && x.m.some(m => m.i === dec.i) && dec.w[0] - dec.w[1] < 20) d.remove(); else if (d && x.w[0] - x.w[1] > dec.w[0] - dec.w[1] && g.r !== 1 && d.querySelector('small')) d.querySelector('small').textContent = '가장 크게 깎인 한 수'; };
+  const slid = x => { const e = $('sl1'); if (t !== tok || !e) return; if (!x) return e.remove(); sliding(e, x, g, g0); e.hidden = false; const d = $('dc'); if (d && dec.w[0] - dec.w[1] > x.w[0] - x.w[1]) d.after(e); if (d && dec.i >= x.a && dec.i <= x.b && x.m.some(m => m.i === dec.i) && dec.w[0] - dec.w[1] < 20) d.remove(); else if (d && x.w[0] - x.w[1] > dec.w[0] - dec.w[1] && g.r !== 1 && d.querySelector('small')) d.querySelector('small').textContent = '승률이 가장 많이 떨어진 한 수'; };
   if (g.sl !== undefined || !g0) slid(g.sl); else Report.slide(an, g0, g.w, g.m).then(x => { g.sl = x; save(); slid(x); }).catch(() => $('sl1')?.remove());
   if (dec) decisive($('dc'), dec, g, g0).catch(() => $('dc')?.remove()); scrub(g, g0); const box = E.querySelector('.ls'), tidy = () => { if (!box.innerText.trim()) box.remove(); };
-  const opening = k => { if (t !== tok || !$('bkr')) return; const n = g0 && bookName(g0.ucis)?.name; $('bkr').innerHTML = k ? row('오프닝', (n ? `${n}. ` : '') + (k.end ? `${k.n}수까지 오프닝 이론대로 뒀어요.` : k.me ? `${k.n}수째 <strong>${k.san}</strong>에서 이론을 벗어났어요.${k.b ? ` 이론 수는 <strong>${k.b}</strong>${Coach.iga(k.b).endsWith('이') ? '이에요' : '예요'}.` : ''}${k.d < 5 ? ' 나쁜 수는 아니에요.' : ''}` : `${k.n}수째 상대가 <strong>${k.san}</strong>${Coach.ro(k.san).slice(k.san.length)} 먼저 이론을 벗어났어요.`) + (() => { const z = g0 && nearLine(g0.ucis, g0.side); return z ? ` <a class="re" href="#opening-${z.id}">${z.name} 연습</a>` : ''; })()) : ''; tidy(); };
+  const opening = k => { if (t !== tok || !$('bkr')) return; const n = g0 && bookName(g0.ucis)?.name; $('bkr').innerHTML = k ? row('오프닝', (n ? `${n}. ` : '') + (k.end ? `${k.n}수까지 오프닝 이론대로 뒀어요.` : k.me ? `${k.n}수째 <strong>${k.san}</strong>부터 이론과 달라졌어요.${k.d < 5 ? ` 나쁜 수는 아니${k.b ? '고, ' : '에요.'}` : k.b ? ' ' : ''}${k.b ? `이론에서는 <strong>${k.b}</strong>${Coach.eul(k.b).slice(k.b.length)} 둬요.` : ''}` : `${k.n}수째 상대의 <strong>${k.san}</strong>부터 이론과 달라졌어요.`) + (() => { const z = g0 && nearLine(g0.ucis, g0.side); return z ? ` <a class="re" href="#opening-${z.id}">${z.name} 연습</a>` : ''; })()) : ''; tidy(); };
   if (g.bk !== undefined || !g0) opening(g.bk); else bookOut(g0).then(k => { g.bk = k; save(); opening(k); }).catch(() => tidy());
   scFrom = 'report-' + g.id; SC = scenes([g]); E.onclick = e => { const a = e.target.closest('a[href^="#scene"]'); if (a) SC = a.closest('#ex') ? one : scenes([g]); };
   if ($('ex')) examples($('ex'), L, EX).catch(() => $('ex')?.remove());
@@ -870,7 +875,7 @@ function scene(gid, i) { // 내가 실수한 장면을 문제로 다시 푼다
   const f = [...(S.log || []), ...RP.values()].find(x => x.id === +gid), x = f?.m.find(x => x.i === +i); if (!x) return go('report'); if (!SC.some(z => z.g === +gid && z.x.i === +i)) SC = scenes([f]);
   const k = SC.findIndex(z => z.g === +gid && z.x.i === +i), nx = SC[k + 1], t = tok, H = Report.CAT[x.c], mark = (u, c) => { const m = G.pos.parse(u); return [from(m), to(m), c]; };
   const nav2 = main => acts([...(main ? [] : [['정답 보기', () => answer2()]]), ...(nx ? [['다음 장면', () => go(`scene-${nx.g}-${nx.x.i}`), main ? 'main' : '']] : main ? [['총평으로', () => go(scFrom || 'report'), 'main']] : [])]);
-  const answer2 = (won, m) => { if (won) { push(m); } G.on = false; if (!won) { marks.arrows = [mark(x.u, CALM), mark(x.b, HOT)]; paint(); } const q = new Pos(x.f), y = q.san(q.parse(x.b)); say(won ? q.san(m) : `${x.san} 대신 ${y}`, (won && q.uci(m) !== x.b ? `이 수도 좋아요. 엔진은 ${y} 쪽을 조금 더 높게 봐요. ` : '') + (x.c === 'miss' || /더 좋았어요/.test(x.y) || !x.y ? old2new(x.y) || H[1] : `그때는 ${x.san} 다음이 문제였어요. ${x.y}`)); $('ask').textContent = won ? '맞아요!' : '정답'; nav2(true); };
+  const answer2 = (won, m) => { if (won) { push(m); } G.on = false; if (!won) { marks.arrows = [mark(x.u, CALM), mark(x.b, HOT)]; paint(); } const q = new Pos(x.f), y = q.san(q.parse(x.b)); say(won ? q.san(m) : `${x.san} 대신 ${y}`, (won && q.uci(m) !== x.b ? `이 수도 좋아요. 엔진은 ${y} 쪽을 조금 더 높게 봐요. ` : '') + (x.c === 'miss' || /더 좋았어요/.test(x.y) || !x.y ? old2new(x.y) || H[1] : `${x.san} 다음이 문제였어요. ${old2new(x.y)}`)); $('ask').textContent = won ? '맞아요!' : '정답'; nav2(true); };
   set(x.f, f.side, { user: async m => {
     if (busy) return; const u = G.pos.uci(m); if (u === x.b) { fx('yes'); return answer2(true, m); } const n = tok; busy = true; say('확인하는 중'); const r = await Coach.rate(an, x.f, u, 400).catch(() => null); if (n !== tok) return; busy = false;
     if (r && r.k <= 1) { fx('yes'); return answer2(true, m); } push(m); fx('no'); busy = true; say(u === x.u ? '그때 둔 수예요' : '조금 더 찾아봐요', r?.why || '더 좋은 수가 있어요.'); await wait(1500); if (n !== tok) return; pop(); busy = false; marks.arrows = [mark(x.u, CALM)]; paint();

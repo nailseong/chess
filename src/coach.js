@@ -49,15 +49,15 @@ const Coach = (() => {
     const m = p.parse(pv[0]), a = Math.abs(p.b[from(m)]), c = capOf(p, m), sq = p.name(to(m)), P = x => `${KO[x]}(${V[x]}점)`;
     if (c) {
       p.make(m); const re = p.legal().some(x => to(x) === to(m)), chk = p.inCheck(); p.undo();
-      const head = `${A}${p.name(from(m))} ${iga(KO[a])} ${yet}${B}${sq} ${eul(KO[c])} 잡을 수 ${at}(${ln[0].san}).${chk ? ` 동시에 킹도 공격받아서(체크) ${mine ? '상대' : '나'}는 킹부터 지켜야 ${past ? '했어요' : '해요'}.` : ''}`;
-      if (!re) return head + (past ? ` 되잡히지 않으니 ${eul(KO[c])} 그냥 ${mine ? '얻는' : '가져가는'} 수였어요.` : ' 되잡을 수도 없어서 그냥 잃는 거예요.'.replace('잃는', mine ? '얻는' : '잃는'));
+      const head = `${A}${p.name(from(m))} ${iga(KO[a])} ${yet}${B}${sq} ${eul(KO[c])} 잡을 수 ${at}(${ln[0].san}).${chk ? ` 체크이기도 해서 ${mine ? '상대' : '나'}는 킹부터 지켜야 ${past ? '했어요' : '해요'}.` : ''}`;
+      if (!re) return head + (past ? ` 되잡히지 않아서 ${eul(KO[c])} 공짜로 ${mine ? '얻을' : '가져갈'} 수 있었어요.` : mine ? ' 되잡히지도 않아서 공짜로 얻어요.' : ' 되잡을 수도 없어서 그냥 잃어요.');
       if (V[c] > V[a] && a < 6) return head + ` 되잡아도 ${P(c)}${bat(KO[c]) ? "과" : "와"} ${P(a)}의 교환이라 ${who2} 손해예요.`;
       if (o.gain >= V[c]) { const x = ln[1]; return head + (x && x.uci.slice(2, 4) === sq ? ` 되잡으면 이어지는 교환에서 ${who2} ${o.gain}점을 손해 봐요.` : past ? '' : ` 되잡으면 더 손해예요.`); }
       return head + ` 이어지는 교환까지 보면 ${who2} ${o.gain}점 손해예요.`;
     }
     let i = ln.findIndex((x, j) => j >= o.at - 1 && x.t === t && x.cap); if (i < 0) i = ln.findIndex(x => x.t === t && x.cap); if (i < 0 || i > 2) return ''; // 바로 다음 수까지만 말한다. 더 먼 이야기는 도움이 안 된다
     const q = new Pos(f); for (let j = 0; j < i; j++) q.make(q.parse(ln[j].uci)); const n = q.parse(ln[i].uci);
-    return `${mine ? '' : '상대가 '}${ro(ln[0].san)} 먼저 ${p.make(m), p.inCheck() ? '체크한' : '압박한'} 뒤 ${ln[i].san}로 ${B}${q.name(to(n))} ${eul(KO[ln[i].cap])} 잡는 전술이 ${at}.`.replace(/(\S+)로 (내|상대) (\S+ \S+) 잡는/, (_, x, w, y) => `${ro(x)} ${w} ${y} 잡는`);
+    return `${mine ? '' : '상대가 '}먼저 ${p.make(m), p.inCheck() ? `${ro(ln[0].san)} 체크하고` : `${eul(ln[0].san)} 두고`}, 그다음 ${ro(ln[i].san)} ${B}${q.name(to(n))} ${eul(KO[ln[i].cap])} 잡을 수 ${at}.`;
   }
   const threatPv = h => h.ln.map(x => x.uci);
   async function look(an, f, mv, ms = 400) { // 수 하나를 두었을 때
@@ -138,7 +138,7 @@ const Coach = (() => {
   }
   const fo2 = (lk, u) => lk.ln[1]?.uci.slice(2, 4) === u.slice(2, 4); // 바로 되잡히는가
   // 조용한 수가 다음에 노리는 것: 상대가 쉬어 간다고 치고 내 가장 좋은 수를 본다
-  async function plan(an, f, mine) { const h = await threat(an, f, 250); const x = h ? tale(h.f, h.ln.map(x => x.uci), h.cp, { mine }) : ''; return x ? '다음에 ' + x.replace(/ 동시에 킹도.*| 되잡.*| 이어지는.*/, '') : ''; }
+  async function plan(an, f, mine) { const h = await threat(an, f, 250); const x = h ? tale(h.f, h.ln.map(x => x.uci), h.cp, { mine }) : ''; return x ? '다음에 ' + x.replace(/ 체크이기도.*| 되잡.*| 이어지는.*/, '') : ''; }
   const plain = t => t.split(' ').length <= 4;
   // 둔 수의 평가와 이유. pre: 두기 전 분석, u: 둔 수
   async function rate(an, f, u, ms, mine = true) {

@@ -3,12 +3,12 @@ const Report = (() => {
   const { Pos, from, to } = Chess, V = [0, 1, 3, 3, 5, 9, 0], KEEP = 12, NEAR = 8;
   const CAT = {
     step: ['공격받는 칸으로 옮기기', '옮긴 기물이 그 자리에서 바로 잡혔어요.', '두기 전에 그 칸을 상대가 공격하고 있는지 확인하세요.', 'value'],
-    leave: ['공격받은 기물 방치', '공격받고 있는 기물을 두고 다른 수를 뒀어요.', '상대가 둘 때마다, 방금 그 수가 무엇을 공격하는지부터 확인하세요.', 'value'],
-    guard: ['수비 기물 옮기기', '수비하던 기물을 옮겨서 다른 기물이 잡혔어요.', '기물을 옮기기 전에, 지금 다른 기물을 지키고 있는지 확인하세요.', 'pin'],
+    leave: ['공격받은 기물 놔두기', '내 기물이 공격받고 있었는데 다른 수를 뒀어요.', '상대가 둘 때마다, 방금 그 수가 무엇을 공격하는지부터 확인하세요.', 'value'],
+    guard: ['지키던 기물 옮기기', '다른 기물을 지키던 기물을 옮겨서 하나를 잃었어요.', '기물을 옮기기 전에, 지금 다른 기물을 지키고 있는지 확인하세요.', 'pin'],
     trade: ['손해 보는 교환', '교환하고 나서 더 가치 있는 기물을 잃었어요.', '잡기 전에 교환이 끝날 때까지 점수를 세어 보세요. 폰 1, 나이트와 비숍 3, 룩 5, 퀸 9예요.', 'value'],
-    fork: ['상대 전술 놓치기', '상대의 전술로 기물을 잃게 됐어요.', '두기 전에 상대의 체크와 포크가 있는지 확인하세요.', 'fork'],
-    miss: ['기물 이득 놓치기', '기물을 잡을 수 있었는데 다른 수를 뒀어요.', '내 차례마다 체크, 잡기, 공격 순서로 먼저 확인하세요.', 'fork'],
-    king: ['체크메이트 위협 놓치기', '상대가 체크메이트할 수 있게 됐어요.', '상대 퀸이나 룩이 킹 쪽으로 오면 상대가 할 수 있는 체크부터 확인하세요.', 'back'],
+    fork: ['상대 전술 못 보기', '상대의 전술로 기물을 잃게 됐어요.', '두기 전에 상대가 체크나 포크를 할 수 있는지 확인하세요.', 'fork'],
+    miss: ['기회 놓치기', '기물을 얻거나 체크메이트할 수 있었는데 다른 수를 뒀어요.', '내 차례마다 체크할 수 있는 수와 잡을 수 있는 기물부터 확인하세요.', 'fork'],
+    king: ['체크메이트 위협 못 보기', '상대가 체크메이트할 수 있게 됐어요.', '상대 퀸이나 룩이 킹 쪽으로 오면 상대가 할 수 있는 체크부터 확인하세요.', 'back'],
     castle: ['늦은 캐슬링', '킹이 중앙에 오래 남아 있었어요.', '10수 안에 캐슬링하세요.', 'castle'],
     dev: ['늦은 전개', '10수를 두는 동안 나이트와 비숍이 절반 넘게 제자리에 있었어요.', '오프닝에서는 같은 기물을 두 번 움직이지 말고 다른 기물을 전개하세요.', 'castle'],
     plan: ['부정확한 수', '기물을 바로 내준 건 아니지만 승률이 크게 떨어졌어요.', '', ''],
@@ -114,16 +114,16 @@ const Report = (() => {
   /* 그 구간의 처음과 끝을 견줘 실제로 달라진 것만 말한다. [달라진 점, 다음에 할 일] */
   function drift(F, U, me, a, b, N) {
     const p = new Pos(F[a]), q = new Pos(F[b + 1]), T = [], end = U[b + 1]?.slice(2, 4) === U[b].slice(2, 4) ? new Pos(F[b + 2]) : q, mat = x => x.b.reduce((v, c) => c && Math.abs(c) < 7 ? v + V[Math.abs(c)] * Math.sign(c) * me : v, 0);
-    const lost = mat(p) - mat(end); if (lost > 0) T.push([`이 사이에 기물 점수로 ${lost}점을 잃었어요.`, '상대가 둘 때마다, 방금 그 수가 무엇을 공격하는지부터 확인하세요.']);
+    const lost = mat(p) - mat(end); if (lost > 0) T.push([`이 구간에서 기물 점수로 ${lost}점을 잃었어요.`, '상대가 둘 때마다, 방금 그 수가 무엇을 공격하는지부터 확인하세요.']);
     const home = (x, t) => (t > 0 ? ['b1', 'g1', 'c1', 'f1'] : ['b8', 'g8', 'c8', 'f8']).filter((z, i) => x.b[x.sq(z)] === t * (i < 2 ? 2 : 3)).length, hm = home(q, me), ho = home(q, -me);
     if (q.full <= 18 && hm >= 2 && hm > ho) T.push([`내 나이트와 비숍 ${hm}개가 아직 제자리예요. 상대는 ${ho ? ho + '개만 남았어요' : '모두 전개했어요'}.`, '오프닝에서는 아직 안 움직인 나이트와 비숍부터 전개하세요.']);
     const go = {}; let at = null; for (const i of N) { const u = U[i], f = u.slice(0, 2), z = go[f] || { c: 0, k: Math.abs(new Pos(F[i]).b[p.sq(f)]) }; delete go[f]; z.c++; go[u.slice(2, 4)] = z; if (z.k > 1 && z.k < 6 && (!at || z.c > at.c)) at = z; }
-    if (at && at.c >= 3 && at.c * 2 >= N.length) T.push([`${N.length}수 중 ${at.c}수를 같은 ${Coach.ro(Coach.KO[at.k])} 뒀어요.`, '한 기물만 계속 움직이지 말고, 가장 덜 움직인 기물을 쓰세요.']);
+    if (at && at.c >= 3 && at.c * 2 >= N.length) T.push([`내 ${N.length}수 중 ${at.c}수를 같은 ${Coach.ro(Coach.KO[at.k])} 뒀어요.`, '한 기물만 계속 움직이지 말고, 가장 덜 움직인 기물을 쓰세요.']);
     const kp = x => x.b.indexOf(6 * me), sh = x => { const k = kp(x), d = x.sq('a8') < x.sq('a1') ? -10 * me : 10 * me; let c = 0; for (const z of [-1, 0, 1]) if (x.b[k + d + z] === me || x.b[k + 2 * d + z] === me) c++; return c; };
     if (Chess.phase(q) > 9 && kp(p) === kp(q) && 'abcgh'.includes(q.name(kp(q))[0]) && sh(p) - sh(q) >= 1 && sh(q) <= 1) T.push([`내 킹 앞의 폰이 ${sh(p)}개에서 ${sh(q)}개로 줄었어요.`, '킹 앞의 폰은 꼭 필요할 때만 움직이세요.']);
     const mob = (x, t) => { const z = new Pos(x.fen()); z.t = t; z.ep = 0; return z.inCheck(t) ? null : z.legal().length; }, m0 = mob(p, me), m1 = mob(q, me), o0 = mob(p, -me), o1 = mob(q, -me);
-    if (m0 && m1 && o0 && o1 && Chess.phase(q) > 9 && (m0 - m1) + (o1 - o0) >= 12 && m1 < o1) T.push([m0 - m1 >= 3 ? `둘 수 있는 수가 나는 ${m0}개에서 ${m1}개로 줄고, 상대는 ${o0}개에서 ${o1}개가 됐어요.` : `상대가 둘 수 있는 수가 ${o0}개에서 ${o1}개로 늘었어요. 나는 ${m1}개예요.`, '급한 위협이 없을 때는 가장 덜 움직인 기물을 더 좋은 칸으로 옮기세요.']);
-    const pw = N.filter(i => Math.abs(new Pos(F[i]).b[p.sq(U[i].slice(0, 2))]) === 1 && U[i][0] === U[i][2]).length; if (Chess.phase(q) > 9 && pw >= 3 && pw * 5 >= N.length * 3) T.push([`${N.length}수 중 ${pw}수가 폰을 미는 수였어요.`, '폰을 밀기 전에, 더 좋은 칸으로 갈 수 있는 기물이 있는지 보세요.']);
+    if (m0 && m1 && o0 && o1 && Chess.phase(q) > 9 && (m0 - m1) + (o1 - o0) >= 12 && m1 < o1) T.push([m0 - m1 >= 3 ? `내가 둘 수 있는 수가 ${m0}개에서 ${m1}개로 줄었어요. 상대는 ${o1}개라서 상대 기물이 더 활발해요.` : `상대가 둘 수 있는 수가 ${o0}개에서 ${o1}개로 늘었어요. 상대 기물이 더 활발해졌어요.`, '급한 위협이 없을 때는 가장 덜 움직인 기물을 더 좋은 칸으로 옮기세요.']);
+    const pw = N.filter(i => Math.abs(new Pos(F[i]).b[p.sq(U[i].slice(0, 2))]) === 1 && U[i][0] === U[i][2]).length; if (Chess.phase(q) > 9 && pw >= 3 && pw * 5 >= N.length * 3) T.push([`내 ${N.length}수 중 ${pw}수가 폰을 미는 수였어요.`, '폰을 밀기 전에, 더 좋은 칸으로 보낼 기물이 있는지 먼저 보세요.']);
     if (lost === 1) T.push(T.shift()); // 폰 하나 차이는 다른 까닭이 있으면 뒤로
     return T.slice(0, 2);
   }
@@ -138,7 +138,7 @@ const Report = (() => {
   function story(g) { // 판 전체를 한마디로
     const my = [...g.m].sort((a, b) => b.d - a.d)[0], hi = Math.max(...g.w.slice(4), my ? my.w[0] : 0), lo = Math.min(...g.w.slice(4), 100);
     if (g.r === 1) return lo < 30 ? '역전승이에요' : !g.m.length ? '깔끔하게 이겼어요' : lo >= 45 ? '내내 앞서서 이겼어요' : '접전 끝에 이겼어요';
-    if (g.r === .5) return hi >= 85 ? '이길 판을 비겼어요' : '팽팽하게 비겼어요'; if (g.r !== 0) return '끝난 판이에요';
+    if (g.r === .5) return hi >= 85 ? '이길 수 있던 판을 비겼어요' : '팽팽하게 비겼어요'; if (g.r !== 0) return '끝난 판이에요';
     return hi >= 75 ? '앞서던 판을 놓쳤어요' : my?.d >= 25 && !(g.sl && g.sl.w[0] - g.sl.w[1] > my.d) ? '한 수로 승부가 갈렸어요' : '조금씩 불리해져서 졌어요';
   }
   const good = g => g.cs && g.cs <= 9 ? `${g.cs}수 만에 캐슬링해서 킹을 안전하게 했어요.` : g.n >= 15 && !g.m.length && !g.sl ? '승률을 크게 깎은 수가 하나도 없었어요.' : g.n >= 10 && !g.m.some(x => x.n <= 10) && !(g.sl?.n[0] <= 10) ? '오프닝을 실수 없이 뒀어요.' : g.seen > 1 && g.got === g.seen ? '상대 실수를 하나도 놓치지 않았어요.' : '';

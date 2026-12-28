@@ -11,7 +11,31 @@ const met = g => { const T = { w1: [1, /^e2e4 e7e5/], w2: [1, /^e2e4 (?!e7e5)\S/
 const nearLine = (ucis, side) => { let b = null, k = 1; for (const o of myLines(side > 0 ? 'w' : 'b')) { let n = 0; while (n < ucis.length && ucis[n] === o.uci[n]) n++; if (n > k) { k = n; b = o; } } return b; };
 let mixed = [];
 const mixLine = side => { const L = myLines(side), rest = L.filter(o => !mixed.includes(o.id)), P = rest.length ? rest : L, un = P.filter(o => !S.done['r' + o.id]), Q = un.length && Math.random() < .7 ? un : P; const o = Q[Math.random() * Q.length | 0]; if (!rest.length) mixed = []; mixed.push(o.id); return o; };
+/* 오프닝 지도: 처음부터 한 수씩 두면서 이름이 어떻게 정해지는지, 다음 갈림길에는 무엇이 있는지 본다 */
+let mapAt = [], mapSide = 1;
+function openMap() {
+  const T = tree(); set(START, mapSide, { free: 1, q: 1, user: m => { push(m); step(); } }); for (const u of mapAt) { const m = G.pos.parse(u); G.sans.push(G.pos.san(m)); G.ucis.push(u); G.pos.make(m); G.fens.push(G.pos.fen()); }
+  const t = tok, last = () => { const u = G.ucis.at(-1); marks = u ? { last: [G.pos.sq(u.slice(0, 2)), G.pos.sq(u.slice(2, 4))] } : {}; }; last(); draw(); let all = false;
+  const back = n => { while (G.ucis.length > n) { G.pos.undo(); G.sans.pop(); G.ucis.pop(); G.fens.pop(); } last(); sel = 0; clack('back', 60); draw(); step(); };
+  const drills = c => { const ok = o => o.side === c && o.uci.length > G.ucis.length && G.ucis.every((u, i) => u === o.uci[i]), A = D.lines.filter(ok).map(o => ['opening-' + o.id, o]), B = D.openings.map((o, j) => ['opening-' + (j + 1), o]).filter(([, o]) => ok(o)); return [...A, ...B].sort((x, y) => y[1].n - x[1].n)[0]; };
+  function step() {
+    all = false; mapAt = [...G.ucis]; const n = G.ucis.length, N = names(G.ucis), now = N.at(-1), e = n && edge(new Pos(G.fens[n - 1]), G.ucis[n - 1]), here = T.get(tkey(G.pos)), no = `${Math.ceil(n / 2)}${n % 2 ? '.' : '...'}${G.sans.at(-1)}`;
+    $('ttl').textContent = '오프닝 지도'; $('cnt').textContent = ''; $('ask').textContent = now ? now[0] : '첫수를 골라 보세요'; $('foe').hidden = false;
+    $('foe').innerHTML = N.length > 1 ? `<div class="crumb">${N.slice(0, -1).map(([x, i]) => `<button data-b="${i + 1}">${x}</button>`).join('<i>›</i>')}</div>` : '';
+    const inBook = !e && n && book().get(bkKey(G.fens[n - 1]))?.has(G.ucis[n - 1]);
+    const text = !n ? '한 수씩 두면서 이름이 어떻게 정해지는지 봐요. 아래에서 고르거나 판에서 직접 두세요.' : e ? (e.n && now?.[1] === n - 1 ? `이 수로 <strong>${e.n}</strong>${iya(e.n)} 돼요. ` : '') + e.t : `${Coach.phrase(new Pos(G.fens[n - 1]), new Pos(G.fens[n - 1]).parse(G.ucis[n - 1]))} ${inBook ? '이론에 있는 수지만, 지도에는 자주 두는 길만 있어요.' : '자주 두는 수는 아니에요.'}`;
+    const K = here?.kids || [], show = all ? K : K.slice(0, 4), row = k => { const z = k.n ? k.n.split(', ').at(-1) : ''; return `<button data-u="${k.u}"><b>${k.s}</b>${z ? `<span>${z}</span>` : ''}<em>${k.t}</em></button>`; };
+    const paintK = () => { const L = all ? K : show; say(n ? no : '오프닝 지도', text); $('say').insertAdjacentHTML('beforeend', K.length ? `<div class="br"><small>${G.pos.t > 0 ? '백' : '흑'}의 다음 수</small>${L.map(row).join('')}${K.length > L.length ? `<button class="mo" data-all="1">${K.length - L.length}개 더 보기</button>` : ''}</div>` : n ? '<div class="br"><small>지도는 여기까지예요. 연습하거나 컴퓨터와 이어서 둬 보세요.</small></div>' : ''); marks.arrows = L.slice(0, 4).map(k => { const m = G.pos.parse(k.u); return [from(m), to(m), CALM]; }); paint(); };
+    paintK(); $('say').onclick = x => { const b = x.target.closest('button'); if (!b || t !== tok || busy) return; if (b.dataset.all) { all = true; return paintK(); } if (b.dataset.u) { push(G.pos.parse(b.dataset.u)); step(); $('case').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+    $('foe').onclick = x => { const b = x.target.closest('[data-b]'); if (b && t === tok) back(+b.dataset.b); };
+    const P = n > 1 ? ['w', 'b'].map(c => [c, drills(c)]).filter(x => x[1]) : [];
+    acts([...(n ? [['이전', () => back(n - 1)], ['처음부터', () => back(0)]] : []), ['뒤집기', () => { mapSide = -mapSide; openMap(); }], ...P.map(([c, z]) => [`${c === 'w' ? '백' : '흑'}으로 연습`, () => go(z[0])]), ...(!K.length && n && !P.length ? [['컴퓨터와 이어 두기', () => cont(), 'main']] : [])]);
+  }
+  step();
+}
+const iya = s => { const c = s.charCodeAt(s.length - 1) - 44032; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
 function openRoute(b) {
+  if (b === 'map') return openMap();
   if (b === 'white' || b === 'black') return opening(mixLine(b[0]), true, b);
   const o = D.lines.find(z => z.id === b); return o ? opening(o) : go('opening');
 }
@@ -25,6 +49,7 @@ function openList() {
   const sort = L => [...L].sort((a, b) => by === 'cost' ? worth(b) - worth(a) : b.n - a.n), done = myLines(side).filter(o => S.done['r' + o.id]).length;
   const other = D.openings.map((z, j) => [z, j]).filter(([z]) => z.side === side && !['italian', 'french'].includes(z.id)).map(([z, j]) => `<a href="#opening-${j + 1}" class="${S.done['o' + j] ? 'ok' : ''}"><div><h3>${z.name}</h3><p>${z.when}</p></div>${cell(LV3[z.lv - 1])}${cell(TH3[z.th - 1])}<b>${z.n}%</b></a>`).join('');
   E.innerHTML = `<div class="tabs" role="tablist">${[['w', '백'], ['b', '흑']].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === side}">${n}</button>`).join('')}</div>`
+    + `<a class="aim" href="#opening-map"><small>한 수씩 두면서 이름과 갈림길 보기</small><b>오프닝 지도</b><span>${names(mapAt).at(-1)?.[0] ? `보던 곳: ${names(mapAt).at(-1)[0]}` : '1.e4부터 시작해 보세요'}</span></a>`
     + `<div class="mix"><a href="#opening-${side === 'w' ? 'white' : 'black'}">랜덤 연습<small>${done}/${myLines(side).length} 완료</small></a></div>`
     + myGroups().filter(g => g.side === side).map(g => { const m = met(g); return `<div><h2>${g.t}${m ? `<small>${m}</small>` : ''}</h2>${g.alt ? `<div class="opt pk2">${[['b1', '1...e5'], ['b3', '프렌치 디펜스']].map(([k, n]) => `<button data-vs="${k}" aria-pressed="${k === g.id}">${n}</button>`).join('')}</div>` : ''}<p class="gd">${g.d}</p><div class="ot">${head}${sort(D.lines.filter(o => o.g === g.id)).map(row).join('')}</div></div>`; }).join('')
     + `<div><h2>다른 오프닝</h2><div class="ot"><div class="oh"><span>오프닝</span><span>난이도</span><span>이론</span><span>기회</span></div>${other}</div></div>`

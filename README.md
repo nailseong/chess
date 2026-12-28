@@ -50,3 +50,5 @@ GitHub Pages 화면(`web/`) → Tailscale Funnel → `Chess.java` → Stockfish(
 - 정석 목록은 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)(CC0)를 `bench/book.js`로 줄인 것입니다.
 
 전술 예제는 [Lichess 퍼즐 모음](https://database.lichess.org/#puzzles)(CC0)에서 골랐습니다. `bench/drills.js`가 유형에 맞는 문제인지 판에서 확인하고, `bench/repertoire.js`가 내 오프닝 수순을 Stockfish로 확인합니다.
+
+오프닝 지도의 내용은 `src/tree.js`에 있습니다. 고친 뒤 `node bench/tree.js <chess-openings tsv 폴더>`로 수와 이름을 확인합니다. 이름은 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)(CC0)와 대조했습니다.

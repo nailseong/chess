@@ -96,7 +96,7 @@ function mePage(sub) {
   }
   const wdl = (n, w, d, l) => { const t = w + d + l; return `<div class="wdl"><b>${n}</b><span>${w}승 ${d}무 ${l}패</span><s>${[['w', w], ['d', d], ['l', l]].map(([k, v]) => v ? `<i class="${k}" style="flex:${v}"></i>` : '').join('')}</s><em>${t ? Math.round((w + d / 2) / t * 100) : 0}%</em></div>`; };
   const of = L => [1, .5, 0].map(r => L.filter(x => x.r === r).length), people = [...new Set(A.filter(x => x.m === 'pvp').map(x => x.o[0]))], done = A.filter(x => x.a?.ac), now = skills(done.slice(0, 20)), P6 = past6(done), lows = now.map((v, i) => [v, i]).filter(x => x[0] != null).sort((a, b) => a[0] - b[0]);
-  const op = {}; for (const x of A) if (x.b) { const k = x.b + '|' + x.s; (op[k] ||= []).push(x); } const ops = Object.entries(op).sort((a, b) => b[1].length - a[1].length).slice(0, 5);
+  const op = {}; for (const x of A) if (x.b) { const k = x.b.split(', ')[0] + '|' + x.s; (op[k] ||= []).push(x); } const ops = Object.entries(op).sort((a, b) => b[1].length - a[1].length).slice(0, 5);
   let run = 0; const h = m?.h || []; for (let i = h.length - 1; i >= 0 && h[i][2] === h.at(-1)[2]; i--) run++;
   E.innerHTML = top + aimCard() + `<div class="card2"><div class="big2"><b>${m ? Math.round(m.r) : '?'}</b><span>내 레이팅${m ? `<br>최고 ${Math.max(...h.map(x => x[0]), Math.round(m.r))}${run > 1 && h.at(-1)[2] === 1 ? `, ${run}연승 중` : ''}` : ''}</span></div>${h.length > 1 ? graph(h) : '<p class="none">대국 찾기로 두 판을 두면 그래프가 그려져요.</p>'}</div>`
     + `<div class="card2"><h2>전적</h2>${wdl('대국 찾기', m?.w || 0, m?.d || 0, m?.l || 0)}${people.map(p => wdl(esc(gwa(p)) + ' 두기', ...of(A.filter(x => x.m === 'pvp' && x.o[0] === p)))).join('')}${A.some(x => x.m === 'free') ? wdl('연습', ...of(A.filter(x => x.m === 'free'))) : ''}</div>`

@@ -827,10 +827,13 @@ public class Chess {
             }, near ? 3000 : 0, TimeUnit.MILLISECONDS);
         }
 
+        /** 애플은 Topic을 base64url로 풀어 본다. 글자 수가 4로 나눠 1이 남으면 400(BadWebPushTopic)이라서, 늘 32자가 되게 바꾼다 */
+        static String topic(String t) throws Exception { return B64.encodeToString(Arrays.copyOf(java.security.MessageDigest.getInstance("SHA-256").digest(t.getBytes(StandardCharsets.UTF_8)), 24)); }
+
         static int post(Map<String, Object> s, String json, String topic) {
             try {
                 String end = (String) s.get("endpoint"); URI u = URI.create(end);
-                HttpResponse<String> r = http.send(HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(15)).header("TTL", "86400").header("Urgency", "high").header("Topic", topic).header("Content-Encoding", "aes128gcm").header("Content-Type", "application/octet-stream")
+                HttpResponse<String> r = http.send(HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(15)).header("TTL", "86400").header("Urgency", "high").header("Topic", topic(topic)).header("Content-Encoding", "aes128gcm").header("Content-Type", "application/octet-stream")
                         .header("Authorization", "vapid t=" + jwt(u.getScheme() + "://" + u.getAuthority()) + ", k=" + B64.encodeToString(pub))
                         .POST(HttpRequest.BodyPublishers.ofByteArray(seal(json.getBytes(StandardCharsets.UTF_8), un64((String) s.get("p256dh")), un64((String) s.get("auth")), pair(), random(16)))).build(), HttpResponse.BodyHandlers.ofString());
                 if (r.statusCode() == 404 || r.statusCode() == 410) synchronized (Push.class) { subs.remove(s); save(); }   // 앱을 지웠거나 알림을 껐다

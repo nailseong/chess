@@ -129,6 +129,26 @@ const Coach = (() => {
     const con = x => /잡$/.test(x) ? x + '으면서' : /밀$/.test(x) ? x + '면서' : x + '면서', fin = x => /밀$/.test(x) ? x.slice(0, -1) + '미는' : x + '는';
     return P.map((x, i) => i < P.length - 1 ? x[0] === '체크하' ? '체크하고' : con(x[0]) : fin(x[0])).join(' ') + ' 수예요.' + (tail.length ? ' ' + tail[0] : '');
   }
+  /* 화면에 보이는 설명은 짧은 명사형으로 줄인다: "나이트를 f3으로 옮기면서 e5 폰을 공격하는 수예요." → "e5 폰 공격".
+     계산한 문장 자체는 그대로 두고(질문 답변과 분류에 쓴다) 보여 줄 때만 바꾼다. 모르는 문장은 그대로 남긴다 */
+  const J = '(?:을|를)', R0 = '(?:으로|로)', TS = [
+    [new RegExp(`^(폰|나이트|비숍|룩|퀸|킹)${J} (\\S+?)${R0} (?:옮기|밀|미)$`), ''], [new RegExp(`^\\S+${R0} (\\S+) (\\S+?)${J} 잡$`), '$1 $2 잡기'], [new RegExp(`^(?:폰${J} )?(\\S+?)${R0} 프로모션하$`), '$1 프로모션'], [new RegExp(`^(.+?)${J} 공격하$`), '$1 공격'], [/^(체크메이트|체크|캐슬링)하$/, '$1'],
+    [/^체크에서 벗어나요$/, '체크 피하기'], [/^공격받던 자리에서 피했어요$/, '공격받던 자리 피하기'], [new RegExp(`^(?:위험하던|공격받는) (.+?)${J} 지켜요$`), '$1 방어'], [/^킹이 안전해지고 .*$/, '킹 안전, 룩 전개'], [/^중앙을 차지해요$/, '중앙 차지'], [/^상대의 중앙 폰\((\S+)\)을 공격해요$/, '중앙 $1 폰 공격'],
+    [new RegExp(`^다음에 (\\S+?)${R0} 폰을 밀 준비를 해요$`), '다음 $1 준비'], [/^(\S+) 비숍의 길을 열어요$/, '$1 비숍 길 열기'], [new RegExp(`^상대 (\\S+?)[이가] (\\S+?)${R0} 오지 못하게 막아요$`), '상대 $1의 $2 진입 차단'], [/^패스드 폰을 전진시켜요$/, '패스드 폰 전진'], [new RegExp(`^(.+?)${J} (킹|퀸)에 핀으로 묶어요$`), '$1 핀'], [/^기물을 전개해요$/, '기물 전개'], [/^룩을 (\S+) 파일에 둬요$/, '룩 $1 파일 배치'], [/^캐슬링도 준비해요$/, '캐슬링 준비'], [/^더 많은 칸을 .*$/, '더 넓은 활동 범위'], [/^엔드게임에서는 킹도 .*$/, '킹 중앙 배치'],
+    [new RegExp(`^(상대가 )?(\\S+?)${R0} 바로 체크메이트할 수 있(?:었)?어요$`), (_, a, b) => `${a ? '상대 ' : ''}${b} 체크메이트`], [/^(상대가 )?(\S+)부터 (\d+)수 만에 체크메이트할 수 있(?:었)?어요$/, (_, a, b, c) => `${a ? '상대 ' : ''}${b}부터 ${c}수 체크메이트`],
+    [new RegExp(`^내 (\\S+ \\S+?)[이가] (?:여전히 )?상대 (\\S+ \\S+?)${J} 잡을 수 있(?:었)?어요(\\(\\S+\\))?$`), (_, a, b, c) => `${ro(a)} ${b} 잡기${c || ''}`], [new RegExp(`^상대 (\\S+ \\S+?)[이가] (?:여전히 )?내 (\\S+ \\S+?)${J} 잡을 수 있(?:었)?어요(\\(\\S+\\))?$`), (_, a, b, c) => `상대 ${ro(a)} ${b} 잡기${c || ''}`],
+    [/^체크이기도 해서 .*$/, '동시에 체크'], [new RegExp(`^되잡히지 않아서 (\\S+?)${J} 공짜로 .*$`), '되잡기 없는 $1 이득'], [/^되잡히지도 않아서 공짜로 얻어요$/, '되잡기 없는 이득'], [/^되잡을 수도 없어서 그냥 잃어요$/, '되잡기 불가'], [/^되잡아도 (.+?)의 교환이라 (?:내가|상대가) 손해예요$/, '$1 교환'], [/^되잡으면 이어지는 교환에서 (내가|상대가) (\d+)점을 손해 봐요$/, (_, a, b) => `교환 뒤 ${a === '상대가' ? '상대 ' : ''}−${b}점`], [/^이어지는 교환까지 보면 (내가|상대가) (\d+)점 손해예요$/, (_, a, b) => `교환 뒤 ${a === '상대가' ? '상대 ' : ''}−${b}점`], [/^되잡으면 더 손해예요$/, '되잡으면 추가 손해'], [/^이어지는 교환까지 계산하면 (\d+)점 이득이에요$/, '교환 뒤 +$1점'],
+    [new RegExp(`^(상대가 )?먼저 (\\S+?)${R0} 체크하고, 그다음 (\\S+?)${R0} (?:내|상대) (\\S+ \\S+?)${J} 잡을 수 있(?:었)?어요$`), (_, a, b, c, d) => `${a ? '상대 ' : ''}${b} 체크, 이어서 ${ro(c)} ${d} 잡기`], [new RegExp(`^(상대가 )?먼저 (\\S+?)${J} 두고, 그다음 (\\S+?)${R0} (?:내|상대) (\\S+ \\S+?)${J} 잡을 수 있(?:었)?어요$`), (_, a, b, c, d) => `${a ? '상대 ' : ''}${b}, 이어서 ${ro(c)} ${d} 잡기`],
+    [/^무승부가 돼요$/, '무승부'], [/^기회를 놓쳤어요$/, ''], [/^교환 자체는 손해가 아니지만, /, ''], [/^(\S+?)[이가] 더 좋았어요$/, '더 좋은 수 $1'], [/^같은 .+? 잡았지만, .+?보다 (\S+) 잡는 (\S+?)[이가] 더 좋았어요$/, '더 좋은 수 $2, $1 잡기'], [/^\S+ 잡으면 (.+?) 약점이 생겨요$/, (_, a) => a.replace('내 킹 앞을 지키던 폰이 빠지고', '킹 앞 폰 이탈,').replace('내 킹 앞을 지키던 폰이 빠져서', '킹 앞 폰 이탈').replace(/(\S)파일에 더블 폰이 생겨서/, '$1파일 더블 폰')],
+    [/^상대의 (\S+?)예요!$/, '상대 $1'], [/^좋은 수가 있으니 찾아보세요$/, '기회 있음'], [/^(?:다만 )?조심하세요$/, '주의'], [/^당장 큰 위협은 없어요$/, ''], [/^상대가 놓쳤어요$/, '상대가 놓침'], [new RegExp(`^(\\S+?)${R0} 내 (\\S+?)${J} 잡을 수 있었는데 놓쳤어요$`), '놓친 수 $1'], [/^아직 위협이 남아 있으니 먼저 막으세요$/, '위협 남음'],
+  ], one = x => { for (const [r, y] of TS) if (r.test(x)) return x.replace(r, y); return x; };
+  function terse(t) {
+    const O = []; let mv = ''; for (const s of (t || '').split(/(?<=[.!])\s+/)) {
+      if (!s) continue; const z = s.replace(/\.$/, '').replace(/^교환 자체는 손해가 아니지만, /, '').replace(/^다음에 (?=내|상대|먼저|\S+부터|\S+로 바로)/, () => { O.push('다음 노림'); return ''; });
+      if (/수예요$/.test(z)) for (const q of z.replace(/는 수예요$/, '').split(/(?:(?<=잡)으면서|면서|(?<=체크)하고) /)) { const w = /^체크$/.test(q) ? '체크' : one(q); if (w) O.push(w); else mv ||= q.replace(new RegExp(`^(\\S+?)${J} (\\S+?)${R0} .*$`), '$1 $2 이동'); }
+      else { const w = one(z); if (w) O.push(w); }
+    } const r = O.join(', ').replace(/(주의|다음 노림), /g, '$1: '); return r || mv;
+  }
   const gives = (f, lk) => lk.cp < 9999 && lk.ln.length > 1 && (lk.cp > 9000 || !lk.ln[0].cap) ? tale(f, lk.ln.map(x => x.uci), lk.cp, { mine: true }) : '';
   function twin(p, u, v, bad) {
     const t = p.t, k = p.k[t > 0 ? 0 : 1], m = p.parse(u), n = p.parse(v), A = Math.abs(p.b[from(m)]), B = Math.abs(p.b[from(n)]), c = KO[capOf(p, m)], why = [], file = s => s % 10, pawn = x => { let z = 0; for (let s = 20 + x; s < 100; s += 10) if (p.b[s] === t) z++; return z; };
@@ -175,7 +195,7 @@ const Coach = (() => {
     let best = null; for (const c of C) { const loss = top - c.v, seen = loss < 80 || rnd() < c.s ? loss : 40 + rnd() * 60, v = -seen + (rnd() - .5) * 60; if (!best || v > best.v) best = { v, m: c.m }; }
     return p.uci(best.m);
   }
-  const GR = [['최선의 수', '#6fbf73', '!!'], ['좋은 수', '#7fb0a0', '!'], ['부정확한 수', '#e0b84f', '?!'], ['실수', '#e28a4a', '?'], ['블런더', '#dc5a52', '??']];
+  const GR = [['최선의 수', '#0F5132', '!!'], ['좋은 수', '#2C7650', '!'], ['부정확한 수', '#5A645E', '?!'], ['실수', '#B3261E', '?'], ['블런더', '#8E1B14', '??']];
   const grade = (a, b, best) => { const d = win(a) - win(b); return { d, k: best || d < 2 ? 0 : d < 5 ? 1 : d < 10 ? 2 : d < 20 ? 3 : 4 }; };
   const sans = l => l.map(x => x.san), seq = l => sans(l.slice(0, 8)).join(' ');
   /* 설명 깊이. 1 입문(다음 한 수만), 2 초·중급(상대의 답까지), 3 자세히(짧은 수순까지) */
@@ -205,6 +225,6 @@ const Coach = (() => {
     const weak = swap ? `${un(san)} ${eul(KO[a])} 주고 ${eul(KO[c])} 얻지만, 되잡은 상대 ${iga(v)} ${p.name(to(p.parse(r.uci)))} 자리로 나와요.` : o.find(s => /^상대.*(잡을 수 있|체크메이트할)/.test(s)) ? `${un(san)} ${o.find(s => /^상대.*(잡을 수 있|체크메이트할)/.test(s))}` : r ? `${san}에는 상대가 ${ro(r.san)} 잘 받을 수 있어요.` : `${san}: ${act}`;
     return { lk, text: o.join(' '), good: (act + ' ' + x).trim(), weak };
   }
-  return { win, label, placed, does, line, outcome, result, can, look, threat, loose, grade, GR, human, tale, threatPv, plan, plain, rate, phrase, gives, seq, sans, who, eul, iga, un, ro, KO, depth, system, slim, brief };
+  return { win, label, placed, does, line, outcome, result, can, look, threat, loose, grade, GR, human, tale, threatPv, plan, plain, rate, phrase, terse, gives, seq, sans, who, eul, iga, un, ro, KO, depth, system, slim, brief };
 })();
 if (typeof module !== 'undefined') module.exports = Coach;

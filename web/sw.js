@@ -1,5 +1,5 @@
 /* 앱처럼 빨리 열리고, 인터넷이 없어도 열리게 한다. 저장해 둔 화면으로 바로 열고, 새 버전은 뒤에서 받아 둔다 */
-const C = 'chess-5', HEAVY = ['sf.js', 'sf.wasm'], FIXED = ['icon-180.png', 'icon-512.png', 'app.webmanifest'];
+const C = 'chess-6', HEAVY = ['sf.js', 'sf.wasm'], FIXED = ['icon-180.png', 'icon-512.png', 'app.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil((async () => {
   const c = await caches.open(C); await c.addAll(['./', ...FIXED]);
   for (const f of HEAVY) { const old = await caches.match(f); old ? await c.put(f, old) : await c.add(f); } // 엔진은 바뀌지 않았으면 다시 받지 않는다. 바꿀 때는 파일 이름을 바꾼다

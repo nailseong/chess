@@ -41,6 +41,22 @@ const Report = (() => {
     while (S.length > 1 && !S.at(-1)[1]) S.pop();
     return { S, sum, ok, end: p.end() === 'mate' };
   }
+  /* 기물 손실 없이 나빠진 수의 이유. reply: 내 수 다음 상대의 가장 좋은 답이 하는 일, follow: 좋은 수에 이어서 잡는 기물.
+     계산한 수순에서 판으로 확인되는 것만 말하고, 뚜렷한 것이 없으면 빈 문자열 */
+  const at = (p, s) => `${p.name(s)} ${Coach.KO[Math.abs(p.b[s])]}`, and = L => L.map((x, i) => i < L.length - 1 ? x + (Coach.eul(x).endsWith('을') ? '과' : '와') : x).join(' ');
+  function hits(p, s) { // s칸 기물이 공격하는 것 가운데 더 비싸거나 지켜지지 않은 기물(킹은 빼고)
+    const t = Math.sign(p.b[s]), a = Math.abs(p.b[s]), q = new Pos(p.fen()); q.t = t; q.ep = 0; return [...new Set(q.gen(true).filter(m => from(m) === s).map(to))].filter(x => { const v = Math.abs(q.b[x]); return v && v < 6 && (V[v] > V[a] || !p.attacked(x, -t)); });
+  }
+  function reply(f, L, K = []) {
+    if (!L?.[1] || L[1] === K[1]) return ''; const p = new Pos(f); p.make(p.parse(L[0])); const m = p.parse(L[1]); if (!m) return '';
+    const cap = Math.abs(p.b[to(m)]) % 99, c = cap && at(p, to(m)), san = p.san(m), by = V[Math.abs(p.b[from(m)])], v = V[cap] || 0, first = new Pos(f), took = V[Math.abs(first.b[first.sq(L[0].slice(2, 4))]) % 99] || 0, back = L[1].slice(2, 4) === L[0].slice(2, 4); p.make(m); const net = v - (p.attacked(to(m), p.t) ? by : 0), lost = v > 1 && (back ? net - took : net) >= 1; const h = hits(p, to(m)), big = h.some(x => Math.abs(p.b[x]) > 1), o = [], z = new Pos(f), n = K[0] && (z.make(z.parse(K[0])), z.parse(L[1]));
+    if (n && !lost) { z.make(n); const y = hits(z, to(n)); if (h.every(x => y.includes(x))) return ''; } // 좋은 수를 두어도 똑같이 받는 공격이면 이유가 아니다
+    if (c && lost) o.push(`${c} 잡기`); if (big || h.length > 1) o.push(`${and(h.map(x => at(p, x)))} 공격`); return o.length ? `상대 ${san}, ${p.inCheck() ? '체크, ' : ''}${o.join(', ')}` : '';
+  }
+  function follow(f, K) {
+    if (!K?.[2]) return ''; const p = new Pos(f), m = p.parse(K[0]); p.make(m); const ok = p.inCheck() || hits(p, to(m)).length, r = p.parse(K[1]); if (!ok || !r) return ''; p.make(r); const n = p.parse(K[2]); if (!n) return '';
+    const v = Math.abs(p.b[to(n)]) % 99, by = Math.abs(p.b[from(n)]); if (V[v] < 3 || K[1].slice(2, 4) === K[2].slice(2, 4) || K[3]?.slice(2, 4) === K[2].slice(2, 4) && V[by] >= V[v]) return ''; return `이어서 ${Coach.ro(p.san(n))} ${at(p, to(n))} 잡기`;
+  }
   function kind(f, u, r) { // 이 실수가 어떤 종류인지
     const p = new Pos(f), me = p.t, m = p.parse(u), ln = r.lk.ln, a = ln[1], o = Coach.outcome(ln.slice(0, 6), me).gain;
     if (r.lk.cp < -9000) return 'king'; if (r.best.cp > 9000) return 'miss';
@@ -136,5 +152,5 @@ const Report = (() => {
     let c = null, ok = 0, done = null; L.forEach((g, i) => { done = null; if (c) { ok = count(g, c) ? 0 : ok + 1; if (ok >= 2) { done = c; c = null; } else if (L.slice(0, i + 1).reduce((a, x) => a + count(x, c), 0) < 2) { const z = pick(L.slice(0, i + 1)); if (z !== c) { c = z; ok = 0; } } } if (!c) { c = pick(L.slice(0, i + 1), done); ok = 0; } }); return { c, done, ok };
   }
   const good = g => g.cs && g.cs <= 9 ? `${g.cs}수 만에 캐슬링` : g.n >= 15 && !g.m.length && !g.sl ? '큰 실수 없는 판' : g.n >= 10 && !g.m.some(x => x.n <= 10) && !(g.sl?.n[0] <= 10) ? '실수 없는 오프닝' : g.seen > 1 && g.got === g.seen ? '상대 실수를 모두 활용' : '';
-  return { CAT, lines, tally, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, good, shine, slide };
+  return { CAT, lines, tally, reply, follow, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, good, shine, slide };
 })();

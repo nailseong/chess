@@ -735,8 +735,8 @@ async function verdict(x, g) {
   if (!x.l) { const r = await Coach.rate(an, x.f, x.u, 400).catch(() => null); if (r) { Object.assign(x, Report.lines(r)); save(); } }
   const p = new Pos(x.f), b = p.parse(x.b), y = p.san(b), same = (x.y || '').match(/^같은 [^.]*더 좋았어요\.\s*(.*)$/), w = brief(same ? same[1] : x.y), good = !same && (x.c === 'miss' || /^기회를|더 좋았어요/.test(x.y || ''));
   const lead2 = /먼저 .+(뒤|그다음) /.test(x.y || ''), foe2 = lead2 && /^상대/.test(x.y), A = Report.tally(x.f, x.l || [x.u], foe2 ? 3 : 0), Z = Report.tally(x.f, x.k || [x.b], lead2 && !foe2 ? 2 : 0);
-  const h = Report.hang(p, g.side).filter(z => z !== from(p.parse(x.u))), bad = good ? '' : w, A2 = A.sum < 0 ? pts(A, bad) : '', Z2 = Z.sum > 0 ? pts(Z, good ? w : '') : '', bw = tz(lean(Coach.phrase(p, b)) || Coach.phrase(p, b)), gw = good ? w.replace(/^더 좋은 수 \S+,? ?/, '') || bw : bw;
-  return { y, bad: join2(bad || (h.length && x.c === 'leave' ? `공격받는 ${Coach.KO[Math.abs(p.b[h[0]])]} 방치` : Report.CAT[x.c][1]), A2), good: join2(gw, Z.end && !/체크메이트/.test(gw) ? '체크메이트' : Z2), pic: arrowsOn(g.side)(x.b, 'a3') + arrowsOn(g.side)(x.u, 'a1') };
+  const h = Report.hang(p, g.side).filter(z => z !== from(p.parse(x.u))), bad = good ? '' : w, rp = x.c === 'plan' || good ? Report.reply(x.f, x.l, x.k) : '', A2 = A.sum < 0 ? pts(A, bad) : '', Z2 = Z.sum > 0 ? pts(Z, good ? w : '') : '', bw = tz(lean(Coach.phrase(p, b)) || Coach.phrase(p, b)), gw = good ? w.replace(/^더 좋은 수 \S+,? ?/, '') || bw : bw;
+  return { y, rp, bad: join2(bad || rp || (h.length && x.c === 'leave' ? `공격받는 ${Coach.KO[Math.abs(p.b[h[0]])]} 방치` : Report.CAT[x.c][1]), A2), good: join2(gw, x.c === 'plan' && !/이어서/.test(gw) ? Report.follow(x.f, x.k) : '', Z.end && !/체크메이트/.test(gw) ? '체크메이트' : Z2), pic: arrowsOn(g.side)(x.b, 'a3') + arrowsOn(g.side)(x.u, 'a1') };
 }
 /* 'a4: 폰을 a4로 미는 수예요'처럼 수를 다시 읽기만 하는 문장은 뺀다 */
 const lean = y => y.replace(/(^|\. )(폰|나이트|비숍|룩|퀸|킹)(?:을|를) \S+?(으로|로) (미는|옮기는) 수예요\.\s*/, '$1').trim();
@@ -765,7 +765,7 @@ async function report(id, step = 1) {
   const L = [...L0.filter(x => x.id !== id && x.t < g.t), g], near8 = L.slice(-Report.NEAR), bad = [...g.m].sort((a, b) => (b.w[0] - b.w[1]) - (a.w[0] - a.w[1])).slice(0, 5), Z = [...bad.map(x => ({ x })), ...g.gd ? [{ x: g.gd, ok: 1 }] : [], ...g.sl ? [{ sl: g.sl }] : []].sort((a, b) => (a.sl ? a.sl.b : a.x.i) - (b.sl ? b.sl.b : b.x.i)), n = Z.length + 1;
   let k = Math.max(0, Math.min(n - 1, (+step || 1) - 1)), run = 0;
   const wr = (a, b) => b == null ? '' : `<span>승률 ${a == null ? '' : `${a}% → `}<b class="${a != null && b < a ? 'dn' : 'up'}">${b}%</b></span>`;
-  const card = async z => { // [판, 왼쪽 큰 글자, 오른쪽 큰 글자, 아래 글, 승률, 분석판에서 열 곳]
+  const card = async z => { // [판, 왼쪽 큰 글자, 오른쪽 큰 글자, 아래 글, 승률, 분석판에서 열 곳, 점수로 드러나지 않는 이유 한 줄]
     if (z.sl) return [mini(z.sl.f[1], g.side, { full: 1 }), `${z.sl.n[0]}~${z.sl.n[1]}수`, '서서히 하락', z.sl.m.length ? `${z.sl.m[0].n}수 좋은 수 ${z.sl.m[0].b}` : '', wr(...z.sl.w), z.sl.a];
     const x = z.x, name = `${x.n}수 ${x.san}`, num = (s, r) => (String(s).replace(/<[^>]+>/g, '').match(r) || [])[1];
     if (z.ok) {
@@ -773,13 +773,13 @@ async function report(id, step = 1) {
       return [mini(x.f, g.side, { full: 1, svg: arrowsOn(g.side)(x.u, 'a3') }), name, x.san.includes('#') ? '체크메이트' : x.cp > 9000 ? `메이트 ${10000 - x.cp}수` : v ? `+${v}점` : gist(x.f, x.u), x.top ? '신의 한 수' : '잘한 수', wr(b > a ? a : null, b), x.i + 1];
     }
     const v = await verdict(x, g), s = num(v.bad, /−(\d+)점/) || x.c === 'miss' && num(v.good, /\+(\d+)점/);
-    return [mini(x.f, g.side, { full: 1, svg: v.pic }), name, s ? `−${s}점` : C[x.c][0], `좋은 수 ${v.y}`, wr(...x.w), x.i + 1];
+    return [mini(x.f, g.side, { full: 1, svg: v.pic }), name, s ? `−${s}점` : C[x.c][0], `좋은 수 ${v.y}`, wr(...x.w), x.i + 1, s ? '' : v.rp || x.c === 'plan' && Report.follow(x.f, x.k) || (/이동$/.test(v.good) ? '' : v.good)];
   };
   const arrow2 = (d, off, y) => `<button type="button" class="rd${y ? ' y' : ''}" data-d="${d}" aria-label="${d < 0 ? '이전 장면' : '다음 장면'}"${off ? ' disabled' : ''}>${CH(24)}</button>`;
   const show = async () => {
-    const my = ++run, z = Z[k]; if (!z) { E.innerHTML = last(); return; } const [b, a1, a2, s, w, at] = await card(z); if (t !== tok || my !== run) return;
+    const my = ++run, z = Z[k]; if (!z) { E.innerHTML = last(); return; } const [b, a1, a2, s, w, at, y] = await card(z); if (t !== tok || my !== run) return;
     const box = document.createElement(g0 ? 'a' : 'div'); box.className = 'bx'; if (g0) { box.href = `#past-${id}-${at}`; box.draggable = false; box.setAttribute('aria-label', '분석판'); } box.append(b);
-    E.replaceChildren(box); E.insertAdjacentHTML('beforeend', `<div class="cap2" aria-live="polite"><div><b>${a1}</b><em class="${z.ok ? 'up' : 'dn'}${/점$/.test(a2) ? '' : ' s'}">${a2}</em></div><p><span>${s}</span>${w}</p></div>${curve(g, g0, Z, k)}<div class="nx">${arrow2(-1, !k)}<span>${k + 1} / ${n}</span>${arrow2(1, false, 1)}</div>`);
+    E.replaceChildren(box); E.insertAdjacentHTML('beforeend', `<div class="cap2" aria-live="polite"><div><b>${a1}</b><em class="${z.ok ? 'up' : 'dn'}${/점$/.test(a2) ? '' : ' s'}">${a2}</em></div><p><span>${s}</span>${w}</p>${y ? `<p>${y}</p>` : ''}</div>${curve(g, g0, Z, k)}<div class="nx">${arrow2(-1, !k)}<span>${k + 1} / ${n}</span>${arrow2(1, false, 1)}</div>`);
   };
   /* 집중할 것 하나: 시간패, 되풀이되는 실수, 이번 판의 가장 큰 실수 순서 */
   const c0 = Report.focus(L).c, late = g0?.y === 'time' && (g.r ?? g0.r) === 0, many = c => near8.filter(x => Report.count(x, c)).length, fc = c0 && C[c0][2] && Report.count(g, c0) ? c0 : bad.find(x => C[x.c][2])?.c || g.h.find(c => C[c]?.[2]);
@@ -802,7 +802,7 @@ function scene(gid, i) { // 내가 실수한 장면을 문제로 다시 푼다
   const k = SC.findIndex(z => z.g === +gid && z.x.i === +i), nx = SC[k + 1], H = Report.CAT[x.c], no = SC.length > 1 ? ` ${k + 1}/${SC.length}` : '', best = () => G.pos.parse(x.b); dots(SC.length > 1 ? k + 1 : 0, SC.length);
   const fin = async (won, m) => {
     const t = tok; G.on = false; const san = G.pos.san(m); push(m); if (won) fx('yes'); done(slipKey(gid, i)); head(H[0], `최근 실수${no}`); const v = await verdict(x, f); if (t !== tok) return; const own = won && G.ucis[0] !== x.b;
-    const show = (o = []) => sayW(rw(`정답  ${san}`, `승률 ${x.w[0]}%`) + tx(own ? tz(Coach.phrase(new Pos(x.f), m)) : v.good) + (own ? `<p class="sm">가장 좋은 수 ${v.y}</p>` : o.length ? `<p class="sm">다른 정답 ${o.join(', ')}</p>` : '')); show();
+    const show = (o = []) => sayW(rw(`정답  ${san}`, `승률 ${x.w[0]}%`) + tx(own ? tz(Coach.phrase(new Pos(x.f), m)) : v.good) + (own ? `<p class="sm">가장 좋은 수 ${v.y}</p>` : o.length ? `<p class="sm">다른 정답 ${o.join(', ')}</p>` : '') + (v.rp ? `<p class="sm">실전 ${x.san}, ${v.rp}</p>` : '')); show();
     acts([nx ? ['다음 문제', () => go(`scene-${nx.g}-${nx.x.i}`), 'main'] : SC.next ? ['관련 퍼즐', () => go('drill-' + SC.next), 'main'] : ['완료', back, 'main'], ['다시 풀기', () => scene(gid, i)], ['분석판', () => replay(+gid, +i)].slice(0, gameOf(+gid) ? 2 : 0)].filter(a => a.length));
     const R = await an(x.f, { n: 3, ms: 400 }).catch(() => []), p = new Pos(x.f), o = R.filter(r => r.pv[0] !== x.b && Coach.win(R[0].cp) - Coach.win(r.cp) < 4).map(r => p.san(p.parse(r.pv[0]))); if (t === tok && o.length && !own) show(o);
   };
@@ -810,7 +810,7 @@ function scene(gid, i) { // 내가 실수한 장면을 문제로 다시 푼다
   set(x.f, f.side, { hint: 0, user: async m => {
     if (busy) return; const u = G.pos.uci(m), fen = G.pos.fen(), n = tok; if (u === x.b) return fin(true, m); busy = true; const y = G.pos.san(m); push(m); sayW(rw(y, '확인 중')); const r = await Coach.rate(an, x.f, u, 400).catch(() => null); if (n !== tok) return; busy = false;
     if (r && r.k <= 1) { pop(); return fin(true, m); } fx('no'); G.on = false; const re = r?.lk.ln[1], back = () => { G.back = null; while (G.ucis.length) pop(); G.on = true; G.hint = 0; menu(); };
-    const w = r ? /^기회를|더 좋았어요/.test(r.why) ? '더 유리한 수 있음' : brief(r.why) : '더 유리한 수 있음'; if (re && G.pos.parse(re.uci)) push(G.pos.parse(re.uci)); G.back = back;
+    const w = r ? /^기회를|더 좋았어요/.test(r.why) ? Report.reply(x.f, r.lk.ln.map(z => z.uci), r.best.ln.map(z => z.uci)) || '더 유리한 수 있음' : brief(r.why) : '더 유리한 수 있음'; if (re && G.pos.parse(re.uci)) push(G.pos.parse(re.uci)); G.back = back;
     sayW(rw(`오답  ${G.sans.join(' ')}`, r ? `승률 ${Math.round(r.before)}% → ${Math.round(r.after)}%` : '', 1) + tx(w)); acts([['다시 두기', back, 'main'], ['정답', () => { back(); fin(false, best()); }, 'o']]);
   } });
   head('최근 실수', no.trim()); menu();

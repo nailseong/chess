@@ -117,7 +117,7 @@ const PON = 'pocket-chess-push', b64u = b => btoa(String.fromCharCode(...new Uin
 async function pushFind() { // 켜 둔 기기면 서버에 다시 알려 둔다. 휴대폰이 등록을 지웠거나 서버 열쇠가 바뀌었으면 새로 등록한다
   if (plain || !me || !pushCan() || Notification.permission !== 'granted') return; const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!s && !kv.get(PON)) return;
   const x = await api('api/push', { cache: 'no-store', ms: 10000 }), key = x.ok && (await x.json()).key, had = s?.options?.applicationServerKey;
-  if (!s || key && had && b64u(had) !== key.replace(/=+$/, '')) await pushOn(); else { await pushPost('on', s); pushSub = s; kv.set(PON, '1'); } if (location.hash === '#duel' && DU) duLobby(true);
+  if (!s || key && had && b64u(had) !== key.replace(/=+$/, '')) await pushOn(); else { await pushPost('on', s); pushSub = s; kv.set(PON, '1'); } if (location.hash === '#duel' && DU) duLobby(true); bellDot();
 }
 async function pushOn() {
   if (await Notification.requestPermission() !== 'granted') return; const r = await navigator.serviceWorker.ready, x = await api('api/push', { cache: 'no-store', ms: 10000 }); if (!x.ok) throw Error(x.status);
@@ -137,6 +137,17 @@ async function pushDo(k) {
     if (k === 'test') { const { code } = await pushPost('test'); pushMsg = code >= 200 && code < 300 ? '시험 알림 전송' : `전송 실패(${code}), 알림 다시 켜기 필요`; if (code === 404 || code === 410 || code === 0) { await pushSub.unsubscribe(); pushSub = null; } }
   } catch (e) { pushMsg = '서버 연결 안 됨'; }
   if (location.hash === '#duel') { $('list').dataset.s = ''; duLobby(); }
+}
+/* 홈의 종: 꺼져 있으면 점이 붙고, 누르면 바로 허용 창을 띄운 뒤 시험 알림까지 보낸다 */
+const pushLive = () => !!pushSub || pushCan() && Notification.permission === 'granted' && !!kv.get(PON), BELL = 'M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4';
+const bell = () => { const on = pushLive(); return `<button type="button" id="bell" class="md${on ? '' : ' off'}" aria-label="알림${on ? '' : ', 꺼짐'}" ${me?.duel ? '' : 'data-in="알림은 로그인 필요"'}>${I(BELL, 25)}</button>`; };
+const bellDot = () => { const e = $('bell'); if (e) e.outerHTML = bell(); };
+async function bellBox() {
+  const out = pushCan() ? '' : inApp === 'kakao' ? li('바깥 브라우저로 열기', '', 'data-out') : ios ? '' : '<p class="sm">Chrome에서 열면 사용 가능</p>', and = /Android/.test(navigator.userAgent), web = /SamsungBrowser/.test(navigator.userAgent) ? '삼성 인터넷' : 'Chrome';
+  const draw = () => { const no = pushCan() && Notification.permission === 'denied'; modal('알림', `<p class="sm">친선전 신청과 내 차례를 알림</p>${pushCard(true)}${out}${no ? `<p class="sm">${and ? '주소창 왼쪽 아이콘, 권한에서 알림 허용. 설치한 앱은 아이콘을 길게 눌러 앱 정보에서 허용' : '기기의 설정, 알림에서 체스 허용'}</p>` : pushSub && and ? '<p class="sm">시험 알림이 안 오면 휴대폰 설정에서 ' + web + ' 알림을 켜고, 배터리의 자동 절전 예외 앱에 ' + web + ' 추가</p>' : ''}`, act); };
+  const run = async k => { await pushDo(k); if (k === 'on' && pushSub) await pushDo('test'); bellDot(); if ($('mod').open) draw(); pushMsg = ''; };
+  const act = e => { if (e.target.closest('[data-out]')) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.origin + location.pathname); return; } const b = e.target.closest('[data-push]'); if (!b || b.ariaBusy) return; buzz(); b.ariaBusy = true; if (b.dataset.push === 'how') shut(); run(b.dataset.push); };
+  draw(); if (pushCan() && !pushLive() && Notification.permission !== 'denied') await run('on');
 }
 /* 대국 화면에서 상대를 기다릴 때, 알림이 꺼져 있으면 바로 켤 수 있게 한 줄로 묻는다 */
 const pushAsk = () => pushSub || plain ? '' : pushMsg ? pushMsg : !pushCan() ? ios && !alone ? '<a class="tog" data-push="how">홈 화면에 추가하고 내 차례 알림 받기</a>' : '' : Notification.permission === 'denied' ? '알림 꺼짐, 휴대폰 설정에서 허용 필요' : '<a class="tog" data-push="on">내 차례 알림 켜기</a>';

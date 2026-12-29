@@ -9,8 +9,6 @@ const myGroups = () => D.groups.filter(g => !g.alt || g.id === (S.vs || 'b1'));
 const myLines = side => { const ids = myGroups().filter(g => !side || g.side === side).map(g => g.id); return D.lines.filter(o => ids.includes(o.g)); };
 /* 실전에서 그 상황을 만난 판의 전적 */
 const met = g => { const T = { w1: [1, /^e2e4 e7e5/], w2: [1, /^e2e4 (?!e7e5)\S/], b1: [-1, /^e2e4/], b3: [-1, /^e2e4/], b2: [-1, /^d2d4/] }[g.id], A = arcs().filter(a => a.s === T[0] && T[1].test(a.u || '')); return A.length ? `실전 ${A.length}판 ${A.filter(a => a.r === 1).length}승` : ''; };
-/* 둔 수순과 가장 길게 겹치는 라인. 총평에서 바로 연습할 수 있게 이어 준다 */
-const nearLine = (ucis, side) => { let b = null, k = 1; for (const o of myLines(side > 0 ? 'w' : 'b')) { let n = 0; while (n < ucis.length && ucis[n] === o.uci[n]) n++; if (n > k) { k = n; b = o; } } return b; };
 let mixed = [];
 const mixLine = side => { const L = myLines(side), rest = L.filter(o => !mixed.includes(o.id)), P = rest.length ? rest : L, un = P.filter(o => !S.done['r' + o.id]), Q = un.length && Math.random() < .7 ? un : P; const o = Q[Math.random() * Q.length | 0]; if (!rest.length) mixed = []; mixed.push(o.id); return o; };
 /* 오프닝 지도: 처음부터 한 수씩 두면서 이름이 어떻게 정해지는지, 다음 갈림길에는 무엇이 있는지 본다 */

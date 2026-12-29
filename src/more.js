@@ -50,13 +50,6 @@ function book() {
   const walk = () => { const k = bkKey(p.fen()); let n = 0; while (i < s.length && s[i] !== ')') { const u = sq(s[i]) + sq(s[i + 1]); i += 2; let c = 1; if (s[i] === '(') { i++; p.make(p.parse(u)); c += walk(); p.undo(); i++; } n += c; const M = BK.get(k) || BK.set(k, new Map()).get(k); M.set(u, (M.get(u) || 0) + c); } return n; };
   walk(); return BK;
 }
-async function bookOut(g) { // 어느 수에서 정석을 벗어났나. 권할 정석은 엔진도 좋다고 보는 것만 고른다
-  if (g.fens[0] !== START) return null; const B = book(); let i = 0, M; for (; i < g.ucis.length && (M = B.get(bkKey(g.fens[i]))); i++) if (!M.has(g.ucis[i])) break;
-  const n = (i >> 1) + 1; if (!M || i >= g.ucis.length) return i > 3 ? { end: 1, n: Math.ceil(i / 2) } : null; const p = new Pos(g.fens[i]), mine = p.t === g.side, o = { i, n, me: mine ? 1 : 0, san: g.sans[i] }; if (!mine) return i < 4 ? null : o;
-  const R = await an(g.fens[i], { n: 3, ms: 300 }), top = Coach.win(R[0]?.cp ?? 0), me2 = await Coach.look(an, g.fens[i], g.ucis[i], 300); o.d = me2 ? Math.round(Math.max(0, top - Coach.win(me2.cp))) : 0;
-  let b = R.find(x => M.has(x.pv[0]) && top - Coach.win(x.cp) < 4)?.pv[0]; if (!b) for (const [u] of [...M].sort((a, c) => c[1] - a[1]).slice(0, 2)) { const k = await Coach.look(an, g.fens[i], u, 300); if (k && top - Coach.win(k.cp) < 5) { b = u; break; } }
-  if (b) { o.b = p.san(p.parse(b)); o.u = b; } return o;
-}
 const replay = (id, at = 0) => { const g = gameOf(id); if (!g) return; S.lab = { f: g.fens[0], t: line2tree(g.ucis), p: g.ucis.slice(0, at).map(() => 0), side: g.side, eng: 1, past: id }; save(); if (location.hash.startsWith('#past')) { swap('#lab'); route(); } else go('lab'); };
 /* ---------- 프로필: 기록과 설정 ---------- */
 const WHY = { mate: '체크메이트', resign: '기권', quit: '상대 기권', time: '시간 초과', stalemate: '스테일메이트', material: '기물 부족', fifty: '50수 규칙', rep: '3회 동형 반복', agree: '합의' };
@@ -86,6 +79,8 @@ let meF = 'all';
 /* 자주 둔 오프닝: 막대 길이는 판 수, 칸은 승, 무, 패 */
 const QM = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.7.400-1.100.900-1.100 1.600v.2M12 16.600v.1';
 const opbar = (n, R, max) => { const t = R[0] + R[1] + R[2], q = Math.round((R[0] + R[1] / 2) / t * 100); return `<div class="opb" role="img" aria-label="${n}, ${t}판, ${R[0]}승 ${R[1]}무 ${R[2]}패, 승률 ${q}%"><b>${n}</b><span class="dm">승률 ${q}%</span><div><u style="width:${(t / max * 84).toFixed(1)}%">${R.map((v, i) => v ? `<i class="${'wdl'[i]}" style="flex:${v}"></i>` : '').join('')}</u><em>${t}판</em></div></div>`; };
+/* 정확도 추이: 점선은 평균 */
+const accLine = Q => { const V = Q.map(x => x.v), lo = Math.min(...V) - 3, hi = Math.max(...V) + 3, X = i => (6 + i / (Q.length - 1) * 330).toFixed(1), Y = v => (86 - (v - lo) / (hi - lo) * 78).toFixed(1), a = mean(Q), z = Q.length - 1; return `<svg class="wv ak" viewBox="0 0 342 112" role="img" aria-label="정확도 ${Math.round(V[0])}%에서 ${Math.round(V[z])}%"><path class="ax" d="M0 ${Y(a)}H342"/><path class="l up" d="M${V.map((v, i) => `${X(i)} ${Y(v)}`).join('L')}"/><circle class="ok" cx="${X(z)}" cy="${Y(V[z])}" r="6"/><text x="0" y="109">${md(Q[0].t)}</text><text x="342" y="109" text-anchor="end">${md(Q[z].t)}</text></svg>`; };
 const recs = (n, w, d, l) => { const t = w + d + l, q = t ? Math.round((w + d / 2) / t * 100) : 0; return `<div class="rec"><b>${n}</b><span class="dm">${w}승 ${d}무 ${l}패</span>${nu(q + '%', 24)}<div class="br1" role="img" aria-label="승률 ${q}%"><i style="width:${q}%"></i></div></div>`; };
 function mePage(sub) {
   const A = [...arcs()].reverse(), E = $('list'), m = S.elo; E.className = 'tb';
@@ -104,7 +99,8 @@ function mePage(sub) {
   }
   if (tab === 'skill') {
     const done = A.filter(x => x.a?.ac), P6 = past6(done), op = {}; for (const x of A) if (x.b) (op[x.b.split(', ')[0]] ||= []).push(x); const ops = Object.entries(op).sort((a, b) => b[1].length - a[1].length).slice(0, 5), old6 = P6.length > 1 ? AX.map((_, i) => P6.find(p => p.v[i] != null)?.v[i] ?? null) : null;
-    E.innerHTML = top + (done.length >= 3 ? `<div class="rdw"><button type="button" class="rt" data-ax aria-label="항목 설명">${I(QM, 24)}</button><div id="rdr" class="gap"></div></div><p class="sm" id="rdt"></p>${P6.length > 1 ? `<input id="sl" type="range" min="0" max="${P6.length - 1}" value="${P6.length - 1}" aria-label="날짜">` : ''}` : `<p class="none">총평 3판부터 표시, 현재 ${done.length}판</p>`)
+    const Q = accs(), Q1 = Q.slice(-20), Q0 = Q.slice(-40, -20);
+    E.innerHTML = top + (Q1.length >= 3 ? `<div class="ac sk"><div><span>정확도</span><b>${mean(Q1)}%</b>${Q0.length >= 5 ? diff(mean(Q1) - mean(Q0)) : ''}</div><p>최근 ${Q1.length}판 평균${Q0.length >= 5 ? `, 그 앞 ${Q0.length}판과 비교` : ''}</p></div>${accLine(Q1)}` : '') + (done.length >= 3 ? `<div class="rdw"><button type="button" class="rt" data-ax aria-label="항목 설명">${I(QM, 24)}</button><div id="rdr" class="gap"></div></div><p class="sm" id="rdt"></p>${P6.length > 1 ? `<input id="sl" type="range" min="0" max="${P6.length - 1}" value="${P6.length - 1}" aria-label="날짜">` : ''}` : `<p class="none">총평 3판부터 표시, 현재 ${done.length}판</p>`)
       + (ops.length ? `<div class="sc2"><p class="sm">자주 둔 오프닝</p><p class="sm lgd"><i class="w"></i>승<i class="d"></i>무<i class="l"></i>패</p></div>${ops.map(([n, L]) => opbar(n, of(L), ops[0][1].length)).join('')}` : '');
     const show6 = k => { const p = P6[k]; if (!p || !$('rdr')) return; $('rdr').innerHTML = radar(p.v, k ? old6 : null); $('rdt').textContent = `${md(p.t)} 기준 최근 ${Math.min(20, done.length)}판${k ? `, 점선 ${md(P6[0].t)}` : ''}`; }; show6(P6.length - 1); if ($('sl')) $('sl').oninput = e => { buzz(); show6(+e.target.value); }; return;
   }

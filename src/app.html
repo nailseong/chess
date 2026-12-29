@@ -45,7 +45,6 @@ if (/^#?$/.test(location.hash)) document.head.append(Object.assign(document.crea
 </main>
 <dialog id="mod" aria-labelledby="mh"></dialog>
 <a id="pop" role="status"></a><div id="sheet" hidden><div id="card" role="dialog" aria-label="설명"><header><h2 id="sh"></h2><label id="shut" for="hx" role="button" tabindex="0" aria-label="닫기"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></label></header><dl id="bg"></dl><p id="log"></p></div></div>
-<div id="talk" hidden><div id="tk" role="dialog" aria-label="질문"><header><h2>질문</h2><label id="tx" for="hx" role="button" tabindex="0" aria-label="닫기"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></label></header><div id="tl" aria-live="polite"></div><div id="tp"></div><form id="tf"><input id="ti" maxlength="300" placeholder="Nf3과 e4 비교" autocomplete="off" aria-label="질문"><button>전송</button></form><p id="tn"></p></div></div>
 <script id="eng">
 /*ENGINE*/
 </script>
@@ -70,7 +69,7 @@ let S = { done: {}, lvl: 1, col: 'w', game: null };
 try { Object.assign(S, JSON.parse(kv.get(KEY) || '{}')); } catch {}
 if (!S.tv) { const o = S.done, n = {}; for (const k in o) { const m = /^t(\d+)$/.exec(k); if (!m) { n[k] = o[k]; continue; } const i = +m[1]; if (i !== 3 && i !== 43) n['t' + (i - (i > 3) - (i > 43))] = 1; } S.done = n; S.tv = 1; }
 const store = () => kv.set(KEY, JSON.stringify(S));
-/* 기록은 맥미니 서버에 두고 기기마다 이어 쓴다. 통째로 덮지 않고 항목별로 합친다: 대국은 마지막으로 둔 쪽, 레이팅은 더 많이 둔 쪽, 배운 것과 질문은 모두 */
+/* 기록은 맥미니 서버에 두고 기기마다 이어 쓴다. 통째로 덮지 않고 항목별로 합친다: 대국은 마지막으로 둔 쪽, 레이팅은 더 많이 둔 쪽, 배운 것은 모두 */
 const sig = () => S.game ? S.game.fens[0] + S.game.ucis + !!S.game.over : ''; if (S.game) S.gat ||= S.at; let gs = sig();
 let sendT = 0; const save = () => { S.at = Date.now(); const g = sig(); if (g !== gs) { gs = g; S.gat = S.at; } store(); if (me || shared) { clearTimeout(sendT); sendT = setTimeout(sync, 700); } };
 /* 분석판에 펼쳐 둔 판(lab)은 이 기기에만 둔다. 수가 겹겹이 들어 있어 서버가 거절하면 나머지 기록까지 저장되지 않는다 */
@@ -78,9 +77,9 @@ const mineOnly = ({ lab, ...x }) => x;
 const send = () => { const body = JSON.stringify(mineOnly(S)); return api('api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: body.length < 20000, ms: 15000 }); };
 const same = (a, b) => { const f = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v); return f(a) === f(b); };
 function merge(a, b) { // a: 이 기기, b: 서버
-  const [o, n] = (b.at || 0) > (a.at || 0) ? [a, b] : [b, a], m = { ...o, ...n, done: { ...o.done, ...n.done } }, ga = x => x.gat || (x.game ? x.at : 0) || 0, c = e => e ? e.w + e.d + e.l : -1, g = ga(o) > ga(n) ? o : n, q = new Map();
+  const [o, n] = (b.at || 0) > (a.at || 0) ? [a, b] : [b, a], m = { ...o, ...n, done: { ...o.done, ...n.done } }, ga = x => x.gat || (x.game ? x.at : 0) || 0, c = e => e ? e.w + e.d + e.l : -1, g = ga(o) > ga(n) ? o : n;
   m.game = g.game ?? null; if (ga(g)) m.gat = ga(g); if (c(o.elo) > c(n.elo)) m.elo = o.elo;
-  for (const e of [...(o.qa || []), ...(n.qa || [])]) q.set(e.t + '|' + e.q, e); if (q.size) m.qa = [...q.values()].sort((x, y) => x.t - y.t).slice(-150); const l = new Map(); for (const e of [...(o.log || []), ...(n.log || [])]) l.set(e.id, e); if (l.size) m.log = [...l.values()].sort((x, y) => x.t - y.t).slice(-Report.KEEP); return m;
+  const l = new Map(); for (const e of [...(o.log || []), ...(n.log || [])]) l.set(e.id, e); if (l.size) m.log = [...l.values()].sort((x, y) => x.t - y.t).slice(-Report.KEEP); return m;
 }
 let shared = false, link1 = '', syn = null, again = false, miss = 0, retry = 0;
 let linkBad = false; const tell = (x, bad = false) => { link1 = x; linkBad = bad; $('sy').textContent = me ? x || '기록 확인 중' : ''; $('tab').classList.toggle('off', !!bad); };
@@ -342,12 +341,12 @@ const dots = (i, n) => { $('dots').hidden = n < 2; $('dots').innerHTML = '<i cla
 /* 아래에서 올라오는 창. 바깥이나 닫기를 누르면 닫힌다. on(e): 안에서 누른 것 */
 const modal = (t, h, on) => { const D = $('mod'); D.innerHTML = `<div><div class="hd"><h1 id="mh">${t}</h1><button type="button" class="rt" data-x aria-label="닫기">${I(XI, 26)}</button></div>${h}</div>`; D.onclick = e => { if (e.target === D || e.target.closest('[data-x]')) return shut(); if (e.target.closest('a')) shut(); on?.(e); }; if (!D.open) D.showModal(); D.querySelector('h1').tabIndex = -1; D.querySelector('h1').focus(); }, shut = () => { if ($('mod').open) $('mod').close(); };
 const say = (a, b = '') => { $('say').innerHTML = (a ? `<h2>${a}</h2>` : '') + (b ? `<div class="tx">${b}</div>` : ''); }, sayW = h => { $('say').innerHTML = `<div class="why">${h}</div>`; };
-const ICO = { 분석판: 'M4 20L20 4M20 4h-7M20 4v7M4 11a7 7 0 0 0 4 8', 처음: 'M18 5l-7 7 7 7M7 5v14', 이전: 'M15 5l-7 7 7 7', 다음: 'M9 5l7 7-7 7', 끝: 'M6 5l7 7-7 7M17 5v14', 엔진: 'M7 7h10v10H7zM10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3', 그리기: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', 뒤집기: 'M7 4v14M3.500 14.500L7 18l3.500-3.500M17 20V6M13.500 9.500L17 6l3.500 3.500', 힌트: 'M9 18h6M10 21h4M8.500 15c-1.500-1.200-2.500-3-2.500-5a6 6 0 0 1 12 0c0 2-1 3.800-2.500 5z', 되돌리기: 'M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4', 처음부터: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', 설명: 'M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14', 질문: 'M4 5h16v11H11l-5 4v-4H4zM9.500 9a2.500 2.500 0 1 1 2.500 2.500v.8M12 14v.1', 기권: 'M6 21V4M6 4h12l-3 4 3 4H6', 정답: 'M5 13l4 4L19 7', 건너뛰기: 'M6 5l8 7-8 7zM18 5v14', '외워서 두기': 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900V15h7v-1.100A6 6 0 0 0 12 3z', 원리: 'M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14', '다시 풀기': 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', '다른 포지션': 'M4 7h4l8 10h4M4 17h4l2-3M14 10l2-3h4M17 4l3 3-3 3M17 14l3 3-3 3', '이어 두기': 'M7 5l12 7-12 7z', '백으로 연습': 'M7 5l12 7-12 7z', '흑으로 연습': 'M7 5l12 7-12 7z', '이어지는 수': 'M9 5l7 7-7 7' };
+const ICO = { 분석판: 'M4 20L20 4M20 4h-7M20 4v7M4 11a7 7 0 0 0 4 8', 처음: 'M18 5l-7 7 7 7M7 5v14', 이전: 'M15 5l-7 7 7 7', 다음: 'M9 5l7 7-7 7', 끝: 'M6 5l7 7-7 7M17 5v14', 엔진: 'M7 7h10v10H7zM10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3', 그리기: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', 뒤집기: 'M7 4v14M3.500 14.500L7 18l3.500-3.500M17 20V6M13.500 9.500L17 6l3.500 3.500', 힌트: 'M9 18h6M10 21h4M8.500 15c-1.500-1.200-2.500-3-2.500-5a6 6 0 0 1 12 0c0 2-1 3.800-2.500 5z', 되돌리기: 'M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4', 처음부터: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', 설명: 'M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14', 기권: 'M6 21V4M6 4h12l-3 4 3 4H6', 정답: 'M5 13l4 4L19 7', 건너뛰기: 'M6 5l8 7-8 7zM18 5v14', '외워서 두기': 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900V15h7v-1.100A6 6 0 0 0 12 3z', 원리: 'M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14', '다시 풀기': 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', '다른 포지션': 'M4 7h4l8 10h4M4 17h4l2-3M14 10l2-3h4M17 4l3 3-3 3M17 14l3 3-3 3', '이어 두기': 'M7 5l12 7-12 7z', '백으로 연습': 'M7 5l12 7-12 7z', '흑으로 연습': 'M7 5l12 7-12 7z', '이어지는 수': 'M9 5l7 7-7 7' };
 /* 설명 문장을 명사로 줄인다. 줄일 줄 모르는 문장(배우는 글)은 그대로 둔다 */
 const tz = y => { const r = Coach.terse(y); return /요(,|:|$)/.test(r) ? y : r; };
 /* 판 아래 단추. [이름, 할 일, 모양, 그림]. 모양: main 채움, o 테두리, 없으면 작은 단추 줄 */
 const acts = L => {
-  const F = L.filter(Boolean), play = location.hash === '#game-play'; if (note.n && !G.mute && !play) F.push(['설명', () => sheet(true)]); if (G.q && !G.mute) F.push(...(play ? [['분석판', () => toLab()]] : []), ['질문', () => talk(true)]);
+  const F = L.filter(Boolean), play = location.hash === '#game-play'; if (note.n && !G.mute && !play) F.push(['설명', () => sheet(true)]); if (G.q && !G.mute && play) F.push(['분석판', () => toLab()]);
   const tag = (a, i, c, h) => `<label for="hx" role="button" tabindex="0" data-i="${i}" data-n="${a[0]}" class="${c}">${h}</label>`, big = a => /main|\bo\b/.test(a[2] || ''), B = [], R = [];
   F.forEach((a, i) => (big(a) ? B : R).push([a, i])); const many = R.length > 3, d = a => ICO[a[3] || a[0]];
   $('acts').innerHTML = B.map(([a, i]) => tag(a, i, 'bt ' + a[2].replace('main', ''), a[0] + (/x/.test(a[2]) ? '' : CH(26)))).join('') + (R.length ? `<div class="${many ? 'ti5' : 'a2'}">${R.map(([a, i]) => tag(a, i, a[2] || '', (many && d(a) ? I(d(a), 22) : a[0] === '기권' ? I(d(a), 20) : '') + `<span>${a[0]}</span>`)).join('')}</div>` : '');
@@ -361,7 +360,7 @@ const giveHint = m => { if (busy || !G.on || G.hint > 1 || !m) return; live(); G
 const note = { n: null, t: '' };
 const sheet = on => { $('sheet').hidden = !on; if (on) { $('sh').textContent = note.t; $('log').textContent = G?.sans?.length ? nota(G.sans, G.fens[0]) : ''; $('card').scrollTop = 0; } };
 $('sheet').onclick = e => { if (e.target.id === 'sheet' || e.target.id === 'shut') sheet(false); };
-addEventListener('keydown', e => { if (e.key === 'Escape') { sheet(false); talk(false); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { sheet(false); } });
 const fx = c => { const e = $('case'); e.classList.remove('no', 'yes'); void e.offsetWidth; e.classList.add(c); };
 const nota = (sans, st = START) => { const p = new Pos(st); let n = p.full, w = p.t > 0, s = ''; sans.forEach((x, i) => { s += w ? `${n}. ${x} ` : (i ? '' : n + '... ') + x + ' '; if (!w) n++; w = !w; }); return s; };
 const rep = () => { const k = G.fens.at(-1).split(' ').slice(0, 4).join(' '); return G.fens.filter(f => f.split(' ').slice(0, 4).join(' ') === k).length >= 3; };
@@ -834,106 +833,7 @@ async function basic(i, j = 0) {
   if (z.pre) { const t = tok; busy = true; await wait(600); if (t !== tok) return; push(G.pos.parse(z.last)); busy = false; }
 }
 
-/* ---------- 질문 창: 계산한 사실로 답하고, 맥미니에 연결되면 LLM이 풀어서 설명한다 ---------- */
-/* 질문은 판(gid)과 그때 포지션(f)에 묶어 남긴다. 답을 만드는 중에 창을 닫아도 끝까지 만들어 저장한다 */
-let pend = []; const elOf = new Map(), gid = () => location.hash === '#game-play' ? (S.game.id ||= Date.now()) : location.hash.slice(1);
 const mini = (f, side, { full, svg, hl = '' } = {}) => { const p = new Pos(f), d = document.createElement('div'), H = hl ? [hl.slice(0, 2), hl.slice(2, 4)] : []; d.className = `mini${flat() ? ' two' : ''}${full ? ' full' : ''}`; d.setAttribute('role', 'img'); d.setAttribute('aria-label', '체스판'); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = side > 0 ? x : 7 - x, w = side > 0 ? 8 - y : y + 1, s = 'abcdefgh'[c] + w, v = p.b[p.sq(s)], i = document.createElement('i'); i.className = `${(c + w) % 2 ? 'd' : ''}${H.includes(s) ? ' hl' : ''}`; i.innerHTML = (v ? pic(Math.abs(v), v > 0) : '') + (full && !x ? `<u class="r">${w}</u>` : '') + (full && y > 6 ? `<u class="c">${s[0]}</u>` : ''); d.append(i); } if (svg) d.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 8 8" aria-hidden="true">${svg}</svg>`); return d; };
-function thread(box, L) { // 포지션이 바뀔 때마다 표시를 넣고, 누르면 그때 판을 펼친다
-  let f = box.lastF; for (const e of L) {
-    if (e.f !== f) { const b = document.createElement('button'); b.type = 'button'; b.className = 'at'; b.textContent = e.s; b.setAttribute('aria-expanded', false); b.onclick = () => { const o = b.nextElementSibling?.classList.contains('mini'); if (o) b.nextElementSibling.remove(); else b.after(mini(e.f, e.side)); b.setAttribute('aria-expanded', !o); }; box.append(b); f = box.lastF = e.f; }
-    const a = document.createElement('p'), c = document.createElement('p'); a.className = 'me'; a.textContent = e.q; c.textContent = e.a || '계산 중'; box.append(a, c); elOf.set(e, c);
-  }
-}
-const chips = () => {
-  const Q = [G.on && G.pos.t === G.side ? ['추천 수', 'best'] : null, G.on ? ['상대 위협', 'threat'] : null, G.why ? ['상대 수의 이유', 'why'] : null, G.rt ? ['내 수 평가', 'mine'] : null, ['형세', 'eval']].filter(Boolean);
-  if (!G.on && G.pos.legal().length) Q.unshift(['최선의 수', 'best']);
-  if (srv?.llm && (S.qa || []).at(-1)?.g === gid() && S.qa.at(-1).f === G.fens.at(-1) && !S.qa.at(-1).deep) Q.unshift(['자세히', 'more']);
-  $('tp').innerHTML = Q.map(([t, k]) => `<button type="button" data-k="${k}">${t}</button>`).join('');
-};
-const talk = on => { $('talk').hidden = !on; if (!on) return; $('tl').innerHTML = ''; $('tl').lastF = ''; const llm = srv?.llm, id = gid(), L = [...(S.qa || []), ...pend].filter(e => e.g === id); thread($('tl'), L);
-  $('tf').hidden = !llm; $('tn').textContent = llm ? '' : '자유 질문은 서버 연결 시 가능'; 
-  chips();
-  $('tl').scrollTop = 1e6;
-};
-const bub = (t, c = '') => { const p = document.createElement('p'); p.className = c; p.textContent = t; $('tl').append(p); $('tl').scrollTop = 1e6; return p; };
-$('talk').onclick = e => { if (e.target.id === 'talk' || e.target.closest('#tx')) return talk(false); const b = e.target.closest('#tp button'); if (b && !busyQ) quiz(b.textContent, b.dataset.k); };
-$('tf').onsubmit = e => { e.preventDefault(); const v = $('ti').value.trim(); if (!v || busyQ) return; $('ti').value = ''; quiz(v); };
-let busyQ = false;
-const pct = c => Math.round(Coach.win(c)), mat = p => { const v = [0, 1, 3, 3, 5, 9, 0]; let d = 0; for (const x of p.b) if (x && x !== 99) d += Math.sign(x) * v[Math.abs(x)]; return d; };
-async function told(i, H) { // 이미 둔 i번째 수: 평가, 이유, 상대가 그 기회를 살렸는지
-  if (i < 0) return ['아직 둔 수가 없어요.', '']; const f = H.fens[i], p = new Pos(f), my = p.t === H.side, r = await Coach.rate(an, f, H.ucis[i], 400, my), b = Math.round(r.before), a = Math.round(r.after), whose = my ? '내가' : '상대가';
-  if (H.lv < 3) { // 짧은 답: 평가, 이유, 대신 둘 수
-    let s = `${my ? '' : '상대의 '}${Coach.un(r.san)} ${Coach.GR[r.k][0]}였어요. ` + (r.k >= 2 ? r.why : Coach.phrase(p, p.parse(r.uci))); if (r.k >= 2 && !r.why.includes(r.best.san)) s += ` 대신 ${Coach.iga(r.best.san)} 좋았어요.`;
-    if (r.k >= 3 && H.ucis[i + 1]) { const n = H.fens[i + 2], q = new Pos(n), v = q.end() ? null : (await an(n, { n: 1, ms: 400 }))[0]; if (v && pct(v.cp) - a >= 10) s += ` ${my ? '다행히 상대가' : '그런데 내가'} ${Coach.ro(H.sans[i + 1])} 받아서 그 기회를 놓쳤어요.`; }
-    return [s, `[${whose} 이미 둔 수] ${r.san}: ${r.lk.d}${r.k ? `\n[그때 더 나은 수] ${r.best.san}: ${r.best.d}` : ''}`];
-  }
-  let s = `${p.full}수째에 ${whose} 둔 ${Coach.un(r.san)} ${Coach.GR[r.k][0]}였어요. ${my ? '' : '상대의 '}이길 가능성이 ${b === a || !r.k ? `${a}%로 거의 그대로였어요` : `${b}%에서 ${a}%로 바뀌었어요`}. `;
-  s += r.k >= 2 ? r.why : Coach.phrase(p, p.parse(r.uci)); if (r.k >= 2 && !r.why.includes(r.best.san)) s += ` 대신 ${Coach.iga(r.best.san)} 좋았어요. ${Coach.phrase(p, p.parse(r.best.uci))}`;
-  let more = ''; if (r.k >= 2 && H.ucis[i + 1]) { const n = H.fens[i + 2], q = new Pos(n), v = q.end() ? null : (await an(n, { n: 1, ms: 400 }))[0]; if (v) { const now = pct(v.cp); more = now - a >= 10 ? ` ${my ? '다행히 상대가' : '그런데 내가'} ${Coach.ro(H.sans[i + 1])} 받아서 그 기회를 놓쳤고, ${my ? '내' : '상대의'} 이길 가능성은 다시 ${now}%가 됐어요.` : ` 실제로 ${my ? '상대가' : '내가'} ${Coach.ro(H.sans[i + 1])} 받았어요.`; } }
-  return [(s + more).replace(/\s+/g, ' '), `[${whose} 이미 둔 수, ${p.full}수째] ${r.san}: ${r.lk.d}. 평가: ${Coach.GR[r.k][0]}. 엔진이 본 이후 수순: ${Coach.seq(r.lk.ln)}. 결과: ${Coach.result(r.lk.o, r.lk.cp)}${!r.k || r.uci === r.best.uci ? '' : `\n[그때 더 나은 수] ${r.best.san}: ${r.best.d}. 예상 수순: ${Coach.seq(r.best.ln)}. 결과: ${Coach.result(r.best.o, r.best.cp)}`}`];
-}
-
-/* 질문이 가리키는 수 찾기. "Qb3", "qb3", "퀸 b3", "3수째", "방금 둔 수"를 알아듣는다 */
-function aims(text, H) {
-  const L = { 나이트: 'N', 비숍: 'B', 룩: 'R', 퀸: 'Q', 킹: 'K' }, bare = x => x.replace(/[+#]/g, ''), key = x => bare(x).replace(/^([KQRBN]?)[a-h]?[1-8]?x?([a-h][1-8].*)$/, '$1$2');
-  const q = text.replace(/(나이트|비숍|룩|퀸|킹)(?:을|를|이|가|은|는|으로|로)?\s*([a-h][1-8])/g, (_, a, b) => L[a] + b).replace(/(^|[^a-zA-Z])([kqrn])(x?[a-h][1-8])/g, (_, a, b, c) => a + b.toUpperCase() + c).replace(/0-0(-0)?/g, (_, a) => 'O-O' + (a ? '-O' : '')).replace(/퀸\s*사이드\s*캐슬링|긴\s*캐슬링/g, 'O-O-O');
-  const W = [...new Set(q.match(/O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?/g) || [])].slice(0, 3), past = /했|한\s?게|한\s?거|한\s?건|둔|뒀|두었|였|았|었|방금|아까|직전|전에/.test(text), p = new Pos(H.f), now = p.legal().map(m => [bare(p.san(m)), p.uci(m)]), old = [], next = [], none = [];
-  for (const w of W) {
-    const a = now.find(x => x[0] === w) || now.find(x => key(x[0]) === key(w)); let i = H.sans.findLastIndex(x => bare(x) === w); if (i < 0) i = H.sans.findLastIndex(x => key(x) === key(w));
-    if (i >= 0 && (past || !a)) old.push(i); else if (a) next.push(a[1]); else if (/^[KQRBNO]|x/.test(w)) none.push(w);
-  }
-  const foe = /상대|컴퓨터|흑이|백이/.test(text) && !/내가|나는|내 수/.test(text), n = text.match(/(\d+)\s*수\s*째/), whose = i => new Pos(H.fens[i]).t === H.side;
-  if (!W.length && n) { const i = H.sans.findIndex((_, i) => new Pos(H.fens[i]).full === +n[1] && whose(i) !== foe); if (i >= 0) old.push(i); }
-  if (!W.length && !n && past && /수|둔|뒀|한\s?거|한\s?게|실수|왜/.test(text)) { const i = H.sans.findLastIndex((_, i) => whose(i) !== foe); if (i >= 0) old.push(i); }
-  return { old, next, none };
-}
-async function answer(k, H) { // [짧은 답, 근거]
-  const f = H.f, p = new Pos(f), me = H.side, e = p.end(); if (e && k !== 'mine' && k !== 'why') return [e === 'mate' ? '체크메이트로 끝난 포지션이에요.' : '무승부로 끝난 포지션이에요.', ''];
-  if (k === 'best') {
-    const r = await an(f, { n: 3, ms: 500 }), L = []; for (const x of r.slice(0, 2)) L.push(await Coach.look(an, f, x.pv[0], 300));
-    const [a, b] = L; if (!a) return ['계산하지 못했어요.', '']; const g = Coach.gives(f, a), alt = b && pct(a.cp) - pct(b.cp) < 8 ? ` ${b.san}도 비슷하게 좋아요.` : b ? ` 다른 수는 이만큼 좋지 않아요.` : '';
-    return [`${Coach.iga(a.san)} 가장 좋아요. ${Coach.phrase(p, p.parse(a.uci))}${g ? ' ' + g : ''}${alt}`, L.map((x, i) => `[후보 ${i + 1}] ${x.san}: ${x.d}. 예상 수순: ${Coach.seq(x.ln)}. 결과: ${Coach.result(x.o, x.cp)}. 이길 가능성 ${pct(x.cp)}%`).join('\n')];
-  }
-  if (k === 'threat') { let g = f; if (p.t !== me) { const r = (await an(f, { n: 1, ms: 400 }))[0], ln = Coach.line(f, r.pv), o = Coach.outcome(ln, p.t), c = Coach.tale(f, r.pv, r.cp); return [c ? c : `상대의 다음 수로는 ${Coach.iga(ln[0].san)} 유력해요. 당장 잃는 기물은 없어요.`, `[상대의 최선] ${ln[0].san}: ${ln[0].d}. 예상 수순: ${Coach.seq(ln)}`]; }
-    if (p.inCheck()) return ['지금 체크를 받고 있어요. 피하거나, 막거나, 체크한 기물을 잡아야 해요.', '']; const h = await Coach.threat(an, f, 400), w = Coach.loose(p, me);
-    return [(h && Coach.tale(h.f, Coach.threatPv(h), h.cp) ? '조심하세요. ' + Coach.tale(h.f, Coach.threatPv(h), h.cp) : '당장 큰 위협은 없어요.') + (w.length ? ` 공격받는데 지켜지지 않는 내 기물은 ${w.join(', ')}예요.`.replace(/(.)예요/, (m, c) => c + '입니다') : ''), h ? `[상대의 위협] ${h.san}: ${h.d}. 수순: ${Coach.seq(h.ln)}. 결과: ${h.say}` : '[상대의 위협] 없음']; }
-  if (k === 'why') { const w = H.why, p0 = new Pos(w.fen), r = await an(w.fen, { n: 3, ms: 400 }), i = r.findIndex(x => x.pv[0] === w.uci), lk = await Coach.look(an, w.fen, w.uci, 300); return [`${w.san}: ${w.text}${i === 0 ? ' 엔진이 봐도 가장 좋은 수였어요.' : r[0] && !/실수예요/.test(w.text) && pct(r[0].cp) - pct(lk.cp) >= 10 ? ` 그런데 좋은 수는 아니었어요. ${Coach.iga(p0.san(p0.parse(r[0].pv[0])))} 더 강했으니 기회를 찾아보세요.` : ''}`, `[상대가 둔 수] ${w.san}: ${lk.d}. 예상 수순: ${Coach.seq(lk.ln)}`]; }
-  if (k === 'mine') return told(H.sans.findLastIndex((_, i) => new Pos(H.fens[i]).t === me), H);
-  const r = (await an(f, { n: 1, ms: 500 }))[0], c = p.t === me ? r.cp : -r.cp, m = mat(p) * me, w = pct(c);
-  return [`${Math.abs(w - 50) < 7 ? '거의 비슷해요' : w > 50 ? '내가 유리해요' : '상대가 유리해요'}. 내가 이길 가능성은 ${w}%예요. 기물 점수는 ${m ? (m > 0 ? '내가 ' : '상대가 ') + Math.abs(m) + '점 많아요' : '같아요'}.`, `[형세] 나 ${w}%, ${Coach.label(c)}. 기물 점수 차이 ${m}점`];
-}
-async function quiz(text, k) {
-  if (!k || k === 'best' || k === 'threat') G.aid?.(); // 다음 수를 알려주는 질문은 연습으로 친다
-  busyQ = true; const p = new Pos(G.fens.at(-1)), H = { f: G.fens.at(-1), side: G.side, why: G.why, rt: G.rt, sans: [...G.sans], ucis: [...G.ucis], fens: [...G.fens] }, n = H.sans.length;
-  const e = { g: gid(), f: H.f, side: H.side, s: n ? `${new Pos(H.fens[n - 1]).full}수째, ${p.t === H.side ? '상대' : '내'} ${H.sans[n - 1]} 뒤` : '시작 포지션', name: $('ttl').textContent, q: text, a: '', t: Date.now() };
-  const last = k === 'more' ? (S.qa || []).at(-1) : null, topic = last ? last.q : text; if (last) { e.deep = 1; k = last.k; } if (k) e.k = k; const lv = H.lv = last ? 3 : Coach.depth(S.elo?.r ?? S.r0 ?? 800);
-  const past = (S.qa || []).filter(x => x.g === e.g && x.f === e.f).slice(-2).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
-  pend.push(e); thread($('tl'), [e]); $('tl').scrollTop = 1e6; let short = '', facts = '';
-  const put = (v, c = '') => { const o = elOf.get(e); if (o) { o.textContent = v; o.className = c; if (o.isConnected) $('tl').scrollTop = 1e6; } };
-  try {
-    if (k) [short, facts] = await answer(k, H);
-    else { // 자유 질문: 지나간 수를 물으면 그 수만, 아니면 지금 포지션의 형세, 최선, 위협을 계산해 붙인다
-      const f = H.f, A = [], T = aims(topic, H);
-      for (const i of T.old) { const [a, b] = await told(i, H); short += (short ? '\n' : '') + a; A.push(b); }
-      if (T.next.length) { // 두려는 수: 하나면 평가, 둘 이상이면 비교해서 결론을 정해 준다
-        const B = []; for (const u of T.next) B.push(await Coach.brief(an, f, u)); B.sort((x, y) => y.lk.cp - x.lk.cp); const [x, y] = B, w = z => pct(z.lk.cp);
-        for (const z of B) A.push(`[${z.lk.san}] ${z.text}${lv > 2 ? ` 예상 수순: ${Coach.sans(z.lk.ln.slice(0, 6)).join(' ')}.` : ''}`);
-        if (y) short += w(x) - w(y) < 3 ? `둘은 거의 비슷해요. ${x.lk.san}: ${x.good} ${y.weak}` : `${Coach.iga(x.lk.san)} ${w(x) - w(y) < 10 ? '조금 ' : '훨씬 '}더 좋아요. ${x.good} ${y.weak}`;
-        else { const R = await Coach.rate(an, f, T.next[0], 400); short += `${Coach.un(R.san)} ${Coach.GR[R.k][0]}예요. ${R.k >= 2 ? R.why : x.text}`; }
-      }
-      for (const w of T.none) A.push(`[질문한 수] ${w}: 이 판에서 둔 적이 없고 지금 ${Coach.who(p.t)}이 둘 수도 없는 수`);
-      for (const x of T.old.length || T.next.length ? [] : ['eval', 'best', 'threat', lv > 2 && H.why && 'why', lv > 2 && H.rt && 'mine'].filter(Boolean)) { const [a, b] = await answer(x, H); A.push(lv > 2 ? b || a : a.replace(/ ?내가 이길 가능성은 \d+%예요\./, '')); }
-      facts = A.join('\n');
-    }
-    put(e.a = short || '계산 중'); if (!srv?.llm) return; e.a = short;
-    if (lv < 3) facts = Coach.slim(facts);
-    const body = `[판]\n${Coach.placed(p)}\n둘 차례: ${Coach.who(p.t)}. 질문한 사람은 ${Coach.who(H.side)}${lv > 2 ? `\n지금까지: ${nota(H.sans.slice(-16), H.fens[Math.max(0, n - 16)]) || '첫 수'}` : ''}\n${facts}${short ? `\n[결론] ${short}` : ''}\n\n[질문] ${last ? `${topic}\n(앞에서 짧게 답했어요. 이번에는 이유와 이어지는 수까지 조금 더 자세히 설명해 주세요.)` : text}`;
-    const res = await post('api/ask', { messages: [{ role: 'system', content: Coach.system(lv) }, ...past, { role: 'user', content: body }] }), rd = res.body.getReader(), td = new TextDecoder(); let s = '';
-    for (;;) { const { done: d, value } = await rd.read(); if (d) break; s += td.decode(value, { stream: true }); if (s.trim()) put(s.trim()); }
-    if (!s.trim()) throw 0; e.a = s.trim();
-  } catch { if (short) put(e.a = short); else { e.a = ''; put('답변 실패', 'er'); } }
-  finally { busyQ = false; pend = pend.filter(x => x !== e); if (e.a) { S.qa = [...(S.qa || []), e].slice(-150); save(); } if (!$('talk').hidden) chips(); }
-}
 
 /* ---------- 화면 ---------- */
 const TR = [['basic', 'b', '기초', 'w1', 4, () => D.basics], ['drill', 'x', '전술', 'w3', 2, () => Object.values(D.drills).flat()], ['opening', 'o', '오프닝', 'w5', 1, () => myLines()], ['tactics', 't', '어려운 퍼즐', '', 5, () => D.tactics], ['endgame', 'e', '엔드게임', 'w4', 6, () => D.endgames]];
@@ -988,11 +888,11 @@ function route() {
   if (location.hash.startsWith('#join')) { const c = codeOf(location.hash); if (!c || !me?.duel) return go(''); swap('#duel'); route(); return joinOpen(c); }
   if (location.hash === '#match' && !quick) { if (playing()) return go('game-play'); swap(location.pathname); route(); return openMatch(); }
   const h = location.hash.slice(1), [a, b, c3] = h.split('-'), tr = TR.find(t => t[0] === a), i = Math.max(0, Math.min((tr ? tr[5]().length : 1) - 1, (+b || 1) - 1));
-  const home = !tr && !['learn', 'game', 'asked', 'lab', 'report', 'scene', 'match', 'me', 'duel', 'past'].includes(a), set1 = h === 'me-set', list = !set1 && (tr ? !b || a === 'drill' && b !== 'mix' && !c3 : ['learn', 'asked', 'report', 'match', 'me'].includes(a) || a === 'game' && b !== 'play' || a === 'duel' && !+b), app = $('app').classList, M = S.game?.mode === 'match', play = h === 'game-play', duo = a === 'duel' && !!+b;
+  const home = !tr && !['learn', 'game', 'lab', 'report', 'scene', 'match', 'me', 'duel', 'past'].includes(a), set1 = h === 'me-set', list = !set1 && (tr ? !b || a === 'drill' && b !== 'mix' && !c3 : ['learn', 'report', 'match', 'me'].includes(a) || a === 'game' && b !== 'play' || a === 'duel' && !+b), app = $('app').classList, M = S.game?.mode === 'match', play = h === 'game-play', duo = a === 'duel' && !!+b;
   tok++; cur = tr || null; shut(); app.toggle('home', home); app.toggle('play', play || a === 'lab' || duo); app.toggle('mt', play && M || duo); app.toggle('duel', duo); app.toggle('free', play && !M); app.toggle('lab', a === 'lab'); app.toggle('rvw', a === 'report'); $('list').ontouchstart = $('list').ontouchend = null;
-  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('prof').hidden = !set1; $('work').hidden = list || home || set1; $('tab').hidden = !(home || set1 || play && M || a === 'duel' || list && a !== 'match'); $('dots').hidden = true; $('pop').classList.remove('on'); document.documentElement.classList.remove('fix'); setTimeout(fit); tabs(home ? '' : tr ? 'learn' : ['game', 'asked'].includes(a) ? 'play' : a === 'report' ? (TRAIL.find(x => /^(me|duel|learn)/.test(x.h))?.h.split('-')[0] || (ofDuel() ? 'duel' : 'play')) : a); delete $('list').dataset.s; $('list').className = ''; $('cnt').textContent = ''; head(''); about(); sheet(false); talk(false);
+  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('prof').hidden = !set1; $('work').hidden = list || home || set1; $('tab').hidden = !(home || set1 || play && M || a === 'duel' || list && a !== 'match'); $('dots').hidden = true; $('pop').classList.remove('on'); document.documentElement.classList.remove('fix'); setTimeout(fit); tabs(home ? '' : tr ? 'learn' : a === 'game' ? 'play' : a === 'report' ? (TRAIL.find(x => /^(me|duel|learn)/.test(x.h))?.h.split('-')[0] || (ofDuel() ? 'duel' : 'play')) : a); delete $('list').dataset.s; $('list').className = ''; $('cnt').textContent = ''; head(''); about(); sheet(false);
   $('wb').hidden = $('foe').hidden = $('mvs').hidden = $('cap').hidden = true; $('mvs').dataset.k = ''; $('work').className = h === 'opening-map' ? 'map' : ''; $('say').onclick = $('foe').onclick = null; $('say').innerHTML = $('foe').innerHTML = $('acts').innerHTML = ''; // 앞 화면의 글이 남지 않게
-  if (list || set1) head(set1 ? '설정' : tr ? tr[2] : { asked: '지난 질문', report: '총평', match: '상대 찾기', duel: b === 'new' ? '새 초대' : '친선전', me: b === 'people' ? '이용자' : '프로필', learn: '학습' }[a] || '연습 게임');
+  if (list || set1) head(set1 ? '설정' : tr ? tr[2] : { report: '총평', match: '상대 찾기', duel: b === 'new' ? '새 초대' : '친선전', me: b === 'people' ? '이용자' : '프로필', learn: '학습' }[a] || '연습 게임');
   $('back').hidden = ROOT.test(h) || home; scrollTo(0, 0);
   if (home) return nav();
   if (set1) return prof();
@@ -1010,18 +910,14 @@ function route() {
     $('list').innerHTML = g.filter(([, f]) => L.some(f)).map(([n, f]) => `<div><h2>${n}</h2><div class="nums">${L.map((z, j) => f(z) ? `<a href="#${a}-${j + 1}" class="${S.done[tr[1] + j] ? 'ok' : ''}">${j + 1}</a>` : '').join('')}</div></div>`).join('');
   } else if (tr) {
     const L = tr[5](); $('list').innerHTML = ['규칙', '전술', '함정'].map(g => `<div><h2>${g}</h2><div class="rows">${L.map((z, j) => z.g === g ? `<a href="#${a}-${j + 1}" class="${S.done[tr[1] + j] ? 'ok' : ''}"><h3>${z.name}</h3><p>${z.sum}</p><em>${S.done[tr[1] + j] ? '완료' : z.steps.length + '단계'}</em></a>` : '').join('')}</div></div>`).join('');
-  } else if (a === 'asked') {
-    $('list').innerHTML = ''; const M = new Map(); for (const e of S.qa || []) M.set(e.g, [...(M.get(e.g) || []), e]);
-    for (const [, L] of [...M].reverse()) { const d = document.createElement('div'), h = document.createElement('h2'), x = document.createElement('div'), D = new Date(L[0].t); h.textContent = `${D.getMonth() + 1}월 ${D.getDate()}일${L.at(-1).name ? ', ' + L.at(-1).name : ''}`; x.className = 'thr'; thread(x, L); d.append(h, x); $('list').append(d); }
-    if (!M.size) $('list').innerHTML = '<p class="none">질문 없음</p>';
   } else setup();
 }
 let from0 = -1;
 function setup() { // 연습 게임
   const o = (id, t, L, v) => `<div><h2>${t}</h2><div class="opt" data-k="${id}">${L.map(([n, x]) => `<button type="button" data-v="${x}" aria-pressed="${x == v}">${n}</button>`).join('')}</div></div>`, open = S.game && !S.game.over;
   $('list').innerHTML = o('lvl', '상대', LV.map((l, i) => [l[0], i]), S.lvl).replace(/<\/div>$/, `<p class="lvn">레이팅 ${BOT[S.lvl]}, ${LV[S.lvl]?.[2] || ''}</p></div>`) + (from0 < 0 ? `<div><h2>내 색</h2>${sg([['백', 'w'], ['흑', 'b'], ['랜덤', 'r']], S.col, ['v', '내 색'], 't').replace('class="sg', 'data-k="col" class="sg')}</div>` : '') + o('from', '시작 포지션', [['처음', -1], ...D.openings.map((z, i) => [z.name, i]).filter(([, i]) => fromAll || i < 6 || i === from0), ...(fromAll ? [] : [['더 보기', 'all']])], from0) + `<div><h2>도움말</h2>${[['bar', '승률 막대'], ['rate', '수 평가'], ['why', '상대 수의 이유']].map(([k, n]) => sw(n, helps(k), `data-help="${k}"`, 'h' + k)).join('')}</div>`
-    + `<div>${li('분석판', '자유롭게 두기', 'id="tolab"')}${S.qa?.length ? li('지난 질문', `${S.qa.length}개`, '#asked') : ''}</div><div>${playing() ? `<p class="none">랭크전 종료 후 가능</p>${bt('랭크전 이어 두기', '#game-play')}` : (open ? bt('이어 두기', '#game-play') : '') + bt('시작', 'id="start"', open ? 'o' : '')}<p id="who" class="gap"></p></div>`;
-  near.then(() => srv && !srv.guest ? 0 : sfUp()).then(() => { if ($('who')) $('who').innerHTML = srv && !srv.guest ? '서버 Stockfish' + (srv.llm ? ', 설명 Gemma' : '') : sf ? 'Stockfish 19 경량판, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">GPL-3.0</a>' : '기본 엔진'; });
+    + `<div>${li('분석판', '자유롭게 두기', 'id="tolab"')}</div><div>${playing() ? `<p class="none">랭크전 종료 후 가능</p>${bt('랭크전 이어 두기', '#game-play')}` : (open ? bt('이어 두기', '#game-play') : '') + bt('시작', 'id="start"', open ? 'o' : '')}<p id="who" class="gap"></p></div>`;
+  near.then(() => srv && !srv.guest ? 0 : sfUp()).then(() => { if ($('who')) $('who').innerHTML = srv && !srv.guest ? '서버 Stockfish' : sf ? 'Stockfish 19 경량판, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">GPL-3.0</a>' : '기본 엔진'; });
 }
 let fromAll = false; // 시작 포지션을 모두 펼쳤는지
 $('list').addEventListener('click', e => {
@@ -1035,7 +931,7 @@ $('list').addEventListener('click', e => {
   const k = b.parentElement.dataset.k, v = b.dataset.v, H = b.dataset.help; if (H) S[H] = helps(H) ? 0 : 1; else if (k === 'lvl') S.lvl = +v; else if (k === 'col') S.col = v; else if (k === 'from') from0 = +v; else return; save(); setup();
 });
 /* 지나온 길이 없을 때(알림이나 주소로 바로 열었을 때)만 쓰는 윗 화면 */
-const backOf = h => { const [a, b, c] = h.split('-'); if (a === 'scene') return 'learn'; if (a === 'report') return ''; if (a === 'lab') return S.lab?.past ? 'report-' + S.lab.past : S.lab?.t?.k.length && S.game && !S.game.over && S.game.mode !== 'match' ? 'game-play' : 'game'; if (a === 'asked') return 'game'; if (h === 'me-people') return 'me-set'; if (h === 'me-set') return 'me'; if (a === 'tactics') return b ? a : 'drill'; if (a === 'duel') return b ? a : ''; if (a === 'drill') return c ? 'drill-' + b : b ? a : 'learn'; if (TR.some(t => t[0] === a)) return b ? a : 'learn'; return ''; };
+const backOf = h => { const [a, b, c] = h.split('-'); if (a === 'scene') return 'learn'; if (a === 'report') return ''; if (a === 'lab') return S.lab?.past ? 'report-' + S.lab.past : S.lab?.t?.k.length && S.game && !S.game.over && S.game.mode !== 'match' ? 'game-play' : 'game'; if (h === 'me-people') return 'me-set'; if (h === 'me-set') return 'me'; if (a === 'tactics') return b ? a : 'drill'; if (a === 'duel') return b ? a : ''; if (a === 'drill') return c ? 'drill-' + b : b ? a : 'learn'; if (TR.some(t => t[0] === a)) return b ? a : 'learn'; return ''; };
 $('back').onclick = () => { buzz(); back(); }; $('cnt').addEventListener('click', e => { if (e.target.closest('[data-close]')) { buzz(); exitR(); } });
 for (const o of D.openings) { const p = new Pos(START); o.uci = o.line.split(' ').map(s => { const m = p.parse(s), u = p.uci(m); p.make(m); return u; }); }
 addEventListener('hashchange', e => { const y = trail(new URL(e.oldURL).hash.slice(1), location.hash.slice(1)); route(); lift(y); });
@@ -1106,7 +1002,7 @@ const leave = async () => {
   clearTimeout(sendT); sendT = 0; const k = KEY; try { await post('api/leave', {}, 10000); shut(); } catch { modal('계정 지우기', '<p class="ls1">삭제 실패, 서버 연결 안 됨</p><p class="dm ls2">기록은 그대로</p>' + bt('닫기', 'data-x', 'x')); return; }
   swap(location.pathname); logout(); for (const x of [k, k + ':arc', WHO + '-last']) kv.set(x, null); gate('계정과 기록 삭제 완료');
 };
-const gate = (t = '', er = false) => { tok++; talk(false); sheet(false); hideAll(); $('login').hidden = false; $('pwf').hidden = $('nkf').hidden = true; door(); $('lm').textContent = t; $('lm').className = er ? 'er' : ''; $('ln').value = kv.get(WHO + '-last') || ''; joinGate(); };
+const gate = (t = '', er = false) => { tok++; sheet(false); hideAll(); $('login').hidden = false; $('pwf').hidden = $('nkf').hidden = true; door(); $('lm').textContent = t; $('lm').className = er ? 'er' : ''; $('ln').value = kv.get(WHO + '-last') || ''; joinGate(); };
 const enter = w => { // 사람이 바뀌면 그 사람의 기록으로 갈아 끼운다
   kv.set(TON, null); me = w; kv.set(WHO, JSON.stringify(w)); if (!w.guest) kv.set(WHO + '-last', w.name); KEY = BASE + ':' + uid();
   if (w.owner && !kv.get(KEY) && kv.get(BASE)) kv.set(KEY, kv.get(BASE)); // 로그인이 생기기 전 기록은 주인 것

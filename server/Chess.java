@@ -14,19 +14,17 @@ import java.util.regex.*;
 
 /**
  * 체스 서버. 의존성 없이 JDK 17 이상에서 바로 실행한다: java Chess.java
- * 화면(web/)을 내려주고, Stockfish로 계산하고, Ollama에 설명을 맡긴다.
+ * 화면(web/)을 내려주고, Stockfish로 계산하고, 기록과 친선전을 맡는다.
  *
- * 환경 변수: PORT(8787) STOCKFISH(stockfish) THREADS(4) HASH_MB(256) OLLAMA(http://127.0.0.1:11434) MODEL(gemma4:e4b)
+ * 환경 변수: PORT(8787) STOCKFISH(stockfish) THREADS(4) HASH_MB(256)
  */
 public class Chess {
     static final int PORT = Integer.parseInt(env("PORT", "8787"));
-    static final String OLLAMA = env("OLLAMA", "http://127.0.0.1:11434"), MODEL = env("MODEL", "gemma4:e4b");
     static final Path WEB = Path.of(env("WEB", "web")).toAbsolutePath().normalize();
     static final Path DATA = Path.of(env("DATA", "data")).toAbsolutePath().normalize();
     static final Map<String, String> TYPES = Map.of("html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8", "wasm", "application/wasm", "json", "application/json", "png", "image/png", "webmanifest", "application/manifest+json", "txt", "text/plain; charset=utf-8");
     static final Pattern FEN = Pattern.compile("[1-8pnbrqkPNBRQK/]{15,80} [wb] (-|[KQkq]{1,4}) (-|[a-h][36]) \\d{1,3} \\d{1,4}");
     static final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(3)).build();
-    static final Semaphore llm = new Semaphore(1);   // 16GB 맥이라 답변은 한 번에 하나만 만든다
     static final Engine engine = new Engine(env("STOCKFISH", "stockfish"));
 
     static String env(String k, String d) { String v = System.getenv(k); return v == null || v.isBlank() ? d : v; }
@@ -50,7 +48,6 @@ public class Chess {
         s.createContext("/api/password", x -> handle(x, "POST", Chess::password));
         s.createContext("/api/me", x -> handle(x, "GET", Chess::me));
         s.createContext("/api/analyze", x -> handle(x, "POST", Chess::analyze));
-        s.createContext("/api/ask", x -> handle(x, "POST", Chess::ask));
         s.createContext("/api/state", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::state));
         s.createContext("/api/archive", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::archive));
         s.createContext("/api/push", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Push::api));
@@ -62,7 +59,6 @@ public class Chess {
         s.start();
         System.out.println("체스: http://localhost:" + PORT);
         System.out.println("Stockfish: " + (engine.ready() ? "준비됨" : "실행하지 못했습니다. 'brew install stockfish'를 확인해 주세요."));
-        System.out.println("설명 모델 " + MODEL + ": " + (hasModel() ? "준비됨" : "찾지 못했습니다. Ollama가 켜져 있는지 확인해 주세요. 게임과 계산은 그대로 됩니다."));
     }
 
     interface Work { void run(HttpExchange x) throws Exception; }
@@ -274,7 +270,7 @@ public class Chess {
 
     static void me(HttpExchange x) throws Exception {
         Map<String, Object> m = who(user(x)); boolean full = member(user(x));
-        m.put("stockfish", full && engine.ready()); m.put("llm", full && hasModel()); m.put("model", full ? MODEL : ""); send(x, 200, m);
+        m.put("stockfish", full && engine.ready()); send(x, 200, m);
     }
 
     /** 게임 화면(GitHub Pages)에서 온 요청만 브라우저가 읽을 수 있게 한다 */
@@ -319,14 +315,6 @@ public class Chess {
         send(x, 200, Map.of("app", "pocket-chess", "login", true, "google", Google.on()));
     }
 
-    static boolean hasModel() {
-        try {
-            HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(OLLAMA + "/api/tags")).timeout(Duration.ofSeconds(3)).build(), HttpResponse.BodyHandlers.ofString());
-            for (Object m : (List<?>) ((Map<?, ?>) Json.read(r.body())).get("models")) if (MODEL.equals(((Map<?, ?>) m).get("name"))) return true;
-        } catch (Exception ignored) { }
-        return false;
-    }
-
     static boolean only(HttpExchange x) throws Exception { if (member(user(x))) return true; send(x, 403, Map.of("error", "이 기능은 등록된 사람만 쓸 수 있어요.")); return false; }
 
     static void analyze(HttpExchange x) throws Exception {
@@ -341,7 +329,7 @@ public class Chess {
     static final Map<String, Object> locks = new ConcurrentHashMap<>();
     static Object lockOf(String who) { return locks.computeIfAbsent(who, k -> new Object()); }
 
-    /** 진도, 레이팅, 두던 판, 질문 이력을 사람마다 파일 하나에 보관한다. 폰과 맥이 같은 기록을 쓴다 */
+    /** 진도, 레이팅, 두던 판을 사람마다 파일 하나에 보관한다. 폰과 맥이 같은 기록을 쓴다 */
     static void state(HttpExchange x) throws Exception {
         if (!Rate.ok("state " + user(x), 90)) { send(x, 429, Map.of("error", "잠시 뒤 다시 해 주세요.")); return; }
         int BIG = member(user(x)) ? Chess.BIG : 1024 * 1024;   // 구글로 들어온 사람은 1MB까지
@@ -587,39 +575,6 @@ public class Chess {
         if (ok) saveDuel(d);
         if (ok && news != null) Push.tell(other, d, me, news);
         return reply(ok ? 200 : 409, view(d, me));
-    }
-
-    static void ask(HttpExchange x) throws Exception {
-        if (!only(x)) return;
-        List<Object> msgs = new ArrayList<>();
-        for (Object o : (List<?>) body(x).get("messages")) {
-            Map<?, ?> m = (Map<?, ?>) o;
-            String role = (String) m.get("role"), text = (String) m.get("content");
-            if (!Set.of("system", "user", "assistant").contains(role) || text == null) throw new IllegalArgumentException("message");
-            msgs.add(Map.of("role", role, "content", text));
-        }
-        if (msgs.isEmpty()) throw new IllegalArgumentException("empty");
-        if (!llm.tryAcquire(60, TimeUnit.SECONDS)) throw new IOException("앞선 답변이 아직 끝나지 않았습니다");
-        try {
-            String req = Json.write(Map.of("model", MODEL, "stream", true, "think", false, "keep_alive", "30m", "messages", msgs,
-                    "options", Map.of("temperature", 0.2, "num_ctx", 4096, "num_predict", 500)));
-            HttpResponse<InputStream> r = http.send(HttpRequest.newBuilder(URI.create(OLLAMA + "/api/chat")).timeout(Duration.ofMinutes(2))
-                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(req)).build(), HttpResponse.BodyHandlers.ofInputStream());
-            // 폰에서 창을 닫으면 쓰기가 실패하고, 연결이 끊기면서 Ollama도 생성을 멈춘다
-            try (BufferedReader in = new BufferedReader(new InputStreamReader(r.body(), StandardCharsets.UTF_8))) {
-                if (r.statusCode() != 200) throw new IOException("Ollama " + r.statusCode() + " " + in.readLine());
-                x.getResponseHeaders().set("Content-Type", TYPES.get("txt"));
-                x.getResponseHeaders().set("Cache-Control", "no-store");
-                x.sendResponseHeaders(200, 0);
-                OutputStream out = x.getResponseBody();
-                for (String l; (l = in.readLine()) != null; ) {
-                    if (l.isBlank()) continue;
-                    Map<?, ?> j = (Map<?, ?>) Json.read(l);
-                    if (j.get("message") instanceof Map<?, ?> m && m.get("content") instanceof String t && !t.isEmpty()) { out.write(t.getBytes(StandardCharsets.UTF_8)); out.flush(); }
-                    if (Boolean.TRUE.equals(j.get("done"))) break;
-                }
-            }
-        } finally { llm.release(); }
     }
 
     static void file(HttpExchange x) throws Exception {

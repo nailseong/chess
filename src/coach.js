@@ -6,8 +6,6 @@ const Coach = (() => {
   const eul = w => w + (bat(w) ? '을' : '를'), iga = w => w + (bat(w) ? '이' : '가'), un = w => w + (bat(w) ? '은' : '는');
   const ro = w => w + ((digit(w) ? '36N'.includes(last(w)) : bat(w) && (w.charCodeAt(w.length - 1) - 0xAC00) % 28 !== 8) ? '으로' : '로');
   const win = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-2000, Math.min(2000, cp)))) - 1);
-  const label = c => c > 9000 ? '체크메이트로 이기는 포지션' : c >= 600 ? '이기는 포지션' : c >= 200 ? '크게 유리' : c >= 70 ? '조금 유리' : c > -70 ? '서로 비슷' : c > -200 ? '조금 불리' : c > -600 ? '크게 불리' : c < -9000 ? '체크메이트당하는 포지션' : '지는 포지션';
-  const placed = p => [1, -1].map(t => { const o = []; for (let s = 21; s < 99; s++) { const x = p.b[s] * t; if (x > 0 && x < 7) o.push([x, KO[x] + ' ' + p.name(s)]); } return `${who(t)}: ${o.sort((a, b) => b[0] - a[0]).map(x => x[1]).join(', ')}`; }).join('\n');
   function targets(p, s) { // s칸 기물이 새로 노리는, 딸 만한 상대 기물
     const t = Math.sign(p.b[s]), a = Math.abs(p.b[s]), q = new Pos(p.fen()); q.t = t; q.ep = 0;
     return q.gen(true).filter(m => from(m) === s).map(to).filter((x, i, l) => l.indexOf(x) === i && q.b[x]).filter(x => { const v = Math.abs(p.b[x]); return v !== 6 && (V[v] > V[a] || !p.attacked(x, -t)); });
@@ -37,8 +35,6 @@ const Coach = (() => {
   }
   const cnt = a => { const m = {}; a.forEach(x => m[x] = (m[x] || 0) + 1); return Object.keys(m).sort((a, b) => b - a).map(k => KO[k] + (m[k] > 1 ? ` ${m[k]}개` : '')).join(', '); };
   const result = (o, cp) => cp > 9000 ? `${10000 - cp}수 안에 체크메이트함` : cp < -9000 ? `${10000 + cp}수 안에 체크메이트당함` : o.got.length && o.lost.length ? `${eul(cnt(o.got))} 얻고 ${eul(cnt(o.lost))} 내줌 (${o.gain > 0 ? '이득' : o.gain < 0 ? '손해' : '비슷한 교환'})` : o.got.length ? `${eul(cnt(o.got))} 그냥 얻음` : o.lost.length ? `${eul(cnt(o.lost))} 그냥 잃음` : '기물 득실 없음';
-  // "…할 수 있어요" 꼴. 이득이 없으면 빈 문자열
-  const can = (o, cp) => cp > 9000 ? cp === 9999 ? '바로 체크메이트할' : `${10000 - cp}수 안에 체크메이트할` : o.gain >= 1 && o.got.length ? o.lost.length ? `${eul(cnt(o.lost))} 내주고 ${eul(cnt(o.got))} 얻을` : `${eul(cnt(o.got))} 얻을` : '';
   /* 수순을 "누가 어떤 기물로 무엇을 잡는지"로 풀어 쓴다. mine: 두는 쪽이 나인가, past: 이미 지나간 일인가. 득이 없으면 빈 문자열
      예) 상대 a5 나이트가 내 b3 퀸을 잡을 수 있어요(Nxb3). 되잡아도 퀸(9점)과 나이트(3점)를 바꾸는 거라 내가 손해예요. */
   function tale(f, pv, cp, { mine = false, past = false, still = false } = {}) {
@@ -130,7 +126,7 @@ const Coach = (() => {
     return P.map((x, i) => i < P.length - 1 ? x[0] === '체크하' ? '체크하고' : con(x[0]) : fin(x[0])).join(' ') + ' 수예요.' + (tail.length ? ' ' + tail[0] : '');
   }
   /* 화면에 보이는 설명은 짧은 명사형으로 줄인다: "나이트를 f3으로 옮기면서 e5 폰을 공격하는 수예요." → "e5 폰 공격".
-     계산한 문장 자체는 그대로 두고(질문 답변과 분류에 쓴다) 보여 줄 때만 바꾼다. 모르는 문장은 그대로 남긴다 */
+     계산한 문장 자체는 그대로 두고(분류에 쓴다) 보여 줄 때만 바꾼다. 모르는 문장은 그대로 남긴다 */
   const J = '(?:을|를)', R0 = '(?:으로|로)', TS = [
     [new RegExp(`^(폰|나이트|비숍|룩|퀸|킹)${J} (\\S+?)${R0} (?:옮기|밀|미)$`), ''], [new RegExp(`^\\S+${R0} (\\S+) (\\S+?)${J} 잡$`), '$1 $2 잡기'], [new RegExp(`^(?:폰${J} )?(\\S+?)${R0} 프로모션하$`), '$1 프로모션'], [new RegExp(`^(.+?)${J} 공격하$`), '$1 공격'], [/^(체크메이트|체크|캐슬링)하$/, '$1'],
     [/^체크에서 벗어나요$/, '체크 피하기'], [/^공격받던 자리에서 피했어요$/, '공격받던 자리 피하기'], [new RegExp(`^(?:위험하던|공격받는) (.+?)${J} 지켜요$`), '$1 방어'], [/^킹이 안전해지고 .*$/, '킹 안전, 룩 전개'], [/^중앙을 차지해요$/, '중앙 차지'], [/^상대의 중앙 폰\((\S+)\)을 공격해요$/, '중앙 $1 폰 공격'],
@@ -197,34 +193,6 @@ const Coach = (() => {
   }
   const GR = [['최선의 수', '#0F5132', '!!'], ['좋은 수', '#2C7650', '!'], ['부정확한 수', '#5A645E', '?!'], ['실수', '#B3261E', '?'], ['블런더', '#8E1B14', '??']];
   const grade = (a, b, best) => { const d = win(a) - win(b); return { d, k: best || d < 2 ? 0 : d < 5 ? 1 : d < 10 ? 2 : d < 20 ? 3 : 4 }; };
-  const sans = l => l.map(x => x.san), seq = l => sans(l.slice(0, 8)).join(' ');
-  /* 설명 깊이. 1 입문(다음 한 수만), 2 초·중급(상대의 답까지), 3 자세히(짧은 수순까지) */
-  const depth = r => r < 900 ? 1 : r < 1250 ? 2 : 3;
-  const system = lv => `당신은 옆에서 같이 판을 보는 친절한 체스 친구예요. 한국어 "~요" 말투로 담백하게 답하세요.
-
-답하는 방법:
-- 첫 문장에 답부터 말하고, 바로 이유를 하나만 말하세요.
-- ${['', '두세 문장으로 끝내세요. 바로 다음에 일어날 일만 말하고, 그보다 먼 미래는 말하지 마세요. 쉽게 "나이트가 퀸을 잡을 수 있어요"처럼 말하세요.', '두세 문장으로 끝내세요. 이 수와 상대의 다음 답까지만 말하고, 그보다 먼 수순은 늘어놓지 마세요.', '네다섯 문장까지 써도 돼요. 중요한 수순은 세 수까지만 말하세요.'][lv]}
-- 두 수를 비교할 때는 "A가 더 좋아요. A는 이런 점이 좋고, B는 이런 점이 아쉬워요." 흐름으로 말하세요.
-- 체스 용어는 체크메이트, 포크, 핀, 스큐어, 전개, 교환, 프로모션, 오픈 파일처럼 체스 커뮤니티에서 쓰는 말로 쓰고, 새로 만들어 내지 마세요.
-- 승률 숫자, 긴 수순, 목록, 제목, 굵은 글씨는 쓰지 마세요.
-- 아래 자료에 있는 사실만 쓰고, [결론]이 있으면 반드시 그대로 따르세요. 모르는 것은 모른다고 하세요.
-- "자료"나 "분석에 따르면"이라는 말은 하지 마세요. 형세나 자료를 다시 요약하지 마세요.
-
-말투 예시(내용은 따라 하지 마세요):
-질문: Nf3이랑 Qh5 중에 뭐가 좋아?
-답: Nf3이 더 좋아요. 나이트를 전개하면서 상대 폰도 공격하거든요. Qh5는 퀸이 일찍 나와서 상대에게 템포를 내주기 쉬워요.`;
-  const slim = t => t.replace(/ ?(예상 수순|엔진이 본 이후 수순|수순): [^.\n]*\.?/g, '').replace(/ ?결과: [^.\n]*\.?/g, '').replace(/ ?이길 가능성 \d+%\.?/g, '').replace(/나 \d+%, /g, '').replace(/ +\n/g, '\n');
-  // 수 하나를 짧은 사실로: 하는 일, 상대의 가장 좋은 답, 교환이면 무엇을 주고받는지, 다음에 노리는 것
-  async function brief(an, f, u, mine = true, ms = 1200) {
-    const p = new Pos(f), m = p.parse(u), lk = await look(an, f, u, ms), a = Math.abs(p.b[from(m)]), c = capOf(p, m), r = lk.ln[1], o = []; o.push(phrase(p, m)); p.make(m);
-    if (r) { const n = p.parse(r.uci), back = r.uci.slice(2, 4) === lk.uci.slice(2, 4); if (c && back) o.push(`상대가 되잡으면 내 ${eul(KO[a])} 주고 상대 ${eul(KO[c])} 얻는 교환이에요.`); o.push(`상대의 좋은 답은 ${r.san}이에요: ${phrase(p, n)}`.replace(/(\S+)이에요:/, (_, s) => `${s}${bat(s) ? '이에요' : '예요'}:`)); const net = c && outcome(lk.ln.slice(0, 6), mine ? new Pos(f).t : 0).gain > -1, b = net ? '' : tale(p.fen(), lk.ln.slice(1).map(x => x.uci), -lk.cp, { mine: !mine }); if (b) o.push(b); }
-    if (!c && !p.end() && !p.inCheck()) { const x = await plan(an, p.fen(), mine); if (x) o.push(x); }
-    const san = lk.san, v = r && KO[Math.abs(new Pos(p.fen()).b[p.sq(r.uci.slice(0, 2))])], swap = c && r && r.uci.slice(2, 4) === lk.uci.slice(2, 4);
-    const act = phrase(new Pos(f), new Pos(f).parse(u)), x = o.find(s => s.startsWith('다음에')) || '';
-    const weak = swap ? `${un(san)} ${eul(KO[a])} 주고 ${eul(KO[c])} 얻지만, 되잡은 상대 ${iga(v)} ${p.name(to(p.parse(r.uci)))} 자리로 나와요.` : o.find(s => /^상대.*(잡을 수 있|체크메이트할)/.test(s)) ? `${un(san)} ${o.find(s => /^상대.*(잡을 수 있|체크메이트할)/.test(s))}` : r ? `${san}에는 상대가 ${ro(r.san)} 잘 받을 수 있어요.` : `${san}: ${act}`;
-    return { lk, text: o.join(' '), good: (act + ' ' + x).trim(), weak };
-  }
-  return { win, label, placed, does, line, outcome, result, can, look, threat, loose, grade, GR, human, tale, threatPv, plan, plain, rate, phrase, terse, gives, seq, sans, who, eul, iga, un, ro, KO, depth, system, slim, brief };
+  return { win, does, line, outcome, result, look, threat, loose, grade, GR, human, tale, threatPv, plan, plain, rate, phrase, terse, gives, who, eul, iga, un, ro, KO };
 })();
 if (typeof module !== 'undefined') module.exports = Coach;

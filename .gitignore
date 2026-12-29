@@ -1,5 +1,4 @@
 .DS_Store
-bench/results/
 /data/
 .idea/
 node_modules/

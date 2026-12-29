@@ -47,12 +47,30 @@ const Report = (() => {
   function hits(p, s) { // s칸 기물이 공격하는 것 가운데 더 비싸거나 지켜지지 않은 기물(킹은 빼고)
     const t = Math.sign(p.b[s]), a = Math.abs(p.b[s]), q = new Pos(p.fen()); q.t = t; q.ep = 0; return [...new Set(q.gen(true).filter(m => from(m) === s).map(to))].filter(x => { const v = Math.abs(q.b[x]); return v && v < 6 && (V[v] > V[a] || !p.attacked(x, -t)); });
   }
-  function reply(f, L, K = []) {
-    if (!L?.[1] || L[1] === K[1]) return ''; const p = new Pos(f); p.make(p.parse(L[0])); const m = p.parse(L[1]); if (!m) return '';
-    const cap = Math.abs(p.b[to(m)]) % 99, c = cap && at(p, to(m)), san = p.san(m), by = V[Math.abs(p.b[from(m)])], v = V[cap] || 0, first = new Pos(f), took = V[Math.abs(first.b[first.sq(L[0].slice(2, 4))]) % 99] || 0, back = L[1].slice(2, 4) === L[0].slice(2, 4); p.make(m); const net = v - (p.attacked(to(m), p.t) ? by : 0), lost = v > 1 && (back ? net - took : net) >= 1; const h = hits(p, to(m)), big = h.some(x => Math.abs(p.b[x]) > 1), o = [], z = new Pos(f), n = K[0] && (z.make(z.parse(K[0])), z.parse(L[1]));
-    if (n && !lost) { z.make(n); const y = hits(z, to(n)); if (h.every(x => y.includes(x))) return ''; } // 좋은 수를 두어도 똑같이 받는 공격이면 이유가 아니다
-    if (c && lost) o.push(`${c} 잡기`); if (big || h.length > 1) o.push(`${and(h.map(x => at(p, x)))} 공격`); return o.length ? `상대 ${san}, ${p.inCheck() ? '체크, ' : ''}${o.join(', ')}` : '';
+  /* s칸 기물이 묶은 것: [묶인 칸, 그 뒤의 더 비싼 기물이나 킹의 칸] */
+  function pins(p, s) {
+    const t = Math.sign(p.b[s]), a = Math.abs(p.b[s]), D = a === 3 ? [-11, -9, 9, 11] : a === 4 ? [-10, -1, 1, 10] : a === 5 ? [-11, -10, -9, -1, 1, 9, 10, 11] : [], O = [];
+    for (const d of D) { let x = s + d; while (!p.b[x]) x += d; if (p.b[x] === 99 || Math.sign(p.b[x]) === t || Math.abs(p.b[x]) < 2 || Math.abs(p.b[x]) > 5) continue; let y = x + d; while (!p.b[y]) y += d; if (p.b[y] === 99 || Math.sign(p.b[y]) === t) continue; const v = Math.abs(p.b[y]); if (v === 6 || V[v] > V[Math.abs(p.b[x])]) O.push([x, y]); }
+    return O;
   }
+  const guards = (p, s, t) => { const q = new Pos(p.fen()); q.b[s] = -t; q.t = t; q.ep = 0; return new Set(q.gen(true).filter(m => to(m) === s).map(from)); }; // s칸을 지키는 t 쪽 기물
+  /* {bad: 내 수의 문제, keep: 좋은 수라면 그 문제를 어떻게 피하는지} */
+  function why(f, L, K = []) {
+    const none = { bad: '', keep: '' }; if (!L?.[1]) return none; const p0 = new Pos(f), me = p0.t, p = new Pos(f), m0 = p.parse(L[0]), took = V[Math.abs(p.b[to(m0)]) % 99] || 0; p.make(m0); const m = p.parse(L[1]); if (!m) return none;
+    const cap = Math.abs(p.b[to(m)]) % 99, c = cap && at(p, to(m)), san = p.san(m), by = V[Math.abs(p.b[from(m)])], v = V[cap] || 0, back = L[1].slice(2, 4) === L[0].slice(2, 4), after = new Pos(p.fen()); p.make(m);
+    const net = v - (p.attacked(to(m), me) ? by : 0), lost = v > 1 && (back ? net - took : net) >= 1, h = hits(p, to(m)), pn = pins(p, to(m)), o = [];
+    // 내가 움직이면서 지키던 것을 놓았는지: 상대의 답이 노리는 기물 가운데
+    const aim = [...new Set([...(cap ? [to(m)] : []), ...h, ...pn.map(x => x[0])])], G = aim.filter(s => s !== to(m0) && Math.abs(p0.b[s]) > 1 && Math.sign(p0.b[s]) === me && guards(p0, s, me).has(from(m0)) && !guards(after, s, me).has(to(m0)));
+    // 좋은 수를 두어도 똑같이 받는 공격이면 이유가 아니다
+    if (!lost && !G.length && K[0]) { const z = new Pos(f); z.make(z.parse(K[0])); const n = z.parse(L[1]); if (n) { z.make(n); const y = [...hits(z, to(n)), ...pins(z, to(n)).map(x => x[0])]; if (aim.every(x => y.includes(x))) return none; } }
+    if (san.includes('#')) return { bad: `상대 ${san}, 체크메이트`, keep: '' };
+    const big = h.some(x => Math.abs(p.b[x]) > 1), H = h.filter(x => !pn.some(y => y[0] === x));
+    if (c && lost) o.push(`${c} 잡기`); if (H.length && (big || h.length > 1)) o.push(`${and(H.map(x => at(p, x)))} 공격`); if (pn.length && !lost) o.push(`${at(p, pn[0][0])}${Coach.eul(Coach.KO[Math.abs(p.b[pn[0][0]])]).slice(-1)} ${at(p, pn[0][1])}에 핀`);
+    if (!o.length) return none; const g = G[0] && `${at(p0, from(m0))}의 ${p0.name(G[0])} 방어 풀림`; let keep = '';
+    if (K[0]) { const z = new Pos(f), n = z.parse(K[0]), run = aim.includes(from(n)); z.make(n); const e = G.find(s => z.b[s] === p0.b[s] && guards(z, s, me).has(from(m0))); keep = e ? `${at(p0, e)} 방어 유지` : run ? `상대 ${san}의 공격을 미리 피하기` : ''; }
+    return { bad: `상대 ${san}, ${p.inCheck() ? '체크, ' : ''}${o.join(', ')}${g ? `. ${g}` : ''}`, keep };
+  }
+  const reply = (f, L, K) => why(f, L, K).bad;
   function follow(f, K) {
     if (!K?.[2]) return ''; const p = new Pos(f), m = p.parse(K[0]); p.make(m); const ok = p.inCheck() || hits(p, to(m)).length, r = p.parse(K[1]); if (!ok || !r) return ''; p.make(r); const n = p.parse(K[2]); if (!n) return '';
     const v = Math.abs(p.b[to(n)]) % 99, by = Math.abs(p.b[from(n)]); if (V[v] < 3 || K[1].slice(2, 4) === K[2].slice(2, 4) || K[3]?.slice(2, 4) === K[2].slice(2, 4) && V[by] >= V[v]) return ''; return `이어서 ${Coach.ro(p.san(n))} ${at(p, to(n))} 잡기`;
@@ -152,5 +170,5 @@ const Report = (() => {
     let c = null, ok = 0, done = null; L.forEach((g, i) => { done = null; if (c) { ok = count(g, c) ? 0 : ok + 1; if (ok >= 2) { done = c; c = null; } else if (L.slice(0, i + 1).reduce((a, x) => a + count(x, c), 0) < 2) { const z = pick(L.slice(0, i + 1)); if (z !== c) { c = z; ok = 0; } } } if (!c) { c = pick(L.slice(0, i + 1), done); ok = 0; } }); return { c, done, ok };
   }
   const good = g => g.cs && g.cs <= 9 ? `${g.cs}수 만에 캐슬링` : g.n >= 15 && !g.m.length && !g.sl ? '큰 실수 없는 판' : g.n >= 10 && !g.m.some(x => x.n <= 10) && !(g.sl?.n[0] <= 10) ? '실수 없는 오프닝' : g.seen > 1 && g.got === g.seen ? '상대 실수를 모두 활용' : '';
-  return { CAT, lines, tally, reply, follow, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, good, shine, slide };
+  return { CAT, lines, tally, why, reply, follow, fits, tier, hang, hard, KEEP, NEAR, scan, kind, count, focus, good, shine, slide };
 })();

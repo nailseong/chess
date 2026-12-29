@@ -729,13 +729,24 @@ const arrowsOn = side => { // 작은 판 위에 화살표를 그린다. 판의 �
 /* 수 하나를 이름으로: 비숍 교환, 나이트 잡기, 룩 체크 */
 const gist = (f, u) => { const p = new Pos(f), m = p.parse(u), a = Math.abs(p.b[from(m)]), c = Math.abs(p.b[to(m)]) % 7, s = p.san(m), t = p.t, back = c && p.attacked(to(m), -t); if (s.includes('#')) return '체크메이트'; if (s[0] === 'O') return '캐슬링'; if (promo(m)) return '프로모션'; return c ? back && PV[a] === PV[c] ? `${PN[c]} 교환` : `${PN[c]} 잡기` : s.includes('+') ? `${PN[a]} 체크` : `${PN[a]} 이동`; };
 const pts = (T, w) => T.ok && T.sum && !/[−+]\d+점/.test(w) ? `${T.sum > 0 ? '+' : '−'}${Math.abs(T.sum)}점` : '', join2 = (...L) => L.filter(Boolean).join(', ');
+/* 총평 카드의 두 줄. 내 수의 문제는 상대의 답이 하는 일로, 좋은 수는 하는 일이나 문제를 피하는 방법으로 짧게 말한다 */
+function cardWhy(x, p, R, good, w, gw) {
+  const plain = s => !s || /이동$/.test(s), short = s => s.replace(/\([^)]*[a-h][1-8][^)]*\)/g, ''); let no = R.bad || (good || x.c === 'plan' ? '' : short(w)), yes = '';
+  if (!no && x.l?.[1]) { // 뚜렷한 공격이 없으면: 잡을 기물이 달아났는지, 체크를 받는지, 아니면 급한 수를 놓친 것
+    const q = new Pos(x.f); q.make(q.parse(x.l[0])); const m = q.parse(x.l[1]), s = m && from(m), away = m && good && s === to(p.parse(x.b)) && p.b[s] === q.b[s], name = m && `${q.name(s)} ${PN[Math.abs(q.b[s])]}`, san = m && q.san(m);
+    no = away ? `상대 ${san}, 잡을 수 있던 ${name} 달아남` : san?.includes('+') ? `상대 ${san}, 체크` : '';
+  }
+  if (!no && x.c === 'plan') no = '당장 잃는 기물은 없지만 더 급한 수를 놓침';
+  const go = Report.follow(x.f, x.k); yes = join2(plain(gw) ? '' : short(gw), /이어서/.test(gw) ? '' : go) || R.keep; const y = p.san(p.parse(x.b)); if (yes.startsWith(y)) yes = yes.slice(y.length).replace(/^,? /, '');
+  return { no, yes };
+}
 /* 나쁜 수와 좋은 수를 나란히: 왜 나빴는지, 무엇이 더 좋았는지 */
 async function verdict(x, g) {
   if (!x.l) { const r = await Coach.rate(an, x.f, x.u, 400).catch(() => null); if (r) { Object.assign(x, Report.lines(r)); save(); } }
   const p = new Pos(x.f), b = p.parse(x.b), y = p.san(b), same = (x.y || '').match(/^같은 [^.]*더 좋았어요\.\s*(.*)$/), w = brief(same ? same[1] : x.y), good = !same && (x.c === 'miss' || /^기회를|더 좋았어요/.test(x.y || ''));
   const lead2 = /먼저 .+(뒤|그다음) /.test(x.y || ''), foe2 = lead2 && /^상대/.test(x.y), A = Report.tally(x.f, x.l || [x.u], foe2 ? 3 : 0), Z = Report.tally(x.f, x.k || [x.b], lead2 && !foe2 ? 2 : 0);
-  const h = Report.hang(p, g.side).filter(z => z !== from(p.parse(x.u))), bad = good ? '' : w, rp = x.c === 'plan' || good ? Report.reply(x.f, x.l, x.k) : '', A2 = A.sum < 0 ? pts(A, bad) : '', Z2 = Z.sum > 0 ? pts(Z, good ? w : '') : '', bw = tz(lean(Coach.phrase(p, b)) || Coach.phrase(p, b)), gw = good ? w.replace(/^더 좋은 수 \S+,? ?/, '') || bw : bw;
-  return { y, rp, bad: join2(bad || rp || (h.length && x.c === 'leave' ? `공격받는 ${Coach.KO[Math.abs(p.b[h[0]])]} 방치` : Report.CAT[x.c][1]), A2), good: join2(gw, x.c === 'plan' && !/이어서/.test(gw) ? Report.follow(x.f, x.k) : '', Z.end && !/체크메이트/.test(gw) ? '체크메이트' : Z2), pic: arrowsOn(g.side)(x.b, 'a3') + arrowsOn(g.side)(x.u, 'a1') };
+  const h = Report.hang(p, g.side).filter(z => z !== from(p.parse(x.u))), bad = good ? '' : w, R = Report.why(x.f, x.l, x.k), rp = x.c === 'plan' || good ? R.bad : '', A2 = A.sum < 0 ? pts(A, bad) : '', Z2 = Z.sum > 0 ? pts(Z, good ? w : '') : '', bw = tz(lean(Coach.phrase(p, b)) || Coach.phrase(p, b)), gw = good ? w.replace(/^더 좋은 수 \S+,? ?/, '') || bw : bw;
+  return { y, rp, ...cardWhy(x, p, R, good, w, gw), bad: join2(bad || rp || (h.length && x.c === 'leave' ? `공격받는 ${Coach.KO[Math.abs(p.b[h[0]])]} 방치` : Report.CAT[x.c][1]), A2), good: join2(gw, x.c === 'plan' && !/이어서/.test(gw) ? Report.follow(x.f, x.k) : '', Z.end && !/체크메이트/.test(gw) ? '체크메이트' : Z2), pic: arrowsOn(g.side)(x.b, 'a3') + arrowsOn(g.side)(x.u, 'a1') };
 }
 /* 'a4: 폰을 a4로 미는 수예요'처럼 수를 다시 읽기만 하는 문장은 뺀다 */
 const lean = y => y.replace(/(^|\. )(폰|나이트|비숍|룩|퀸|킹)(?:을|를) \S+?(으로|로) (미는|옮기는) 수예요\.\s*/, '$1').trim();
@@ -745,8 +756,8 @@ const accs = (t = Infinity) => [...arcs()].filter(x => x.t < t).sort((a, b) => a
 const diff = d => d ? `<em class="${d < 0 ? 'dn' : 'up'}">${d < 0 ? '−' : '+'}${Math.abs(d)}</em>` : '';
 /* 승률 그래프: 50% 점선, 단계 이름, 장면마다 점 */
 function curve(g, g0, Z, k) {
-  const n = Math.max(1, g.w.length - 1), X = i => (8 + i / n * 326).toFixed(1), Y = v => (74 - v / 100 * 68).toFixed(1), at = z => z.sl ? z.sl.b + 1 : z.x.i + 1, cur = Z[k], ph = g0 ? g0.fens.map(f => phaseOf(new Pos(f))) : [], q = v => { const i = ph.findIndex(x => x >= v); return i < 0 ? n : Math.min(n, i); }, A = [0, q(1), q(2), n], line = (a, b) => g.w.slice(a, b + 1).map((v, i) => `${X(a + i)} ${Y(v)}`).join('L');
-  return `<svg class="wv" viewBox="0 0 342 98" role="img" aria-label="승률 흐름, 마지막 ${g.w.at(-1)}%"><path class="ax" d="M0 40H342"/>${[1, 2].map(i => A[i] > 0 && A[i] < n ? `<path class="gx" d="M${X(A[i])} 6V76"/>` : '').join('')}${ph.length ? ['오프닝', '미들게임', '엔드게임'].map((t, i) => (A[i + 1] - A[i]) / n * 326 > 52 ? `<text x="${X((A[i] + A[i + 1]) / 2)}" y="95" text-anchor="middle">${t}</text>` : '').join('') : ''}<path class="l" d="M${line(0, n)}"/>${cur?.sl ? `<path class="l dn" d="M${line(cur.sl.a, Math.min(n, cur.sl.b + 1))}"/>` : ''}${Z.map((z, i) => { const p = Math.min(n, at(z)), c = `cx="${X(p)}" cy="${Y(g.w[p])}"`; return `<circle class="${z.ok ? 'ok' : 'no'}" ${c} r="${i === k ? 8 : 6}"/>${i === k ? `<circle class="hal" ${c} r="12.500"/>` : ''}`; }).join('')}</svg>`;
+  const n = Math.max(1, g.w.length - 1), X = i => (8 + i / n * 326).toFixed(1), Y = v => (56 - v / 100 * 50).toFixed(1), at = z => z.sl ? z.sl.b + 1 : z.x.i + 1, cur = Z[k], ph = g0 ? g0.fens.map(f => phaseOf(new Pos(f))) : [], q = v => { const i = ph.findIndex(x => x >= v); return i < 0 ? n : Math.min(n, i); }, A = [0, q(1), q(2), n], line = (a, b) => g.w.slice(a, b + 1).map((v, i) => `${X(a + i)} ${Y(v)}`).join('L');
+  return `<svg class="wv" viewBox="0 0 342 80" role="img" aria-label="승률 흐름, 마지막 ${g.w.at(-1)}%"><path class="ax" d="M0 31H342"/>${[1, 2].map(i => A[i] > 0 && A[i] < n ? `<path class="gx" d="M${X(A[i])} 4V58"/>` : '').join('')}${ph.length ? ['오프닝', '미들게임', '엔드게임'].map((t, i) => (A[i + 1] - A[i]) / n * 326 > 52 ? `<text x="${X((A[i] + A[i + 1]) / 2)}" y="77" text-anchor="middle">${t}</text>` : '').join('') : ''}<path class="l" d="M${line(0, n)}"/>${cur?.sl ? `<path class="l dn" d="M${line(cur.sl.a, Math.min(n, cur.sl.b + 1))}"/>` : ''}${Z.map((z, i) => { const p = Math.min(n, at(z)), c = `cx="${X(p)}" cy="${Y(g.w[p])}"`; return `<circle class="${z.ok ? 'ok' : 'no'}" ${c} r="${i === k ? 8 : 6}"/>${i === k ? `<circle class="hal" ${c} r="12.500"/>` : ''}`; }).join('')}</svg>`;
 }
 const RES = r => r === 1 ? '승리' : r === 0 ? '패배' : '무승부', close2 = `<button type="button" class="rt" data-close aria-label="닫기">${I(XI, 26)}</button>`;
 /* 총평: 판은 제자리에 두고 장면만 바꾼다. 실수와 잘한 수를 둔 순서로 보고, 마지막은 레이팅과 다음 대국에 집중할 것 하나 */
@@ -764,21 +775,24 @@ async function report(id, step = 1) {
   const L = [...L0.filter(x => x.id !== id && x.t < g.t), g], near8 = L.slice(-Report.NEAR), bad = [...g.m].sort((a, b) => (b.w[0] - b.w[1]) - (a.w[0] - a.w[1])).slice(0, 5), Z = [...bad.map(x => ({ x })), ...g.gd ? [{ x: g.gd, ok: 1 }] : [], ...g.sl ? [{ sl: g.sl }] : []].sort((a, b) => (a.sl ? a.sl.b : a.x.i) - (b.sl ? b.sl.b : b.x.i)), n = Z.length + 1;
   let k = Math.max(0, Math.min(n - 1, (+step || 1) - 1)), run = 0;
   const wr = (a, b) => b == null ? '' : `<span>승률 ${a == null ? '' : `${a}% → `}<b class="${a != null && b < a ? 'dn' : 'up'}">${b}%</b></span>`;
-  const card = async z => { // [판, 왼쪽 큰 글자, 오른쪽 큰 글자, 아래 글, 승률, 분석판에서 열 곳, 점수로 드러나지 않는 이유 한 줄]
+  const card = async z => { // [판, 왼쪽 큰 글자, 오른쪽 큰 글자, 아래 글, 승률, 분석판에서 열 곳, 이유 줄들]
     if (z.sl) return [mini(z.sl.f[1], g.side, { full: 1 }), `${z.sl.n[0]}~${z.sl.n[1]}수`, '서서히 하락', z.sl.m.length ? `${z.sl.m[0].n}수 좋은 수 ${z.sl.m[0].b}` : '', wr(...z.sl.w), z.sl.a];
     const x = z.x, name = `${x.n}수 ${x.san}`, num = (s, r) => (String(s).replace(/<[^>]+>/g, '').match(r) || [])[1];
     if (z.ok) {
       const p = new Pos(x.f), m = p.parse(x.u), T = Report.tally(x.f, x.l), ph = Coach.phrase(p, m), v = num(join2(ph, pts(T, ph)), /\+(\d+)점/), a = g.w[x.i - 1], b = g.w[x.i + 1] ?? x.w[0];
-      return [mini(x.f, g.side, { full: 1, svg: arrowsOn(g.side)(x.u, 'a3') }), name, x.san.includes('#') ? '체크메이트' : x.cp > 9000 ? `메이트 ${10000 - x.cp}수` : v ? `+${v}점` : gist(x.f, x.u), x.top ? '신의 한 수' : '잘한 수', wr(b > a ? a : null, b), x.i + 1];
+      return [mini(x.f, g.side, { full: 1, svg: arrowsOn(g.side)(x.u, 'a3') }), name, x.san.includes('#') ? '체크메이트' : x.cp > 9000 ? `메이트 ${10000 - x.cp}수` : v ? `+${v}점` : gist(x.f, x.u), x.top ? '신의 한 수' : '잘한 수', wr(b > a ? a : null, b), x.i + 1, [ph].map(z => tz(lean(z))).filter(z => z && !/이동$/.test(z)).map(z => ['up', '이유', z])];
     }
     const v = await verdict(x, g), s = num(v.bad, /−(\d+)점/) || x.c === 'miss' && num(v.good, /\+(\d+)점/);
-    return [mini(x.f, g.side, { full: 1, svg: v.pic }), name, s ? `−${s}점` : C[x.c][0], `좋은 수 ${v.y}`, wr(...x.w), x.i + 1, s ? '' : v.rp || x.c === 'plan' && Report.follow(x.f, x.k) || (/이동$/.test(v.good) ? '' : v.good)];
+    return [mini(x.f, g.side, { full: 1, svg: v.pic }), name, s ? `−${s}점` : C[x.c][0], s ? C[x.c][0] : '', wr(...x.w), x.i + 1, [v.no && ['dn', '문제', v.no], ['up', `좋은 수 ${v.y}`, v.yes]].filter(Boolean)];
   };
   const arrow2 = (d, off, y) => `<button type="button" class="rd${y ? ' y' : ''}" data-d="${d}" aria-label="${d < 0 ? '이전 장면' : '다음 장면'}"${off ? ' disabled' : ''}>${CH(24)}</button>`;
+  const cap = (z, a1, a2, s, w, y = []) => `<div class="cap2" aria-live="polite"><div><b>${a1}</b><em class="${z.ok ? 'up' : 'dn'}${/점$/.test(a2) ? '' : ' s'}">${a2}</em></div><p><span>${s}</span>${w}</p>${y.map(([c, t, x]) => `<p class="wy"><b class="${c}">${t}</b>${x || ''}</p>`).join('')}</div>`;
+  /* 장면마다 설명 길이가 달라도 판 크기는 같게: 가장 긴 설명에 맞춘다 */
+  const fitCap = async () => { const H = []; for (const z of Z) H.push(cap(z, ...(await card(z)).slice(1, 5), (await card(z))[6])); if (t !== tok) return; const d = document.createElement('div'); d.style.cssText = 'visibility:hidden;height:0;overflow:hidden'; d.innerHTML = H.join(''); E.append(d); E.style.setProperty('--cap', Math.max(70, ...[...d.children].map(x => x.offsetHeight)) + 'px'); d.remove(); };
   const show = async () => {
     const my = ++run, z = Z[k]; if (!z) { E.innerHTML = last(); return; } const [b, a1, a2, s, w, at, y] = await card(z); if (t !== tok || my !== run) return;
     const box = document.createElement(g0 ? 'a' : 'div'); box.className = 'bx'; if (g0) { box.href = `#past-${id}-${at}`; box.draggable = false; box.setAttribute('aria-label', '분석판'); } box.append(b);
-    E.replaceChildren(box); E.insertAdjacentHTML('beforeend', `<div class="cap2" aria-live="polite"><div><b>${a1}</b><em class="${z.ok ? 'up' : 'dn'}${/점$/.test(a2) ? '' : ' s'}">${a2}</em></div><p><span>${s}</span>${w}</p>${y ? `<p>${y}</p>` : ''}</div>${curve(g, g0, Z, k)}<div class="nx">${arrow2(-1, !k)}<span>${k + 1} / ${n}</span>${arrow2(1, false, 1)}</div>`);
+    E.replaceChildren(box); E.insertAdjacentHTML('beforeend', `${cap(z, a1, a2, s, w, y)}${curve(g, g0, Z, k)}<div class="nx">${arrow2(-1, !k)}<span>${k + 1} / ${n}</span>${arrow2(1, false, 1)}</div>`);
   };
   /* 집중할 것 하나: 시간패, 되풀이되는 실수, 이번 판의 가장 큰 실수 순서 */
   const c0 = Report.focus(L).c, late = g0?.y === 'time' && (g.r ?? g0.r) === 0, many = c => near8.filter(x => Report.count(x, c)).length, fc = c0 && C[c0][2] && Report.count(g, c0) ? c0 : bad.find(x => C[x.c][2])?.c || g.h.find(c => C[c]?.[2]);
@@ -794,7 +808,7 @@ async function report(id, step = 1) {
     if (v) { const r = v.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 342 - 8) / 326 * (g.w.length - 1), f = z => Math.abs((z.sl ? z.sl.b : z.x.i) + 1 - x); return to2(Z.indexOf([...Z].sort((a, b) => f(a) - f(b))[0])); }
     if (e.target.closest('[data-re]')) { buzz(); if (!own.length) return go('drill-' + dr); SC = own; SC.next = dr; go(`scene-${own[0].g}-${own[0].x.i}`); }
   };
-  return show();
+  return fitCap().catch(() => {}).then(() => t === tok && show());
 }
 function scene(gid, i) { // 내가 실수한 장면을 문제로 다시 푼다
   const f = [...(S.log || []), ...RP.values()].find(x => x.id === +gid), x = f?.m.find(x => x.i === +i); if (!x) return go('learn'); if (!SC.some(z => z.g === +gid && z.x.i === +i)) { SC = recent(); if (!SC.some(z => z.g === +gid && z.x.i === +i)) SC = scenes([f]); }

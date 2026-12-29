@@ -58,16 +58,19 @@ const Report = (() => {
   function why(f, L, K = []) {
     const none = { bad: '', keep: '' }; if (!L?.[1]) return none; const p0 = new Pos(f), me = p0.t, p = new Pos(f), m0 = p.parse(L[0]), took = V[Math.abs(p.b[to(m0)]) % 99] || 0; p.make(m0); const m = p.parse(L[1]); if (!m) return none;
     const cap = Math.abs(p.b[to(m)]) % 99, c = cap && at(p, to(m)), san = p.san(m), by = V[Math.abs(p.b[from(m)])], v = V[cap] || 0, back = L[1].slice(2, 4) === L[0].slice(2, 4), after = new Pos(p.fen()); p.make(m);
-    const net = v - (p.attacked(to(m), me) ? by : 0), lost = v > 1 && (back ? net - took : net) >= 1, h = hits(p, to(m)), pn = pins(p, to(m)), o = [];
+    const net = v - (p.attacked(to(m), me) ? by : 0), lost = v > 1 && (back ? net - took : net) >= 1, h = hits(p, to(m)), pn = pins(p, to(m)), o = [], z0 = K[0] && new Pos(f), n0 = z0 && (z0.make(z0.parse(K[0])), z0.parse(L[1]));
+    if (n0) z0.make(n0); const fresh = pn.filter(([x, y]) => !n0 || !pins(z0, to(n0)).some(q => q[0] === x && Math.abs(z0.b[q[1]]) === Math.abs(p.b[y]))); // 좋은 수였다면 없었을 핀
+    // 상대의 답을 되잡으면서 더 비싼 기물을 내주는지: 핀에 걸린 퀸을 룩과 바꾸는 경우 같은 것
+    const sq = L[1].slice(2, 4), mine = L[2]?.slice(2, 4) === sq && L[3]?.slice(2, 4) === sq ? Math.abs(p.b[p.sq(L[2].slice(0, 2))]) : 0, swap = mine && V[mine] - by - v >= 2 ? `${Coach.KO[mine]}${Coach.eul(Coach.KO[mine]).endsWith('을') ? '과' : '와'} ${Coach.KO[Math.abs(p.b[to(m)])]} 교환` : '';
     // 내가 움직이면서 지키던 것을 놓았는지: 상대의 답이 노리는 기물 가운데
     const aim = [...new Set([...(cap ? [to(m)] : []), ...h, ...pn.map(x => x[0])])], G = aim.filter(s => s !== to(m0) && Math.abs(p0.b[s]) > 1 && Math.sign(p0.b[s]) === me && guards(p0, s, me).has(from(m0)) && !guards(after, s, me).has(to(m0)));
     // 좋은 수를 두어도 똑같이 받는 공격이면 이유가 아니다
-    if (!lost && !G.length && K[0]) { const z = new Pos(f); z.make(z.parse(K[0])); const n = z.parse(L[1]); if (n) { z.make(n); const y = [...hits(z, to(n)), ...pins(z, to(n)).map(x => x[0])]; if (aim.every(x => y.includes(x))) return none; } }
+    if (!lost && !G.length && !fresh.length && !swap && K[0]) { const z = new Pos(f); z.make(z.parse(K[0])); const n = z.parse(L[1]); if (n) { z.make(n); const y = [...hits(z, to(n)), ...pins(z, to(n)).map(x => x[0])]; if (aim.every(x => y.includes(x))) return none; } }
     if (san.includes('#')) return { bad: `상대 ${san}, 체크메이트`, keep: '' };
     const big = h.some(x => Math.abs(p.b[x]) > 1), H = h.filter(x => !pn.some(y => y[0] === x));
     if (c && lost) o.push(`${c} 잡기`); if (H.length && (big || h.length > 1)) o.push(`${and(H.map(x => at(p, x)))} 공격`); if (pn.length && !lost) o.push(`${at(p, pn[0][0])}${Coach.eul(Coach.KO[Math.abs(p.b[pn[0][0]])]).slice(-1)} ${at(p, pn[0][1])}에 핀`);
-    if (!o.length) return none; const g = G[0] && `${at(p0, from(m0))}의 ${p0.name(G[0])} 방어 풀림`; let keep = '';
-    if (K[0]) { const z = new Pos(f), n = z.parse(K[0]), run = aim.includes(from(n)); z.make(n); const e = G.find(s => z.b[s] === p0.b[s] && guards(z, s, me).has(from(m0))); keep = e ? `${at(p0, e)} 방어 유지` : run ? `상대 ${san}의 공격을 미리 피하기` : ''; }
+    if (swap && !lost) o.push(swap); if (!o.length) return none; const g = G[0] && `${at(p0, from(m0))}의 ${p0.name(G[0])} 방어 풀림`; let keep = '';
+    if (K[0]) { const z = new Pos(f), n = z.parse(K[0]), run = aim.includes(from(n)); z.make(n); const e = G.find(s => z.b[s] === p0.b[s] && guards(z, s, me).has(from(m0))); keep = e ? `${at(p0, e)} 방어 유지` : run ? `상대 ${san}의 공격을 미리 피하기` : fresh.length && z.b[fresh[0][0]] === p.b[fresh[0][0]] ? `${at(p, fresh[0][0])}${Coach.iga(Coach.KO[Math.abs(p.b[fresh[0][0]])]).slice(-1)} 묶이지 않음` : ''; }
     return { bad: `상대 ${san}, ${p.inCheck() ? '체크, ' : ''}${o.join(', ')}${g ? `. ${g}` : ''}`, keep };
   }
   const reply = (f, L, K) => why(f, L, K).bad;

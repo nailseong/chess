@@ -737,7 +737,8 @@ function cardWhy(x, p, R, good, w, gw) {
     no = away ? `상대 ${san}, 잡을 수 있던 ${name} 달아남` : san?.includes('+') ? `상대 ${san}, 체크` : '';
   }
   if (!no && x.c === 'plan') no = '당장 잃는 기물은 없지만 더 급한 수를 놓침';
-  const go = Report.follow(x.f, x.k); yes = join2(plain(gw) ? '' : short(gw), /이어서/.test(gw) ? '' : go) || R.keep; const y = p.san(p.parse(x.b)); if (yes.startsWith(y)) yes = yes.slice(y.length).replace(/^,? /, '');
+  const go = Report.follow(x.f, x.k); yes = join2(plain(gw) ? '' : short(gw), /이어서/.test(gw) ? '' : go) || R.keep; if (R.keep && x.b.slice(2, 4) === x.u.slice(2, 4)) yes = R.keep; const y = p.san(p.parse(x.b)); // 같은 칸으로 가는 두 수면 무엇이 다른지를 말한다
+  if (yes.startsWith(y)) yes = yes.slice(y.length).replace(/^,? /, '');
   return { no, yes };
 }
 /* 나쁜 수와 좋은 수를 나란히: 왜 나빴는지, 무엇이 더 좋았는지 */

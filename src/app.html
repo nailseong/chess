@@ -6,12 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="체스"><meta name="theme-color" id="tc" content="#F0EFEB">
 <!--PWA-->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600&family=Instrument+Serif&family=Noto+Serif+KR:wght@600&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600&family=Instrument+Serif&display=swap" media="print" onload="this.media='all'">
 <style>
 /*STYLE*/
 </style>
 <script>
 try { const d = localStorage.getItem('pocket-chess-tint'); if (d === 'd' || d !== 'l' && matchMedia('(prefers-color-scheme:dark)').matches) { document.documentElement.dataset.t = 'dark'; document.getElementById('tc').content = '#26262A'; } } catch {}
+if (/^#?$/.test(location.hash)) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: document.documentElement.dataset.t ? 'home-dk.png' : 'home-lt.png' })); // 홈 그림은 코드를 다 받기 전에 먼저 부른다
 </script></head><body>
 <input type="checkbox" switch id="hx" tabindex="-1" aria-hidden="true">
 <main id="app">
@@ -405,6 +406,16 @@ function back() {
   const cur = location.hash.slice(1); while (TRAIL.at(-1)?.h === cur) TRAIL.pop(); const x = TRAIL.at(-1); if (!x) return go(backOf(cur)); if (x.n >= POS) return go(x.h);
   history.go(x.n - POS); setTimeout(() => { if (location.hash.slice(1) === cur) go(x.h); }, 400);
 }
+/* 화면에 다 들어가는 페이지는 밀리지 않는다. 손가락이 움직이기 시작할 때, 그 방향으로 넘길 것이 있는 곳에서만 스크롤을 둔다 */
+let tch = null; addEventListener('touchstart', e => { tch = e.touches[0]; }, { passive: true });
+addEventListener('touchmove', e => {
+  const t = e.touches[0], R = document.documentElement; if (!e.cancelable || e.touches.length > 1 || !tch || e.target.type === 'range') return;
+  const H = Math.abs(t.clientX - tch.clientX) > Math.abs(t.clientY - tch.clientY); let n = e.target;
+  for (; n && n !== document.body && n !== R; n = n.parentElement) { if (H ? n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX) : n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return; if (['mod', 'sheet', 'talk'].includes(n.id)) return e.preventDefault(); }
+  if (H || R.classList.contains('fix') || R.scrollHeight <= R.clientHeight + 1) e.preventDefault();
+}, { passive: false });
+/* 테두리는 키보드로 옮겨 다닐 때만 보인다 */
+addEventListener('keydown', e => { if (/^(Tab|Arrow)/.test(e.key)) document.documentElement.classList.add('kb'); }, true); addEventListener('pointerdown', () => document.documentElement.classList.remove('kb'), true);
 const lift = y => { if (!y) return; const h = location.hash, t0 = Date.now(); let off = false; for (const k of ['pointerdown', 'wheel']) addEventListener(k, () => off = true, { once: true, passive: true }); const f = () => { if (off || location.hash !== h || Date.now() - t0 > 3000) return; if (document.documentElement.scrollHeight >= y + innerHeight) return scrollTo(0, y); setTimeout(f, 60); }; f(); }; // 내용이 늦게 채워지는 화면은 길이가 찰 때까지 기다린다
 addEventListener('click', () => seenY = scrollY, true);
 const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
@@ -1068,7 +1079,10 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => S);
 addEventListener('visibilitychange', () => { if (!document.hidden) { if (me || shared) sync().then(() => arcSync()); duPoll(); } else if (sendT && shared) { clearTimeout(sendT); sendT = 0; send().catch(() => {}); } });
 for (const k of ['focus', 'online', 'pageshow']) addEventListener(k, () => { if ((me || shared) && !document.hidden) sync(); });
 /* ---------- 앱으로 설치 ---------- */
-const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1; let ask2 = null;
+const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+/* 아이폰에 설치한 앱은 화면 높이를 상태 표시줄만큼 짧게 알려 줄 때가 있다. 그때는 아래에 이미 빈 자리가 있으니 홈 막대 여백을 또 두지 않는다 */
+if (alone && ios) { const low = () => { const d = document.createElement('i'); d.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)'; document.body.append(d); const top = d.offsetHeight, up = innerWidth < innerHeight; d.remove(); document.documentElement.style.setProperty('--sb', up && top > 0 && screen.height - document.documentElement.clientHeight >= top - 1 ? '0px' : 'env(safe-area-inset-bottom,0px)'); }; low(); addEventListener('resize', low); }
+ let ask2 = null;
 if (!plain && isSecureContext && navigator.serviceWorker) {
   // 첫 화면이 다 뜬 뒤에 등록한다. 엔진 파일(1.8MB)을 받느라 첫 화면이 밀리지 않게
   const reg = () => setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 1500); document.readyState === 'complete' ? reg() : addEventListener('load', reg);

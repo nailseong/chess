@@ -21,16 +21,17 @@ const D={openings:L.openings,groups:RP.groups,lines:RP.lines.map(({my,...o})=>({
 const NN=require('./noun.js');Object.assign(D,NN.deep({openings:D.openings,groups:D.groups,lines:D.lines,endgames:D.endgames,basics:[...B],theme:B.theme}));
 for(const x of D.endgames)x.tip=NN.bold(x.tip);for(const x of D.basics)if(x.note)x.note[1]=NN.bold(x.note[1]);const TREE=require('./tree.js').trim().split('\n').map(l=>l[0]==='>'?l:l.split('|').map((x,i)=>i===2?' '+NN.noun(x.trim()):x).join('|')).join('\n');
 if(NN.odd.size||NN.unused().length)throw Error('noun.js: '+[...NN.odd,...NN.unused()].join(' / '));
+// 입체 기물은 고른 사람만 받도록 web/p3/에 파일로 둔다. art.json에는 그 주소만 있다
 const js='const ARTS = '+fs.readFileSync(__dirname+'/data/art.json','utf8').replace(/,/g,(m,i,t)=>t[i+1]==='"'?',\n':m)+';\nconst D = {\n'+Object.entries(D).map(([k,a])=>Array.isArray(a)?`${k}: [\n${a.map(x=>JSON.stringify(x)).join(',\n')}\n]`:`${k}: ${JSON.stringify(a)}`).join(',\n')+'\n};';
-// 모양은 style.css에 두고, 홈 그림과 숫자 글꼴은 그 안에 데이터로 넣는다
+// 모양은 style.css에 두고, 숫자 글꼴은 그 안에 데이터로 넣는다. 홈 그림은 web/에 따로 두어 지금 화면(밝음, 어두움)의 것만 받는다
 const uri=(f,t)=>`data:${t};base64,`+fs.readFileSync(__dirname+'/data/'+f).toString('base64');
-const css=fs.readFileSync(__dirname+'/style.css','utf8').replace('/*NUM500*/',()=>uri('num-500.woff2','font/woff2')).replace('/*NUM600*/',()=>uri('num-600.woff2','font/woff2')).replace('/*ARTLT*/',()=>uri('home-lt.webp','image/webp')).replace('/*ARTDK*/',()=>uri('home-dk.webp','image/webp'));
+const css=fs.readFileSync(__dirname+'/style.css','utf8').replace('/*NUM500*/',()=>uri('num-500.woff2','font/woff2')).replace('/*NUM600*/',()=>uri('num-600.woff2','font/woff2'));
 const h=fs.readFileSync(__dirname+'/app.html','utf8').replace('/*STYLE*/',()=>css).replace('/*ENGINE*/',()=>fs.readFileSync(__dirname+'/engine.js','utf8')).replace('/*POWER*/',()=>fs.readFileSync(__dirname+'/power.js','utf8')).replace('/*TREE*/',()=>TREE).replace('/*STUDY*/',()=>fs.readFileSync(__dirname+'/study.js','utf8')).replace('/*MORE*/',()=>fs.readFileSync(__dirname+'/more.js','utf8').replace('/*BOOK*/',()=>fs.readFileSync(__dirname+'/data/book.txt','utf8'))).replace('/*COACH*/',()=>fs.readFileSync(__dirname+'/coach.js','utf8')+'\n'+fs.readFileSync(__dirname+'/report.js','utf8')).replace('/*DATA*/',()=>js);
 // 주석과 빈칸을 빼서 받는 양을 줄인다(npm i 한 번 필요). esbuild가 없으면 그대로 내보낸다
 let small=x=>x;try{const E=require('esbuild'),t=(s,loader)=>E.transformSync(s,{loader,minify:true,charset:'utf8',legalComments:'none',target:'es2022'}).code.trim();
  small=x=>x.replace(/(<style>)([\s\S]*?)(<\/style>)/g,(_,a,b,c)=>a+t(b,'css')+c).replace(/(<script[^>]*>)([\s\S]*?)(<\/script>)/g,(_,a,b,c)=>a+t(b,'js')+c)}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;console.log('esbuild 없음: 줄이지 않음')}
 const api=/https:\/\/[^'\/]+/.exec(/const API = .*/.exec(h)[0])[0];
-fs.writeFileSync(__dirname+'/../web/index.html',small(h).replace('<!--PWA-->',`<link rel="preconnect" href="${api}" crossorigin>`+'<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">'));console.log(h.length);
+fs.writeFileSync(__dirname+'/../web/index.html',small(h).replace('<!--PWA-->',`<link rel="preconnect" href="${api}" crossorigin>`+'<link rel="manifest" href="app.webmanifest"><link rel="icon" type="image/png" href="knight-192.png"><link rel="apple-touch-icon" href="knight-180.png">'));console.log(h.length);
 
 // 문법이 깨진 화면은 내보내지 않는다
 for (const m of fs.readFileSync(__dirname+'/../web/index.html','utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) new Function(m[1]);

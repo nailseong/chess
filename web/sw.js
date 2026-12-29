@@ -1,7 +1,8 @@
 /* 앱처럼 빨리 열리고, 인터넷이 없어도 열리게 한다. 저장해 둔 화면으로 바로 열고, 새 버전은 뒤에서 받아 둔다 */
-const C = 'chess-6', HEAVY = ['sf.js', 'sf.wasm'], FIXED = ['icon-180.png', 'icon-512.png', 'app.webmanifest'];
+const C = 'chess-7', HEAVY = ['sf.js', 'sf.wasm'], FIXED = ['knight-180.png', 'knight-192.png', 'knight-512.png', 'badge.png', 'app.webmanifest', 'home-lt.png', 'home-dk.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil((async () => {
   const c = await caches.open(C); await c.addAll(['./', ...FIXED]);
+  for (const w of 'wb') for (const t of '123456') { const f = `p3/${w}${t}.png`, old = await caches.match(f); if (old) await c.put(f, old); } // 입체 기물은 쓰던 사람 것만 옮긴다
   for (const f of HEAVY) { const old = await caches.match(f); old ? await c.put(f, old) : await c.add(f); } // 엔진은 바뀌지 않았으면 다시 받지 않는다. 바꿀 때는 파일 이름을 바꾼다
 })()); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('chess-') && x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
@@ -23,7 +24,7 @@ self.addEventListener('fetch', e => {
 /* 푸시 알림. 아이폰은 받을 때마다 꼭 하나를 띄워야 한다. 같은 판의 알림은 새것으로 바뀐다 */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch {}
-  e.waitUntil(Promise.all([registration.showNotification(d.title || '체스', { body: d.body || '확인해 주세요.', tag: d.tag || 'chess', renotify: true, icon: 'icon-512.png', badge: 'icon-180.png', data: { url: /^#[a-z0-9-]*$/.test(d.url || '') ? d.url : '' } }), navigator.setAppBadge?.(1)?.catch?.(() => {})]));
+  e.waitUntil(Promise.all([registration.showNotification(d.title || '체스', { body: d.body || '확인해 주세요.', tag: d.tag || 'chess', renotify: true, icon: 'knight-512.png', badge: 'badge.png', data: { url: /^#[a-z0-9-]*$/.test(d.url || '') ? d.url : '' } }), navigator.setAppBadge?.(1)?.catch?.(() => {})]));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const u = e.notification.data?.url || '';

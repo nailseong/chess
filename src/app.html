@@ -406,6 +406,8 @@ function back() {
   const cur = location.hash.slice(1); while (TRAIL.at(-1)?.h === cur) TRAIL.pop(); const x = TRAIL.at(-1); if (!x) return go(backOf(cur)); if (x.n >= POS) return go(x.h);
   history.go(x.n - POS); setTimeout(() => { if (location.hash.slice(1) === cur) go(x.h); }, 400);
 }
+const ofDuel = () => gameOf(+location.hash.split('-')[1])?.mode === 'pvp';
+const exitR = () => { while (/^report/.test(TRAIL.at(-1)?.h)) TRAIL.pop(); TRAIL.length ? back() : go(ofDuel() ? 'duel' : ''); }; // 총평 닫기: 몇 번째 장이든 총평에 들어오기 전 화면으로
 /* 화면에 다 들어가는 페이지는 밀리지 않는다. 손가락이 움직이기 시작할 때, 그 방향으로 넘길 것이 있는 곳에서만 스크롤을 둔다 */
 let tch = null; addEventListener('touchstart', e => { tch = e.touches[0]; }, { passive: true });
 addEventListener('touchmove', e => {
@@ -793,7 +795,7 @@ function examples(E, L, X) {
 const RES = r => r === 1 ? '승리' : r === 0 ? '패배' : '무승부', close2 = `<button type="button" class="rt" data-close aria-label="닫기">${I(XI, 26)}</button>`;
 /* 총평은 세 화면: 결과, 고칠 점, 잘한 수. 고칠 점이 없으면 두 화면 */
 async function report(id, step = 1) {
-  const t = tok, L0 = S.log || []; id = id || L0.at(-1)?.id || S.game?.id; const E = $('list'), g0 = gameOf(id), g = [...L0, ...RP.values()].find(x => x.id === id && (!g0 || x.len === g0.ucis.length)), ana = g0 ? li('분석판', `${Math.ceil(g0.ucis.length / 2)}수`, `#past-${id}`) : ''; E.className = 'pg';
+  const t = tok, L0 = S.log || []; id = id || L0.at(-1)?.id || S.game?.id; const E = $('list'), g0 = gameOf(id), g = [...L0, ...RP.values()].find(x => x.id === id && (!g0 || x.len === g0.ucis.length)), ana = g0 ? li('분석판', `${Math.ceil(g0.ucis.length / 2)}수`, `#past-${id}`) : ''; E.className = 'pg rv'; $('cnt').innerHTML = close2;
   const oppo = g0 ? `${esc(g0.opp?.n || LV[g0.lvl]?.[0] || '컴퓨터')}${g0.opp?.r ? ` ${g0.opp.r}` : ''}, ${Math.ceil(g0.ucis.length / 2)}수${WHY[g0.y] ? ` ${WHY[g0.y]}` : ''}` : '';
   if (!g) {
     head('총평'); if (!g0) { E.innerHTML = '<p class="none">총평 없음</p>'; return; }
@@ -807,22 +809,22 @@ async function report(id, step = 1) {
   E.onclick = e => { if (e.target.closest('[data-play]')) openMatch(); const a = e.target.closest('a[href^="#scene"]'); if (a) { SC = a.closest('#ex') ? scenes(L.slice(-Report.NEAR), c) : scenes([g]); } };
   const good3 = !two && step === 2 || step === 3; dots(Math.min(step, n), n); $('back').hidden = step < 2;
   if (step < 2) {
-    head(res, '', 'xl'); $('cnt').innerHTML = close2; const ac = g.ac && Object.values(g.ac).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]), e = g0?.elo || arcs().find(x => x.id === id)?.e, tile = (v, m) => `<div>${nu(v, 33)}<span class="sm">${m}</span></div>`, T = timeOf(g, g0);
+    head(res, '', 'xl'); const ac = g.ac && Object.values(g.ac).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]), e = g0?.elo || arcs().find(x => x.id === id)?.e, tile = (v, m) => `<div>${nu(v, 33)}<span class="sm">${m}</span></div>`, T = timeOf(g, g0);
     E.innerHTML = `<p class="dm">${oppo}</p>${e ? `<p class="r2 e2">${nu(e[0], 36, 'dm R')}<span class="dm">→</span>${nu(e[1], 54, 'R')}</p>` : '<div class="gap"></div>'}<p class="sm">승률</p>${curve(g)}<div class="st">${ac ? tile(Math.round(ac[0] / Math.max(1, ac[1])) + '%', '정확도') : ''}${tile(g.m.length, '실수')}${tile(g.seen ? `${g.got}/${g.seen}` : '-', '찾은 기회')}</div><div id="bkr"></div>${T ? li('시간', T.sum) : ''}${ana}<div class="end">${bt(two ? '고칠 점' : '잘한 수', `#report-${g.id}-2`)}</div>`; scrub(g, g0);
     const opening = k => { if (t !== tok || !$('bkr')) return; const nm = g0 && bookName(g0.ucis)?.name, z = g0 && nearLine(g0.ucis, g0.side); $('bkr').innerHTML = nm || k ? li(nm || '오프닝', k ? k.end ? `${k.n}수까지 이론` : `${k.n}수 ${k.me ? '' : '상대 '}${k.san}부터 이탈${k.me && k.b ? `, 이론 ${k.b}` : ''}` : '오프닝', z ? `#opening-${z.id}` : '') : ''; };
     if (g.bk !== undefined || !g0) opening(g.bk); else { opening(null); bookOut(g0).then(k => { g.bk = k; save(); opening(k); }).catch(() => {}); } return;
   }
   if (good3) {
-    const x = g.gd, k = DFIT[c], ok = Report.good(g), end = `<div class="end">${bt('관련 퍼즐', k ? '#drill-' + k : '#drill-mix')}${bt('다음 대국', next, 'o')}</div>`, extra = (ok ? li('잘한 점', ok) : '') + (now.done === was && was ? li('해결', `${C[was][0]}, 두 판 연속 없음`) : '');
+    const x = g.gd, k = DFIT[c], ok = Report.good(g), end = `<div class="end">${bt('관련 퍼즐', k ? '#drill-' + k : '#drill-mix', 'o')}${bt('다음 대국', next)}</div>`, extra = (ok ? li('잘한 점', ok) : '') + (now.done === was && was ? li('해결', `${C[was][0]}, 두 판 연속 없음`) : '');
     if (!x) { head('잘한 수'); E.innerHTML = (extra || '<p class="none">두드러진 수 없음</p>') + end; return; }
     const p = new Pos(x.f), m = p.parse(x.u), T = Report.tally(x.f, x.l), h = x.dg ? Report.hang(p, g.side) : [], q = new Pos(x.f); q.make(m); const left = h.length && q.end() !== 'mate' ? Report.hang(q, g.side) : [], ph = Coach.phrase(p, m), w = tz(lean(ph) || ph), gain = x.cp <= 9000 && T.ok && T.sum > 0 ? pts(T, w) : '';
     head(gist(x.f, x.u), x.top ? '신의 한 수' : '잘한 수'); E.replaceChildren(mini(x.f, g.side, { full: 1, svg: arrowsOn(g.side)(x.u, 'a3') }));
     E.insertAdjacentHTML('beforeend', `<div class="why">${tx(join2(w, gain, x.cp > 9000 && q.end() !== 'mate' ? `${10000 - x.cp}수 안에 체크메이트` : '', x.give && x.cp <= 9000 ? '대가가 있는 희생' : '', h.length && !left.length && !/방어|피하기/.test(w) ? `공격받던 ${Coach.KO[Math.abs(p.b[h[0]])]} 방어` : ''))}${rw(`${x.n}수  ${x.san}`, `승률 ${x.w[0]}%`)}${x.w[0] - x.w[1] >= 5 ? li(`다음으로 좋은 수  ${p.san(p.parse(x.s))}`, `승률 ${x.w[1]}%`) : ''}${extra}</div>${end}`); return;
   }
-  const one = c && scenes(L.slice(-Report.NEAR), c), hab = one?.[0], EX = c === 'castle' || c === 'dev' ? [...L.slice(-Report.NEAR)].reverse().filter(x => x.h.includes(c)).map(x => { const z = gameOf(x.id), h = z && habitAt(z, c); return h && { g: x.id, h }; }).filter(Boolean).slice(0, 3) : (one || []).filter(z => z.x !== dec).slice(0, 3), more = g.m.filter(x => Report.fits(g, x) && x !== dec && x !== hab?.x).sort((a, b) => b.d - a.d).slice(0, 3), N = L.slice(-6), T = timeOf(g, g0), btns = `<div class="end">${dec ? bt('다시 두기', `#scene-${g.id}-${dec.i}`) : ''}${bt('잘한 수', `#report-${g.id}-3`, dec ? 'o' : '')}</div>`;
+  const one = c && scenes(L.slice(-Report.NEAR), c), hab = one?.[0], EX = c === 'castle' || c === 'dev' ? [...L.slice(-Report.NEAR)].reverse().filter(x => x.h.includes(c)).map(x => { const z = gameOf(x.id), h = z && habitAt(z, c); return h && { g: x.id, h }; }).filter(Boolean).slice(0, 3) : (one || []).filter(z => z.x !== dec).slice(0, 3), more = g.m.filter(x => Report.fits(g, x) && x !== dec && x !== hab?.x).sort((a, b) => b.d - a.d).slice(0, 3), N = L.slice(-6), T = timeOf(g, g0);
   head(dec ? C[dec.c][0] : g.sl ? '서서히 하락' : C[c][0], '고칠 점'); E.innerHTML = '';
-  if (dec) { const v = await verdict(dec, g); if (t !== tok) return; E.append(mini(dec.f, g.side, { full: 1, svg: v.pic })); E.insertAdjacentHTML('beforeend', `<div class="why">${pairOf(dec, v, 1)}</div>`); }
-  if (g.sl && !dec) E.append(sliding(g.sl, g, g0)); E.insertAdjacentHTML('beforeend', btns); if (g.sl && dec) E.append(sliding(g.sl, g, g0));
+  if (dec) { const v = await verdict(dec, g); if (t !== tok) return; E.append(mini(dec.f, g.side, { full: 1, svg: v.pic })); E.insertAdjacentHTML('beforeend', `<div class="why">${pairOf(dec, v, 1)}</div><div class="gap">${bt('다시 두기', `#scene-${g.id}-${dec.i}`, 'o')}</div>`); }
+  if (g.sl) E.append(sliding(g.sl, g, g0));
   if (c) {
     const bars = N.length > 1 ? `<div class="tr" role="img" aria-label="최근 ${N.length}판에서 나온 횟수 ${N.map(x => Report.count(x, c)).join(', ')}">${N.map((x, i) => { const v = Report.count(x, c); return `<div class="${i === N.length - 1 ? 'on' : ''}"><em>${v || ''}</em><i style="height:${v ? 10 + Math.min(v, 4) * 9 : 4}px" class="${v ? '' : 'z'}"></i><span>${i === N.length - 1 ? '이번' : `${N.length - 1 - i}판 전`}</span></div>`; }).join('')}</div>` : '';
     E.insertAdjacentHTML('beforeend', `<div class="sec"><h2>반복되는 실수</h2><p>${C[c][0]}. ${C[c][1]}</p>${bars}${C[c][2] ? li('다음 대국', C[c][2], '', '', 'wr') : ''}${DFIT[c] ? li(`${DK[DFIT[c]][1]} 퍼즐`, '', `#drill-${DFIT[c]}`) : ''}<div id="ex"></div></div>`);
@@ -830,6 +832,7 @@ async function report(id, step = 1) {
   }
   if (T?.fix) E.insertAdjacentHTML('beforeend', `<div class="sec"><h2>시간</h2>${li(T.fix)}${T.left ? li('남은 시간', T.left) : ''}</div>`);
   if (more.length) E.insertAdjacentHTML('beforeend', `<div class="sec"><h2>다른 실수</h2>${more.map(x => li(`${x.n}수  ${x.san}`, C[x.c][0], `#scene-${g.id}-${x.i}`)).join('')}</div>`);
+  E.insertAdjacentHTML('beforeend', `<div class="end">${bt('잘한 수', `#report-${g.id}-3`)}</div>`);
 }
 function scene(gid, i) { // 내가 실수한 장면을 문제로 다시 푼다
   const f = [...(S.log || []), ...RP.values()].find(x => x.id === +gid), x = f?.m.find(x => x.i === +i); if (!x) return go('learn'); if (!SC.some(z => z.g === +gid && z.x.i === +i)) { SC = recent(); if (!SC.some(z => z.g === +gid && z.x.i === +i)) SC = scenes([f]); }
@@ -1024,7 +1027,7 @@ function route() {
   const h = location.hash.slice(1), [a, b, c3] = h.split('-'), tr = TR.find(t => t[0] === a), i = Math.max(0, Math.min((tr ? tr[5]().length : 1) - 1, (+b || 1) - 1));
   const home = !tr && !['learn', 'game', 'asked', 'lab', 'report', 'scene', 'match', 'me', 'duel', 'past'].includes(a), set1 = h === 'me-set', list = !set1 && (tr ? !b || a === 'drill' && b !== 'mix' && !c3 : ['learn', 'asked', 'report', 'match', 'me'].includes(a) || a === 'game' && b !== 'play' || a === 'duel' && !+b), app = $('app').classList, M = S.game?.mode === 'match', play = h === 'game-play', duo = a === 'duel' && !!+b;
   tok++; cur = tr || null; shut(); app.toggle('home', home); app.toggle('play', play || a === 'lab' || duo); app.toggle('mt', play && M || duo); app.toggle('duel', duo); app.toggle('free', play && !M); app.toggle('lab', a === 'lab');
-  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('prof').hidden = !set1; $('work').hidden = list || home || set1; $('tab').hidden = !(home || set1 || play && M || a === 'duel' || list && !['report', 'match'].includes(a)); $('dots').hidden = true; $('pop').classList.remove('on'); document.documentElement.classList.remove('fix'); setTimeout(fit); tabs(home ? '' : tr ? 'learn' : ['game', 'asked'].includes(a) ? 'play' : a); delete $('list').dataset.s; $('list').className = ''; $('cnt').textContent = ''; head(''); about(); sheet(false); talk(false);
+  $('top').hidden = home; $('home').hidden = !home; $('list').hidden = !list; $('prof').hidden = !set1; $('work').hidden = list || home || set1; $('tab').hidden = !(home || set1 || play && M || a === 'duel' || list && a !== 'match'); $('dots').hidden = true; $('pop').classList.remove('on'); document.documentElement.classList.remove('fix'); setTimeout(fit); tabs(home ? '' : tr ? 'learn' : ['game', 'asked'].includes(a) ? 'play' : a === 'report' ? (TRAIL.find(x => /^(me|duel|learn)/.test(x.h))?.h.split('-')[0] || (ofDuel() ? 'duel' : 'play')) : a); delete $('list').dataset.s; $('list').className = ''; $('cnt').textContent = ''; head(''); about(); sheet(false); talk(false);
   $('wb').hidden = $('foe').hidden = $('mvs').hidden = $('cap').hidden = true; $('mvs').dataset.k = ''; $('work').className = h === 'opening-map' ? 'map' : ''; $('say').onclick = $('foe').onclick = null; $('say').innerHTML = $('foe').innerHTML = $('acts').innerHTML = ''; // 앞 화면의 글이 남지 않게
   if (list || set1) head(set1 ? '설정' : tr ? tr[2] : { asked: '지난 질문', report: '총평', match: '상대 찾기', duel: b === 'new' ? '새 초대' : '친선전', me: b === 'people' ? '이용자' : '프로필', learn: '학습' }[a] || '연습 게임');
   $('back').hidden = ROOT.test(h) || home; scrollTo(0, 0);
@@ -1070,7 +1073,7 @@ $('list').addEventListener('click', e => {
 });
 /* 지나온 길이 없을 때(알림이나 주소로 바로 열었을 때)만 쓰는 윗 화면 */
 const backOf = h => { const [a, b, c] = h.split('-'); if (a === 'scene') return 'learn'; if (a === 'report') return +c > 2 ? `report-${b}-2` : +c === 2 ? `report-${b}` : ''; if (a === 'lab') return S.lab?.past ? 'report-' + S.lab.past : S.lab?.t?.k.length && S.game && !S.game.over && S.game.mode !== 'match' ? 'game-play' : 'game'; if (a === 'asked') return 'game'; if (h === 'me-people') return 'me-set'; if (h === 'me-set') return 'me'; if (a === 'tactics') return b ? a : 'drill'; if (a === 'duel') return b ? a : ''; if (a === 'drill') return c ? 'drill-' + b : b ? a : 'learn'; if (TR.some(t => t[0] === a)) return b ? a : 'learn'; return ''; };
-$('back').onclick = () => { buzz(); back(); }; $('cnt').addEventListener('click', e => { if (e.target.closest('[data-close]')) { buzz(); back(); } });
+$('back').onclick = () => { buzz(); back(); }; $('cnt').addEventListener('click', e => { if (e.target.closest('[data-close]')) { buzz(); exitR(); } });
 for (const o of D.openings) { const p = new Pos(START); o.uci = o.line.split(' ').map(s => { const m = p.parse(s), u = p.uci(m); p.make(m); return u; }); }
 addEventListener('hashchange', e => { const y = trail(new URL(e.oldURL).hash.slice(1), location.hash.slice(1)); route(); lift(y); });
 /*MORE*/

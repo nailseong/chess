@@ -83,6 +83,9 @@ const day = t => { const d = new Date(t), n = new Date(); return d.toDateString(
 const rowOf = x => { const e = x.e, d = e ? e[1] - e[0] : 0; return `<a class="li" href="#report-${x.id}"><span class="rs ${x.r === 1 ? 'w' : ''}">${x.r === 1 ? '승' : x.r === 0 ? '패' : '무'}</span><b>${esc(x.o[0])}${x.o[1] ? ` <small>${x.o[1]}</small>` : ''}</b><span>${e ? `${d < 0 ? '−' : '+'}${Math.abs(d)}` : x.m === 'pvp' ? '친구' : '연습'}</span>${CH()}</a>`; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let meF = 'all';
+/* 자주 둔 오프닝: 막대 길이는 판 수, 칸은 승, 무, 패 */
+const QM = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.7.400-1.100.900-1.100 1.600v.2M12 16.600v.1';
+const opbar = (n, R, max) => { const t = R[0] + R[1] + R[2], q = Math.round((R[0] + R[1] / 2) / t * 100); return `<div class="opb" role="img" aria-label="${n}, ${t}판, ${R[0]}승 ${R[1]}무 ${R[2]}패, 승률 ${q}%"><b>${n}</b><span class="dm">승률 ${q}%</span><div><u style="width:${(t / max * 84).toFixed(1)}%">${R.map((v, i) => v ? `<i class="${'wdl'[i]}" style="flex:${v}"></i>` : '').join('')}</u><em>${t}판</em></div></div>`; };
 const recs = (n, w, d, l) => { const t = w + d + l, q = t ? Math.round((w + d / 2) / t * 100) : 0; return `<div class="rec"><b>${n}</b><span class="dm">${w}승 ${d}무 ${l}패</span>${nu(q + '%', 24)}<div class="br1" role="img" aria-label="승률 ${q}%"><i style="width:${q}%"></i></div></div>`; };
 function mePage(sub) {
   const A = [...arcs()].reverse(), E = $('list'), m = S.elo; E.className = 'tb';
@@ -93,7 +96,7 @@ function mePage(sub) {
   }
   const tab = sub === 'skill' || sub === 'games' ? sub : ''; $('cnt').innerHTML = `<a class="rt" href="#me-set" aria-label="설정">${I('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5', 26)}</a>`; tabs('me');
   const top = `<div class="sg t" role="tablist">${[['', '기록'], ['skill', '실력'], ['games', '대국']].map(([k, n]) => `<button type="button" role="tab" data-t="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>`;
-  E.onclick = e => { const b = e.target.closest('[data-t]'), f = e.target.closest('[data-f]'); if (b) { buzz(); swap('#me' + (b.dataset.t ? '-' + b.dataset.t : '')); route(); } if (f) { buzz(); meF = f.dataset.f; mePage('games'); } };
+  E.onclick = e => { const b = e.target.closest('button[data-t]'), f = e.target.closest('[data-f]'); if (b) { buzz(); swap('#me' + (b.dataset.t ? '-' + b.dataset.t : '')); route(); } if (f) { buzz(); meF = f.dataset.f; mePage('games'); } if (e.target.closest('[data-ax]')) { buzz(); modal('항목', `<div class="axs">${AX.map(x => li(x[0], x[1])).join('')}</div>`); } }; // html에도 data-t(화면 색)가 있어서 단추만 고른다
   const of = L => [1, .5, 0].map(r => L.filter(x => x.r === r).length);
   if (tab === 'games') {
     const F = { all: ['전체', () => 1], match: ['레이팅', x => x.m === 'match'], pvp: ['친구', x => x.m === 'pvp'], free: ['연습', x => x.m === 'free'], lost: ['패배', x => x.r === 0] }, L = A.filter(F[meF][1]);
@@ -101,8 +104,8 @@ function mePage(sub) {
   }
   if (tab === 'skill') {
     const done = A.filter(x => x.a?.ac), P6 = past6(done), op = {}; for (const x of A) if (x.b) (op[x.b.split(', ')[0]] ||= []).push(x); const ops = Object.entries(op).sort((a, b) => b[1].length - a[1].length).slice(0, 5), old6 = P6.length > 1 ? AX.map((_, i) => P6.find(p => p.v[i] != null)?.v[i] ?? null) : null;
-    E.innerHTML = top + (done.length >= 3 ? `<div id="rdr" class="gap"></div><p class="sm" id="rdt"></p>${P6.length > 1 ? `<input id="sl" type="range" min="0" max="${P6.length - 1}" value="${P6.length - 1}" aria-label="날짜">` : ''}` : `<p class="none">총평 3판부터 표시, 현재 ${done.length}판</p>`)
-      + (ops.length ? `<div class="sc2"><p class="sm">자주 둔 오프닝</p><p class="sm">승률</p></div><div class="ops">${ops.map(([n, L]) => { const [w, d] = of(L); return `<div class="li"><b>${n}</b><span>${L.length}판</span>${nu(Math.round((w + d / 2) / L.length * 100) + '%', 22)}</div>`; }).join('')}</div>` : '') + (done.length >= 3 ? `<div class="sc2"><p class="sm">항목</p></div>${AX.map(x => li(x[0], x[1])).join('')}` : '');
+    E.innerHTML = top + (done.length >= 3 ? `<div class="rdw"><button type="button" class="rt" data-ax aria-label="항목 설명">${I(QM, 24)}</button><div id="rdr" class="gap"></div></div><p class="sm" id="rdt"></p>${P6.length > 1 ? `<input id="sl" type="range" min="0" max="${P6.length - 1}" value="${P6.length - 1}" aria-label="날짜">` : ''}` : `<p class="none">총평 3판부터 표시, 현재 ${done.length}판</p>`)
+      + (ops.length ? `<div class="sc2"><p class="sm">자주 둔 오프닝</p><p class="sm lgd"><i class="w"></i>승<i class="d"></i>무<i class="l"></i>패</p></div>${ops.map(([n, L]) => opbar(n, of(L), ops[0][1].length)).join('')}` : '');
     const show6 = k => { const p = P6[k]; if (!p || !$('rdr')) return; $('rdr').innerHTML = radar(p.v, k ? old6 : null); $('rdt').textContent = `${md(p.t)} 기준 최근 ${Math.min(20, done.length)}판${k ? `, 점선 ${md(P6[0].t)}` : ''}`; }; show6(P6.length - 1); if ($('sl')) $('sl').oninput = e => { buzz(); show6(+e.target.value); }; return;
   }
   const h = m?.h || [], best = m ? Math.max(...h.map(x => x[0]), Math.round(m.r)) : 0, d10 = h.length > 1 ? h.at(-1)[0] - (h.at(-11) || h[0])[0] : 0, H = h.slice(-40), all = [m?.w || 0, m?.d || 0, m?.l || 0], fr = of(A.filter(x => x.m === 'pvp')), pr = of(A.filter(x => x.m === 'free')), sum = L => L.reduce((a, b) => a + b, 0), rows = [['대국', all], ['친구', fr], ['연습', pr]].filter(x => sum(x[1]));

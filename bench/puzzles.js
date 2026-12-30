@@ -1,0 +1,4 @@
+// 퍼즐 파일의 모든 수순이 우리 규칙으로 둘 수 있는 수인지, 메이트 문제는 정말 메이트로 끝나는지 확인한다: node bench/puzzles.js
+const fs = require('fs'), { Pos } = require('../src/engine.js'), PC = /PC = '([^']+)'/.exec(fs.readFileSync(__dirname + '/../src/puzzle.js', 'utf8'))[1].split(' '), A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!$', F = __dirname + '/../web/puzzles-1.txt';
+let bad = 0; const n = {}, L = fs.readFileSync(F, 'utf8').split('\n').filter(l => { const [id, f, m, , t] = l.split('|'), p = new Pos(f + ' 0 1'), M = m.split(' '); let ok = M.length % 2 === 0; for (const u of M) { const x = ok && p.parse(u); if (!x) { ok = false; break; } p.make(x); } const T = [...t].map(c => PC[A.indexOf(c)]); if (ok && T.includes('mate') !== (p.end() === 'mate')) ok = false; if (!ok) { bad++; if (bad < 9) console.log('뺌', l); } else T.forEach(k => n[k] = (n[k] || 0) + 1); return ok; });
+fs.writeFileSync(F, L.join('\n')); console.log(L.length, '문제, 뺀 것', bad); console.log(n);

@@ -90,16 +90,16 @@ function stages(k) {
   head(x[1]); $('cnt').textContent = `${left}/${L.length}`;
   $('list').innerHTML = `<div><p class="gd">${x[2]}</p>${bt(n < 0 ? '다시 풀기' : left ? `${n + 1}번부터 이어서` : '시작', `#drill-${k}-${n < 0 ? 1 : n + 1}`)}</div><div class="nums">${L.map((z, j) => { const ok = S.done['x' + z.i], re = !ok && S.done['y' + z.i]; return `<a href="#drill-${k}-${j + 1}" class="${ok ? 'ok' : re ? 'rt' : ''}" aria-label="${j + 1}번${ok ? ', 완료' : re ? ', 다시 풀 문제' : ''}">${j + 1}</a>`; }).join('')}</div><div class="lg"><span><i></i>완료</span><span><i class="rt"></i>다시 풀 문제</span></div>` + (base >= 0 && x[5] ? `<div>${li(`${x[1]} 원리`, '', `#basic-${base + 1}`)}</div>` : '');
 }
-async function drill(b, no = 0) {
-  const mix = b === 'mix'; if (!mix && !DK[b]) return go('drill');
-  const [k, chose] = mix ? pickMix() : [b, ''], L = D.drills[k], z = mix ? nextDrill(k) : L[Math.max(1, Math.min(L.length, no)) - 1], x = DK[k], safe = k === 'safe'; seen.add(z.i);
-  const mv = safe ? [] : z.m.split(' '), side = (z.f.split(' ')[1] === 'w' ? 1 : -1) * (safe ? 1 : -1), goal = safe ? 'safe' : k[0] === 'm' || k === 'back' ? 'mate' : 'win'; let i = safe ? 0 : 1, clean = true, told = false; const note1 = bad => { if (!told) { told = true; mark(k, bad); } };
-  const cnt = () => { $('cnt').textContent = mix ? '' : `${L.indexOf(z) + 1}번`; };
-  const on = () => { if (mix) return drill(b); const j = nextStage(k, L.indexOf(z)); go(j < 0 || L[j] === z ? 'drill-' + k : `drill-${k}-${j + 1}`); }, next = [mix || !L.every(q => q === z || S.done['x' + q.i]) ? '다음 문제' : '목록', on, 'main'], base = x[5] && D.basics.findIndex(q => q.id === x[5]), why = base >= 0 && x[5] ? ['원리', () => go('basic-' + (base + 1))] : null;
-  const goalT = mix ? '최선의 수 찾기' : safe ? '안전한 수 찾기' : k[0] === 'm' || k === 'back' ? '체크메이트' : '기물 이득', whoT = `${side > 0 ? '백' : '흑'} 차례`;
-  const fin = extra => { G.on = false; fx('yes'); note1(0); done((clean ? 'x' : 'y') + z.i); cnt(); head(x[1], mix ? '랜덤 퍼즐' : ''); sayW(rw(`정답  ${G.sans.at(-1)}`, clean ? '' : '다시 풀 문제') + tx(dw(z.w)) + (extra ? `<p class="sm">${extra}</p>` : '') + (chose ? `<p class="sm">${chose}</p>` : '')); acts([next, ['다시 풀기', () => again()], mix ? why : null]); };
-  const miss = () => { clean = false; note1(1); if (!S.done['x' + z.i]) S.done['y' + z.i] = 1; };
-  const skip = () => { miss(); G.on = false; head(x[1], '랜덤 퍼즐'); say(x[2], x[3]); acts([next, ['다시 풀기', () => again()], why]); };
+async function drill(b, no = 0, Z = null) { // Z: 퍼즐(puzzle.js)에서 고른 문제 { z, x }
+  const mix = !!Z || b === 'mix', T0 = Z ? Z.x[1] : '랜덤 퍼즐'; let diff = null; if (!mix && !DK[b]) return go('drill');
+  const [k, chose] = Z ? ['', ''] : mix ? pickMix() : [b, ''], L = Z ? [] : D.drills[k], z = Z ? Z.z : mix ? nextDrill(k) : L[Math.max(1, Math.min(L.length, no)) - 1], x = Z ? Z.x : DK[k], ky = Z ? 'pq' : 'xy', safe = k === 'safe'; seen.add(z.i);
+  const mv = safe ? [] : z.m.split(' '), side = (z.f.split(' ')[1] === 'w' ? 1 : -1) * (safe ? 1 : -1), goal = Z ? z.t.includes('mate') ? 'mate' : 'win' : safe ? 'safe' : k[0] === 'm' || k === 'back' ? 'mate' : 'win'; let i = safe ? 0 : 1, clean = true, told = false; const note1 = bad => { if (!told) { told = true; if (Z) diff = pzRate(z, bad); else mark(k, bad); } };
+  const cnt = () => { $('cnt').textContent = Z ? Math.round(pzMe().r) : mix ? '' : `${L.indexOf(z) + 1}번`; };
+  const on = () => { if (Z) { tok++; return puzzle(b); } if (mix) return drill(b); const j = nextStage(k, L.indexOf(z)); go(j < 0 || L[j] === z ? 'drill-' + k : `drill-${k}-${j + 1}`); }, next = [mix || !L.every(q => q === z || S.done['x' + q.i]) ? '다음 문제' : '목록', on, 'main'], base = x[5] && D.basics.findIndex(q => q.id === x[5]), why = base >= 0 && x[5] ? ['원리', () => go('basic-' + (base + 1))] : null;
+  const goalT = Z && /^mate|Mate$/.test(b) ? '체크메이트' : mix ? '최선의 수 찾기' : safe ? '안전한 수 찾기' : k[0] === 'm' || k === 'back' ? '체크메이트' : '기물 이득', whoT = `${side > 0 ? '백' : '흑'} 차례`;
+  const fin = extra => { G.on = false; fx('yes'); note1(0); done((clean ? ky[0] : ky[1]) + z.i); cnt(); head(x[1], mix && !Z ? '랜덤 퍼즐' : ''); sayW(rw(`정답  ${G.sans.at(-1)}`, diff === null ? clean ? '' : '다시 풀 문제' : `레이팅 ${diff < 0 ? '−' : '+'}${Math.abs(diff)}`) + (Z ? pzTold(z) : tx(dw(z.w))) + (extra ? `<p class="sm">${extra}</p>` : '') + (chose ? `<p class="sm">${chose}</p>` : '')); acts([next, ['다시 풀기', () => again()], mix ? why : null]); };
+  const miss = () => { clean = false; note1(1); if (!S.done[ky[0] + z.i]) S.done[ky[1] + z.i] = 1; if (Z) { save(); cnt(); } };
+  const skip = () => { miss(); if (Z) return on(); G.on = false; head(x[1], '랜덤 퍼즐'); say(x[2], x[3]); acts([next, ['다시 풀기', () => again()], why]); };
   const again = () => { seen.delete(z.i); start(); };
   const start = async () => {
     i = safe ? 0 : 1; clean = true;
@@ -115,7 +115,7 @@ async function drill(b, no = 0) {
       const best = alt ? p.san(p.parse(mv[i])) : ''; push(m); i++; G.hint = 0; if (alt) return fin(altSay(best)); if (mate || i >= mv.length) return fin();
       busy = true; hintUI(); say('정답', '다음 수'); await wait(480); if (t !== tok) return; push(G.pos.parse(mv[i++])); busy = false;
     } });
-    const t = tok; head(mix ? '랜덤 퍼즐' : x[1]); cnt();
+    const t = tok; head(mix ? T0 : x[1]); cnt();
     menu();
     if (!safe) { busy = true; await wait(500); if (t !== tok) return; push(G.pos.parse(mv[0])); busy = false; }
   };

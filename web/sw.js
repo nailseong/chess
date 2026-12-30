@@ -1,9 +1,9 @@
 /* 앱처럼 빨리 열리고, 인터넷이 없어도 열리게 한다. 저장해 둔 화면으로 바로 열고, 새 버전은 뒤에서 받아 둔다 */
-const C = 'chess-7', HEAVY = ['sf.js', 'sf.wasm', 'hahmlet.woff2', 'instrument.woff2'], FIXED = ['knight-180.png', 'knight-192.png', 'knight-512.png', 'badge.png', 'app.webmanifest', 'home-lt.png', 'home-dk.png'];
+const C = 'chess-7', HEAVY = ['sf.js', 'sf.wasm', 'hahmlet.woff2', 'instrument.woff2', 'puzzles-1.txt'], FIXED = ['knight-180.png', 'knight-192.png', 'knight-512.png', 'badge.png', 'app.webmanifest', 'home-lt.png', 'home-dk.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil((async () => {
   const c = await caches.open(C); await c.addAll(['./', ...FIXED]);
   for (const w of 'wb') for (const t of '123456') { const f = `p3/${w}${t}.png`, old = await caches.match(f); if (old) await c.put(f, old); } // 입체 기물은 쓰던 사람 것만 옮긴다
-  for (const f of HEAVY) { const old = await caches.match(f); old ? await c.put(f, old) : await c.add(f); } // 엔진과 글꼴은 바뀌지 않았으면 다시 받지 않는다. 바꿀 때는 파일 이름을 바꾼다
+  for (const f of HEAVY) { const old = await caches.match(f); old ? await c.put(f, old) : await c.add(f); } // 엔진, 글꼴, 퍼즐은 바뀌지 않았으면 다시 받지 않는다. 바꿀 때는 파일 이름을 바꾼다
 })()); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('chess-') && x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {

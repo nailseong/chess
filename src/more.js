@@ -46,7 +46,7 @@ const arcSync = () => arcBusy ||= (async () => {
 const expand = a => { const p = new Pos(a.f || START), g = { id: a.id, t: a.t, mode: a.m, opp: { n: a.o[0], r: a.o[1] }, fens: [p.fen()], sans: [], ucis: a.u.split(' '), side: a.s, r: a.r, y: a.y, from: a.from, over: true, ...(a.p ? { sp: a.p.split(',').map(Number) } : {}), ...(a.c ? { clk: a.c, ms: [a.l, 0] } : {}) }; for (const u of g.ucis) { const m = p.parse(u); g.sans.push(p.san(m)); p.make(m); g.fens.push(p.fen()); } return g; };
 const gameOf = id => S.game && S.game.id === id && S.game.over ? S.game : (x => x && expand(x))(arcs().find(x => x.id === id));
 /* 오프라인에 필요한 파일이 이 기기에 모두 있는지 보고, 빠진 것이 있으면 받는다. 엔진과 글꼴까지 있어야 비행기에서 끝까지 둘 수 있다 */
-const OFFL = ['./', 'sf.js', 'sf.wasm', 'hahmlet.woff2', 'instrument.woff2', 'home-lt.png', 'home-dk.png'], offNeed = () => [...OFFL, ...flat() ? [] : [...'wb'].flatMap(w => [...'123456'].map(t => `p3/${w}${t}.png`))];
+const OFFL = ['./', 'sf.js', 'sf.wasm', 'hahmlet.woff2', 'instrument.woff2', 'puzzles-1.txt', 'home-lt.png', 'home-dk.png'], offNeed = () => [...OFFL, ...flat() ? [] : [...'wb'].flatMap(w => [...'123456'].map(t => `p3/${w}${t}.png`))];
 const offBox = async () => { const k = (await caches.keys()).filter(x => x.startsWith('chess-')); return k.length ? caches.open(k.at(-1)) : null; };
 const offLack = async () => { const c = await offBox(); if (!c) return offNeed(); const h = await Promise.all(offNeed().map(f => c.match(f))); return offNeed().filter((_, i) => !h[i]); };
 let offT = '';

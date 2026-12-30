@@ -34,6 +34,8 @@ function file(g) { // 끝난 판 하나를 보관한다
   if (g.fens[0] !== START) e.f = g.fens[0]; else { const b = bookName(g.ucis); if (b) e.b = b.name; } if (g.sp?.some(x => x)) e.p = g.sp.join(); if (g.clk) { e.c = g.clk; e.l = Math.round(g.ms[0]); } if (g.elo) e.e = g.elo; if (g.from) e.from = g.from;
   ARC = [...A.filter(x => x.id !== g.id), e]; arcSave(); arcSync();
 }
+/* 오프라인에서 끝난 판이 남아 있으면 다시 이어졌을 때 올린다 */
+const arcLate = () => { if (arcs().some(x => x.q)) arcSync(); };
 const graded = e => { const x = arcs().find(z => z.id === e.id); if (!x || x.a) return; x.a = { ac: e.ac, ch: e.ch, sg: [e.seen, e.got], hi: Math.max(...e.w) }; x.q = 1; arcSave(); arcSync(); };
 const arcSync = () => arcBusy ||= (async () => {
   if (!shared || plain) return; const key = arcs() && arcKey, z = ARC.reduce((a, x) => Math.max(a, x.z || 0), 0), x = await api('api/archive?since=' + z, { cache: 'no-store', ms: 15000 }); if (!x.ok || key !== arcKey) return;
@@ -43,6 +45,20 @@ const arcSync = () => arcBusy ||= (async () => {
 })().catch(() => {}).finally(() => { arcBusy = null; });
 const expand = a => { const p = new Pos(a.f || START), g = { id: a.id, t: a.t, mode: a.m, opp: { n: a.o[0], r: a.o[1] }, fens: [p.fen()], sans: [], ucis: a.u.split(' '), side: a.s, r: a.r, y: a.y, from: a.from, over: true, ...(a.p ? { sp: a.p.split(',').map(Number) } : {}), ...(a.c ? { clk: a.c, ms: [a.l, 0] } : {}) }; for (const u of g.ucis) { const m = p.parse(u); g.sans.push(p.san(m)); p.make(m); g.fens.push(p.fen()); } return g; };
 const gameOf = id => S.game && S.game.id === id && S.game.over ? S.game : (x => x && expand(x))(arcs().find(x => x.id === id));
+/* 오프라인에 필요한 파일이 이 기기에 모두 있는지 보고, 빠진 것이 있으면 받는다. 엔진과 글꼴까지 있어야 비행기에서 끝까지 둘 수 있다 */
+const OFFL = ['./', 'sf.js', 'sf.wasm', 'hahmlet.woff2', 'instrument.woff2', 'home-lt.png', 'home-dk.png'], offNeed = () => [...OFFL, ...flat() ? [] : [...'wb'].flatMap(w => [...'123456'].map(t => `p3/${w}${t}.png`))];
+const offBox = async () => { const k = (await caches.keys()).filter(x => x.startsWith('chess-')); return k.length ? caches.open(k.at(-1)) : null; };
+const offLack = async () => { const c = await offBox(); if (!c) return offNeed(); const h = await Promise.all(offNeed().map(f => c.match(f))); return offNeed().filter((_, i) => !h[i]); };
+let offT = '';
+async function offRow(get) {
+  const E = $('oset'); if (plain || !navigator.serviceWorker || !window.caches) return E.innerHTML = ''; const draw = (t, h = '') => E.innerHTML = li('오프라인 사용', t, h);
+  try {
+    if (!offT) draw('확인 중'); let L = await offLack();
+    if (L.length && get) { draw(offT = '받는 중'); await Promise.race([navigator.serviceWorker.ready, wait(20000)]); const c = await offBox(); if (!c) throw 0; for (const f of await offLack()) await c.add(f); navigator.storage?.persist?.().catch(() => {}); L = await offLack(); }
+    else if (offT === '받는 중') return; L.length ? draw(offT = '받기', 'data-off') : draw(offT = '준비됨');
+  } catch { draw(offT = '받기 실패, 다시 받기', 'data-off'); }
+}
+$('oset').onclick = e => { if (e.target.closest('[data-off]')) { buzz(); offRow(true); } };
 /* ---------- 정석: 이름 붙은 수순 3,800여 개(lichess-org/chess-openings, CC0). 순서가 달라도 같은 포지션이면 정석으로 본다 ---------- */
 let BK = null; const bkKey = f => f.split(' ').slice(0, 3).join(' ');
 function book() {
@@ -180,7 +196,7 @@ let duN = 0;
 async function duPoll() { // 어느 화면에 있든 신청과 내 차례를 알려 준다
   const my = ++duN, t0 = Date.now(); let dull = false; clearTimeout(duT); hang2?.(); if (plain || !me?.duel || !$('login').hidden) return;
   if (!document.hidden) {
-    const lob = location.hash === '#duel' && DU?.k && !duErr, k0 = DU?.k; try { const j = lob ? await duWait('/wait', { k: k0 }, f => hang2 = f) : await duGet(); if (my !== duN) return; DU = j; dull = lob && j.k === k0 && Date.now() - t0 < 3000; duErr = ''; } catch (e) { if (my !== duN) return; if (document.hidden || lob && e.name === 'AbortError') { duT = setTimeout(duPoll, 300); return; } duErr = '서버 연결 안 됨'; }
+    const lob = location.hash === '#duel' && DU?.k && !duErr, k0 = DU?.k; try { const j = lob ? await duWait('/wait', { k: k0 }, f => hang2 = f) : await duGet(); if (my !== duN) return; DU = j; dull = lob && j.k === k0 && Date.now() - t0 < 3000; duErr = ''; } catch (e) { if (my !== duN) return; if (document.hidden || lob && e.name === 'AbortError') { duT = setTimeout(duPoll, 300); return; } duErr = off() ? '오프라인, 친선전은 인터넷 필요' : '서버 연결 안 됨'; }
     if (DU && me) { DU.games.forEach(duFile); duNews(); }
     if (!$('home').hidden) homeDuel(); if (location.hash === '#duel') duLobby(true);
   }

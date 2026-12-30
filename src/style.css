@@ -1,6 +1,9 @@
 /* 색은 초록 하나. 붉은색은 나쁜 수와 되돌릴 수 없는 일, 노란색은 마지막 수에만 쓴다 */
 @font-face{font-family:Num;font-weight:100 500;font-display:block;src:url(/*NUM500*/);unicode-range:U+30-39,U+2B,U+2212,U+25,U+2F}
 @font-face{font-family:Num;font-weight:600 900;font-display:block;src:url(/*NUM600*/);unicode-range:U+30-39,U+2B,U+2212,U+25,U+2F}
+/* 글꼴은 앱에 넣어 둔다. 인터넷이 없어도 같은 모양이다 */
+@font-face{font-family:Hahmlet;font-weight:500 600;font-display:swap;src:url(hahmlet.woff2)}
+@font-face{font-family:"Instrument Serif";font-weight:400;font-display:swap;src:url(instrument.woff2)}
 :root{color-scheme:light;--art:url(home-lt.png);--c0:#0F5132;--c:#0F5132;--ct:#0F5132;--paper:#F0EFEB;--ink:#16211C;--dim:#5A645E;--line:#D9D7CF;--lt:#E4EBE7;--dk:color-mix(in srgb,#0F5132 52%,#fff);--no:#B3261E;--nt:#B3261E;--cx:#0B3C25;--hl:#F0BC2E;--chip:transparent;--aw:#0F5132;--card:#fff;--seg:#e0dfd9;--sgc:#4a544e;--pin:#fff;--trk:#dddcd5;--bdr:#a9aca6;--ax:#bdbdb5;--soft:color-mix(in srgb,#0F5132 13%,#F0EFEB);--scrim:#0d1512a0;--f:Num,Hahmlet,"Apple SD Gothic Neo",serif}
 [data-t=dark]{color-scheme:dark;--art:url(home-dk.png);--c:#2C7650;--ct:#8CC7A4;--paper:#26262A;--ink:#F0EFEB;--dim:#B3B8B3;--line:#47474A;--lt:#DCE2DD;--dk:color-mix(in srgb,#2C7650 74%,#DEDFD8);--nt:#F2978E;--cx:#0A2C1C;--chip:#AEB6B0;--aw:#0B3D26;--card:#37373B;--seg:#37373B;--sgc:#C4C8C3;--pin:#5A5A5D;--trk:#4D4D50;--bdr:#78787B;--ax:#6B6B6E;--soft:color-mix(in srgb,#8CC7A4 18%,#26262A);--scrim:#000000a6}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}

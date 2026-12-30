@@ -22,7 +22,7 @@ public class Chess {
     static final int PORT = Integer.parseInt(env("PORT", "8787"));
     static final Path WEB = Path.of(env("WEB", "web")).toAbsolutePath().normalize();
     static final Path DATA = Path.of(env("DATA", "data")).toAbsolutePath().normalize();
-    static final Map<String, String> TYPES = Map.of("html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8", "wasm", "application/wasm", "json", "application/json", "png", "image/png", "webmanifest", "application/manifest+json", "txt", "text/plain; charset=utf-8");
+    static final Map<String, String> TYPES = Map.of("woff2", "font/woff2", "html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8", "wasm", "application/wasm", "json", "application/json", "png", "image/png", "webmanifest", "application/manifest+json", "txt", "text/plain; charset=utf-8");
     static final Pattern FEN = Pattern.compile("[1-8pnbrqkPNBRQK/]{15,80} [wb] (-|[KQkq]{1,4}) (-|[a-h][36]) \\d{1,3} \\d{1,4}");
     static final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(3)).build();
     static final Engine engine = new Engine(env("STOCKFISH", "stockfish"));

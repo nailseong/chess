@@ -47,6 +47,7 @@ GitHub Pages 화면(`web/`) → Tailscale Funnel → `Chess.java` → Stockfish(
 - **친선전** 초대 링크를 연 사람과 각자 기기에서 둡니다. 판은 서버의 `data/duels.json`이 갖습니다(`/api/duels`).
 - **프로필** 끝난 판은 `data/users/<이름>.games.json`에 모입니다(`/api/archive`).
 - **알림** 친선전의 신청과 내 차례를 Web Push로 보냅니다. 서명 키와 켠 기기는 서버의 `data/push-key.txt`, `data/push.json`에만 있습니다.
+- **Lichess 연결** `server/install-mac.sh lichess`로 켭니다. 주인(`users.txt`의 첫 이름)의 퍼즐 기록을 서버가 읽어 약한 테마를 보여 주고 그 테마를 냅니다. 읽기만 되는 키는 맥의 `data/lichess.txt`에만 있고, 결과도 주인에게만 줍니다(`/api/lichess`).
 - **오프라인** 화면, 엔진, 글꼴을 기기에 저장해 두어 친선전만 빼고 인터넷 없이 됩니다. 설정의 "오프라인 사용"이 준비됨인지 보여 주고, 기록은 다시 연결되면 올립니다. 글꼴은 Hahmlet과 Instrument Serif에서 필요한 글자만 남긴 것입니다(OFL, `web/font-license.txt`).
 - 정석 목록은 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)(CC0)를 `bench/book.js`로 줄인 것입니다.
 

@@ -16,7 +16,14 @@ const PN1 = Object.fromEntries(PG.flatMap(([, L]) => L.map(x => [x[0], x]))), PD
 let PZ = null, pzOn = null; const pzIx = {}, pzRow = l => { const [i, f, m, r, t] = l.split('|'); return { i, f: f + ' 0 1', m, r: +r, t: [...t].map(c => PC[PA.indexOf(c)]), w: '' }; };
 const pzUp = () => pzOn ||= fetch('puzzles-1.txt').then(r => { if (!r.ok) throw 0; return r.text(); }).then(s => PZ = s.split('\n')).catch(e => { pzOn = null; throw e; });
 const pzList = k => pzIx[k] ||= (c => PZ.map((l, i) => i).filter(i => k === 'mix' || PZ[i].lastIndexOf(c) > PZ[i].lastIndexOf('|')))(PA[PC.indexOf(k)]);
-const pzMe = () => S.pz || { r: 800, rd: 300, w: 0, d: 0, l: 0 }, pzId = i => PZ[i].slice(0, PZ[i].indexOf('|')), pzR = i => +PZ[i].split('|')[3], pzNew = i => { const d = pzId(i); return !S.done['p' + d] && !S.done['q' + d]; };
+/* 주인만: 서버가 가져온 Lichess 퍼즐 기록(최근 30일). 다른 사람에게는 서버가 주지 않고, 화면도 묻지 않는다 */
+let LC = null; const lcOn = () => LC && me?.owner && LC.who === uid() && LC.all ? LC : null, LCN = new Set(PG.filter(([n]) => !['게임 단계', '목표', '길이', '출처'].includes(n)).flatMap(([, L]) => L.map(x => x[0])).filter(k => k !== 'mate'));
+async function lcUp() {
+  if (!me?.owner || plain) return null; const w = uid(); if (LC && LC.who === w && Date.now() - LC.t < 6e5) return lcOn();
+  try { const r = await api('api/lichess', { cache: 'no-store', ms: 15000 }); if (r.ok) { const j = await r.json(); if (w === uid()) LC = { ...j, who: w, t: Date.now() - (j.error ? 54e4 : 0) }; } } catch {} return lcOn();
+}
+const lcWeak = () => { const c = lcOn(); return !c ? [] : Object.entries(c.themes).filter(([k, v]) => LCN.has(k) && v[0] >= 5 && v[1] < c.all[1]).sort((a, b) => a[1][1] - b[1][1]).slice(0, 3); };
+const pzMe = () => S.pz || { r: lcOn()?.all[0] >= 20 ? LC.all[1] : 800, rd: 300, w: 0, d: 0, l: 0 }, pzId = i => PZ[i].slice(0, PZ[i].indexOf('|')), pzR = i => +PZ[i].split('|')[3], pzNew = i => { const d = pzId(i); return !S.done['p' + d] && !S.done['q' + d]; };
 const pzRedo = () => Object.keys(S.done).filter(k => k[0] === 'q' && !S.done['p' + k.slice(1)]).map(k => k.slice(1));
 /* 내 퍼즐 레이팅에 가까운 새 문제 스무 개 가운데 하나 */
 function pzPick(k) {
@@ -29,17 +36,23 @@ let pzLast = '';
 function pzRate(z, bad) { if (S.done['p' + z.i] || S.done['q' + z.i]) return null; const m = pzMe(), a = Math.round(m.r); S.pz = { ...m, ...glicko(m, z.r, bad ? 0 : 1) }; S.pz[bad ? 'l' : 'w']++; const T = S.pt ||= {}; for (const t of z.t) { const x = T[t] ||= [0, 0]; x[0]++; if (!bad) x[1]++; } save(); return Math.round(S.pz.r) - a; }
 const pzWait = (t, bad) => { $('list').hidden = false; $('work').hidden = true; $('list').innerHTML = `<p class="none">${t}</p>${bad ? bt('퍼즐 목록', '#puzzle', 'o x') : ''}`; };
 async function puzzle(k) {
-  if (k !== 'mix' && k !== 'redo' && !PN1[k]) return go('puzzle'); const t = tok, x = PN1[k] || ['', k === 'redo' ? '틀린 퍼즐' : '퍼즐', '', '']; head(x[1]);
+  const weak = k === 'weak'; if (k !== 'mix' && k !== 'redo' && !weak && !PN1[k]) return go('puzzle'); const t = tok, x = PN1[k] || ['', k === 'redo' ? '틀린 퍼즐' : weak ? '약한 테마' : '퍼즐', '', '']; head(x[1]);
+  if (me?.owner && (weak || !S.pz)) { await lcUp(); if (t !== tok) return; } if (weak && !lcWeak().length) return go('puzzle');
   if (!PZ) { pzWait('퍼즐 받는 중'); try { await pzUp(); } catch { if (t === tok) pzWait(plain ? '미리보기에서는 사용 불가' : '퍼즐을 받지 못함, 인터넷 연결 확인', 1); return; } if (t !== tok) return; $('list').hidden = true; $('work').hidden = false; }
-  const z = pzPick(k); if (!z) return pzWait(k === 'redo' ? '틀린 퍼즐 없음' : '이 유형을 모두 풀었음', 1); pzLast = z.i; drill(k, 0, { z, x });
+  let z; if (weak) { const W = lcWeak().map(x => x[0]); while (W.length && !(z = pzPick(W.splice(Math.random() * W.length | 0, 1)[0]))); } else z = pzPick(k); if (!z) return pzWait(k === 'redo' ? '틀린 퍼즐 없음' : '이 유형을 모두 풀었음', 1); pzLast = z.i; drill(k, 0, { z, x });
 }
+const lcBox = () => {
+  if (!me?.owner || LC?.who !== uid() || !LC.on) return ''; const c = lcOn(), W = lcWeak(); if (!c) return LC.error === 'key' ? `<div>${li('Lichess', '키를 다시 등록해야 함')}</div>` : '';
+  return `<div><h2>Lichess 약한 테마</h2><p class="sm">최근 30일 ${c.all[0]}문제, 성적 ${c.all[1]}. 나에게만 보임</p>${W.length ? `<div class="rows">${W.map(([k, v]) => `<a href="#puzzle-${k}"><h3>${PN1[k][1]}</h3><p>${v[0]}문제, 정답률 ${Math.round(v[2] / v[0] * 100)}%</p><em>${v[1]}</em></a>`).join('')}</div>${bt('약한 테마 풀기', '#puzzle-weak', 'o')}` : '<p class="none">약한 테마 없음</p>'}</div>`;
+};
 function puzzleList() {
   const m = pzMe(), R = pzRedo().length, E = $('list'), n = m.w + m.l; $('cnt').textContent = n ? `${n}문제` : '';
   const row = ([k, a, b]) => { const c = PZ ? pzList(k).length : 1, s = S.pt?.[k]; return c ? `<a href="#puzzle-${k}"><h3>${a}</h3>${b ? `<p>${b}</p>` : ''}<em>${s ? `정답 ${s[1]}/${s[0]}` : PZ ? c.toLocaleString() : ''}</em></a>` : ''; };
-  E.innerHTML = `<div><div class="pzr"><span class="dm">퍼즐 레이팅</span>${nu(Math.round(m.r), 58, 'R')}</div>${sg(PDS, '' + (S.pd || 0), ['pd', '난이도'])}<div class="gap">${bt('퍼즐 풀기', '#puzzle-mix')}</div>${R ? li('틀린 퍼즐', `${R}문제`, '#puzzle-redo') : ''}</div>`
+  E.innerHTML = `<div><div class="pzr"><span class="dm">퍼즐 레이팅</span>${nu(Math.round(m.r), 58, 'R')}</div>${sg(PDS, '' + (S.pd || 0), ['pd', '난이도'])}<div class="gap">${bt('퍼즐 풀기', '#puzzle-mix')}</div>${R ? li('틀린 퍼즐', `${R}문제`, '#puzzle-redo') : ''}</div>${lcBox()}`
     + PG.map(([n, L]) => `<div><h2>${n}</h2><div class="rows">${L.map(row).join('')}</div></div>`).join('') + '<p class="sm">문제와 분류: <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess</a> 퍼즐 모음, CC0</p>';
   E.onclick = e => { const b = e.target.closest('[data-pd]'); if (!b) return; buzz(); S.pd = +b.dataset.pd; save(); for (const y of b.parentElement.children) y.setAttribute('aria-pressed', y === b); };
-  if (!PZ) { const t = tok; pzUp().then(() => { if (t === tok) { const y = scrollY; puzzleList(); scrollTo(0, y); } }, () => {}); }
+  const t = tok, was = LC; lcUp().then(() => { if (t === tok && LC !== was) { const y = scrollY; puzzleList(); scrollTo(0, y); } });
+  if (!PZ) { pzUp().then(() => { if (t === tok) { const y = scrollY; puzzleList(); scrollTo(0, y); } }, () => {}); }
 }
 /* 풀고 난 뒤: 가장 먼저 나오는 유형의 뜻과 나머지 이름 */
 const pzTold = z => { const L = PG.flatMap(([, l]) => l).filter(x => z.t.includes(x[0]) && !['mate', 'crushing', 'advantage', 'oneMove', 'short', 'long', 'veryLong', 'master', 'masterVsMaster', 'superGM'].includes(x[0])), a = L.find(x => x[2]); return (a ? tx(`<b>${a[1]}</b> ${a[2]}`) : '') + `<p class="sm">${[...L.filter(x => x !== a).map(x => x[1]), `문제 레이팅 ${z.r}`].join(', ')}</p>`; };

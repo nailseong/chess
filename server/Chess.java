@@ -32,6 +32,7 @@ public class Chess {
     public static void main(String[] a) throws Exception {
         if (a.length > 0 && a[0].equals("password")) { setPassword(); return; }
         if (a.length > 0 && a[0].equals("google")) { Google.setup(); return; }
+        if (a.length > 0 && a[0].equals("lichess")) { Lichess.setup(); return; }
         // 느린 연결이 자리를 붙잡지 못하게 한다: 요청은 20초 안에 다 보내야 하고, 답은 4분 안에 끝나야 한다
         for (String[] k : new String[][]{{"sun.net.httpserver.maxReqTime", "20"}, {"sun.net.httpserver.maxRspTime", "240"}, {"jdk.httpserver.maxConnections", "300"}, {"sun.net.httpserver.nodelay", "true"}}) if (System.getProperty(k[0]) == null) System.setProperty(k[0], env(k[0].replaceAll(".*\\.", ""), k[1]));
         if (!Files.exists(DATA.resolve("password.txt")) || users().isEmpty()) { System.err.println("비밀번호가 없습니다. 먼저: server/install-mac.sh password"); System.exit(1); }
@@ -52,6 +53,7 @@ public class Chess {
         s.createContext("/api/archive", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::archive));
         s.createContext("/api/push", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Push::api));
         s.createContext("/api/people", x -> handle(x, "GET", Chess::people));
+        s.createContext("/api/lichess", x -> handle(x, "GET", Lichess::api));
         s.createContext("/api/invite/", x -> handle(x, "GET", Chess::invite));
         s.createContext("/api/duels", x -> handle(x, x.getRequestMethod().equals("POST") ? "POST" : "GET", Chess::duels));
         s.createContext("/", x -> handle(x, "GET", Chess::file));
@@ -586,6 +588,51 @@ public class Chess {
         x.getResponseHeaders().set("Cache-Control", "no-cache");
         x.sendResponseHeaders(200, Files.size(f));
         Files.copy(f, x.getResponseBody());
+    }
+
+    /* ---------- 주인의 Lichess 퍼즐 기록 ----------
+       퍼즐 기록 읽기(puzzle:read)만 되는 키를 이 맥에만 둔다. 키는 화면으로 보내지 않고, 결과는 주인에게만 준다. 다른 사람에게는 이 주소가 없는 것처럼 답한다 */
+    static class Lichess {
+        static final String BASE = env("LICHESS", "https://lichess.org");
+        static Map<String, Object> last; static long at, rest; static String used;
+
+        static Path conf() { return DATA.resolve("lichess.txt"); }
+
+        static HttpResponse<String> get(String key) throws Exception {
+            return http.send(HttpRequest.newBuilder(URI.create(BASE + "/api/puzzle/dashboard/30")).timeout(Duration.ofSeconds(10)).header("Authorization", "Bearer " + key).header("Accept", "application/json").GET().build(), HttpResponse.BodyHandlers.ofString());
+        }
+
+        static void setup() throws Exception {
+            Console c = System.console(); if (c == null) { System.err.println("터미널에서 직접 실행해 주세요."); System.exit(1); }
+            System.out.println("키 만들기: https://lichess.org/account/oauth/token/create?scopes[]=puzzle:read&description=chess");
+            String key = new String(c.readPassword("Lichess 키 (화면에 보이지 않습니다): ")).trim();
+            if (!key.matches("[A-Za-z0-9_]{10,200}")) { System.err.println("키 모양이 아닙니다. 다시 복사해 주세요."); System.exit(1); }
+            int code = get(key).statusCode(); if (code == 401 || code == 403) { System.err.println("Lichess가 받지 않는 키입니다. 퍼즐 기록 읽기(puzzle:read)를 켰는지 보세요."); System.exit(1); }
+            secret(conf(), key + "\n"); System.out.println(code == 200 ? "연결했습니다. 앱의 퍼즐 화면을 다시 열어 보세요." : "저장했습니다. 지금은 Lichess가 답하지 않아(" + code + ") 나중에 확인합니다."); System.out.println("끄려면 이 파일을 지우세요: " + conf());
+        }
+
+        static void api(HttpExchange x) throws Exception {
+            x.getResponseHeaders().set("Cache-Control", "no-store");
+            if (!users().get(0).equals(user(x))) { send(x, 404, Map.of("error", "not found")); return; }
+            send(x, 200, read());
+        }
+
+        /** 10분에 한 번만 묻는다. 답이 없으면 가진 것을 준다 */
+        static synchronized Map<String, Object> read() throws Exception {
+            if (!Files.exists(conf())) { last = null; used = null; return Map.of("on", false); }
+            String key = Files.readString(conf()).trim(); long now = System.currentTimeMillis(); if (!key.equals(used)) { last = null; at = rest = 0; used = key; }
+            if (last != null && now - at < 600_000) return last; if (now < rest) return last != null ? last : Map.of("on", true, "error", "wait");
+            try {
+                HttpResponse<String> r = get(key); int code = r.statusCode();
+                if (code == 401 || code == 403) { last = null; rest = now + 60_000; return Map.of("on", true, "error", "key"); }
+                if (code != 200) throw new IOException("lichess " + code);
+                Map<?, ?> j = (Map<?, ?>) Json.read(r.body()); Map<String, Object> T = new LinkedHashMap<>();
+                ((Map<?, ?>) j.get("themes")).forEach((k, v) -> T.put(String.valueOf(k), perf((Map<?, ?>) ((Map<?, ?>) v).get("results"))));
+                at = now; return last = Map.of("on", true, "at", now, "all", perf((Map<?, ?>) j.get("global")), "themes", T);
+            } catch (Exception e) { if (e instanceof InterruptedException) throw e; rest = now + 90_000; System.err.println("lichess: " + e.getClass().getSimpleName()); return last != null ? last : Map.of("on", true, "error", "wait"); }
+        }
+
+        static List<Object> perf(Map<?, ?> r) { return List.of(r.get("nb"), r.get("performance"), r.get("firstWins")); }   // 푼 수, 성적 레이팅, 처음에 맞힌 수
     }
 
     /* ---------- 구글 로그인(OpenID Connect, 인증 코드 방식 + PKCE) ----------
